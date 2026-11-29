@@ -384,11 +384,17 @@ extern XChar2b* _XmUtf8ToUcs2(char *draw_text,
 /********    Conditionally defined macros for thread_safe Motif ******/
 #if defined(XTHREADS) && defined(XUSE_MTSAFE_API)
 
-# define _XmWidgetToAppContext(w) \
+# if defined(__GNUC__) || defined(__clang__)
+#  define _XmWidgetToAppContext(w) \
+        __attribute__((__unused__)) XtAppContext app = XtWidgetToApplicationContext(w)
+#  define _XmDisplayToAppContext(d) \
+        __attribute__((__unused__)) XtAppContext app = XtDisplayToApplicationContext(d)
+# else
+#  define _XmWidgetToAppContext(w) \
         XtAppContext app = XtWidgetToApplicationContext(w)
-
-# define _XmDisplayToAppContext(d) \
+#  define _XmDisplayToAppContext(d) \
         XtAppContext app = XtDisplayToApplicationContext(d)
+# endif
 
 # define _XmAppLock(app)	XtAppLock(app)
 # define _XmAppUnlock(app)	XtAppUnlock(app)
@@ -396,7 +402,7 @@ extern XChar2b* _XmUtf8ToUcs2(char *draw_text,
 # define _XmProcessUnlock()	XtProcessUnlock()
 
 /* Remove use of _XtProcessLock when Xt provides API to query its MT-status */
-extern void (*_XtProcessLock)();
+extern void (*_XtProcessLock)(void);
 # define _XmIsThreadInitialized() (_XtProcessLock)
 
 #else

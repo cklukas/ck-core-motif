@@ -1,3 +1,9 @@
+- `lib/Xm/XmI.h`:
+  - Mark the `app` local declared by `_XmWidgetToAppContext` and
+    `_XmDisplayToAppContext` under `XTHREADS` with `__attribute__((__unused__))`
+    and give `_XtProcessLock` a `(void)` prototype so `--enable-hardening` builds
+    with `XTHREADS` enabled pass `-Werror=unused-variable` on GCC 14 and Clang 19.
+
 Fix C23 XTHREADS detection, TabBox overflow menu posting, Clang format hardening, and CI/fuzz portability (2026-11-29)
 ======================================================================================================================
 
