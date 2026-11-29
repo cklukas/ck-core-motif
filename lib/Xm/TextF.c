@@ -4879,8 +4879,10 @@ BackwardChar(Widget w,
     int affinity;
     if (TextFieldUsesUnicode(tf) && !layout) return;
     if (layout && XmTextLayoutVisualMove(layout, (size_t)cursorPos, tf->text.unicode_affinity, -1, &next, &affinity)) {
+      _XmTextFieldDrawInsertionPoint(tf, False);
       tf->text.unicode_affinity = affinity;
       SimpleMovement((Widget)tf, event, params, num_params, cursorPos, (XmTextPosition)next);
+      _XmTextFieldDrawInsertionPoint(tf, True);
       return;
     }
   }
@@ -4912,8 +4914,10 @@ ForwardChar(Widget w,
     int affinity;
     if (TextFieldUsesUnicode(tf) && !layout) return;
     if (layout && XmTextLayoutVisualMove(layout, (size_t)cursorPos, tf->text.unicode_affinity, 1, &next, &affinity)) {
+      _XmTextFieldDrawInsertionPoint(tf, False);
       tf->text.unicode_affinity = affinity;
       SimpleMovement((Widget)tf, event, params, num_params, cursorPos, (XmTextPosition)next);
+      _XmTextFieldDrawInsertionPoint(tf, True);
       return;
     }
   }

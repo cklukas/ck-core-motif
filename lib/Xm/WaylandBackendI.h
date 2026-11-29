@@ -745,6 +745,10 @@ struct XmWlServer {
     uint32_t ime_pending_del_after;
     bool ime_has_pending_delete;
     int32_t ime_spot_x, ime_spot_y, ime_spot_w, ime_spot_h;
+    char ime_surrounding_text[4001];
+    int32_t ime_surrounding_cursor;
+    int32_t ime_surrounding_anchor;
+    bool ime_has_surrounding;
 
     /* Queued IME mutations drained on the main Xt thread */
     Widget ime_focused_widget;
@@ -903,6 +907,17 @@ XM_WL_INTERNAL void _XmWlImeDrainMainThread(XmWlServer *srv);
 XM_WL_INTERNAL void _XmWaylandImSetFocus(Widget w, ArgList args, Cardinal num_args);
 XM_WL_INTERNAL void _XmWaylandImUnsetFocus(Widget w);
 XM_WL_INTERNAL void _XmWaylandImUnregister(Widget w);
+extern bool _XmWlImeComputeSurroundingText(
+    const char *utf8_text,
+    long total_positions,
+    long cursor_pos,
+    bool has_selection,
+    long sel_left,
+    long sel_right,
+    char *out_buf,
+    size_t out_cap,
+    int32_t *out_cursor_byte,
+    int32_t *out_anchor_byte);
 
 #endif /* HAVE_WAYLAND_BACKEND */
 #endif /* _XmWaylandBackendI_h */

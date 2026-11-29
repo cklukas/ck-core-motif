@@ -1425,8 +1425,15 @@ int XmTextLayoutVisualMove(const XmTextLayout *layout, size_t scalar, int affini
     }
     if (lower >= layout->caret_count || layout->carets[lower].scalar != scalar ||
         layout->carets[lower].affinity != affinity) return 0;
-    if (direction < 0 && lower) --lower;
-    else if (direction > 0 && lower + 1 < layout->caret_count) ++lower;
+    if (direction < 0) {
+        size_t prev = lower;
+        while (prev > 0 && fabs(layout->carets[prev - 1].x - x) <= 0.01) --prev;
+        if (prev > 0) lower = caret_lower_bound(layout, layout->carets[prev - 1].x);
+    } else if (direction > 0) {
+        size_t next = lower + 1;
+        while (next < layout->caret_count && fabs(layout->carets[next].x - x) <= 0.01) ++next;
+        if (next < layout->caret_count) lower = next;
+    }
     *next_scalar = layout->carets[lower].scalar; *next_affinity = layout->carets[lower].affinity; return 1;
 }
 Region XmTextLayoutSelectionRegion(const XmTextLayout *layout, double x, size_t first, size_t last,

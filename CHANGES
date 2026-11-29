@@ -1,3 +1,19 @@
+Polish Bidirectional (UAX #9) visual caret movement and Wayland IME surrounding-text offsets (2026-11-29)
+=========================================================================================================
+
+- `lib/Xm/TextLayout.c`, `lib/Xm/TextF.c`, `lib/Xm/WaylandBackendI.h`, `lib/Xm/WaylandIme.c`,
+  `tests/automated/check-bidi-editing-and-ime.c`,
+  `tests/automated/run-bidi-editing-and-ime.py`, `docs/unicode.md`:
+  - Advance `XmTextLayoutVisualMove` past duplicate visual-x carets at UAX #9 BiDi
+    run boundaries so Left/Right arrow navigation progresses strictly one visual
+    column per keypress across mixed Arabic/Hebrew + Latin runs without sticking.
+  - Wrap Unicode `BackwardChar`/`ForwardChar` in `TextF.c` with insertion-point
+    erase/draw so caret redraws remain accurate across affinity and BiDi transitions.
+  - Compute and emit `zwp_text_input_v3_set_surrounding_text` in `WaylandIme.c`
+    with exact UTF-8 byte offsets for `cursor` and selection `anchor` (including
+    forward/backward selections and 4000-byte UTF-8-boundary windowing).
+  - Add Xvfb regression test `tests/automated/run-bidi-editing-and-ime.py`.
+
 Eliminate all remaining 105 product-code cppcheck warnings and portability notes (2026-11-29)
 =============================================================================================
 

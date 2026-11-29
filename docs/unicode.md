@@ -429,3 +429,23 @@ spans. Validate installed prefixes with:
 python3 tests/automated/run-text-color-spans.py \
   --prefix /absolute/path/to/prefix --out /absolute/path/to/fresh/out
 ```
+
+## Bidirectional (RTL / Mixed LTR+RTL) Editing and Wayland IME Offsets
+
+`XmTextLayoutVisualMove` advances strictly across distinct visual caret
+x-coordinates at UAX #9 BiDi run boundaries (avoiding stuck/double-stop presses
+where two logical boundaries share the same visual coordinate), while
+`XmTextLayoutSelectionRegion` builds exact disjoint X11 regions for
+split-selection highlighting across mixed LTR/RTL runs (Arabic/Hebrew mixed
+with Latin) in both `XmText` and `XmTextField`.
+
+On the native Wayland backend (`lib/Xm/WaylandIme.c`), `_XmWlImeSyncFocus`
+emits `zwp_text_input_v3_set_surrounding_text` with UTF-8 byte offsets for both
+`cursor` and selection `anchor` (supporting forward and backward selections and
+windowing strings longer than 4000 bytes strictly on valid UTF-8 codepoint
+boundaries). Validate with:
+
+```sh
+python3 tests/automated/run-bidi-editing-and-ime.py \
+  --build /absolute/path/to/build --results /absolute/path/to/fresh/results
+```

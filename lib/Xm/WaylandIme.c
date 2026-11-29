@@ -168,6 +168,13 @@ _XmWlImeSyncFocus(XmWlServer *srv)
             zwp_text_input_v3_enable(srv->text_input);
             srv->ime_enabled = true;
         }
+        if (srv->ime_has_surrounding) {
+            zwp_text_input_v3_set_surrounding_text(
+                srv->text_input,
+                srv->ime_surrounding_text,
+                srv->ime_surrounding_cursor,
+                srv->ime_surrounding_anchor);
+        }
         zwp_text_input_v3_set_content_type(
             srv->text_input,
             ZWP_TEXT_INPUT_V3_CONTENT_HINT_NONE,
@@ -248,6 +255,16 @@ widget_get_string(Widget w)
     return NULL;
 }
 
+static bool
+widget_get_selection(Widget w, XmTextPosition *left, XmTextPosition *right)
+{
+    if (XmIsText(w))
+        return XmTextGetSelectionPosition(w, left, right) != False;
+    if (XmIsTextField(w))
+        return XmTextFieldGetSelectionPosition(w, left, right) != False;
+    return false;
+}
+
 static XmTextPosition
 count_widget_positions_for_bytes(const char *s, size_t max_bytes, bool char_positions)
 {
@@ -297,6 +314,112 @@ byte_offset_for_widget_pos(const char *s, XmTextPosition pos, bool char_position
         cur++;
     }
     return off;
+}
+
+bool
+_XmWlImeComputeSurroundingText(
+    const char *utf8_text,
+    long total_positions,
+    long cursor_pos,
+    bool has_selection,
+    long sel_left,
+    long sel_right,
+    char *out_buf,
+    size_t out_cap,
+    int32_t *out_cursor_byte,
+    int32_t *out_anchor_byte)
+{
+    if (!out_buf || out_cap == 0 || !out_cursor_byte || !out_anchor_byte)
+        return false;
+    if (!utf8_text)
+        utf8_text = "";
+
+    size_t total_bytes = strlen(utf8_text);
+    if (total_positions < 0)
+        total_positions = 0;
+
+    bool char_pos = (total_bytes != (size_t)total_positions) || (MB_CUR_MAX > 1);
+    if (cursor_pos < 0) cursor_pos = 0;
+    if (cursor_pos > total_positions) cursor_pos = total_positions;
+
+    long anchor_pos = cursor_pos;
+    if (has_selection) {
+        if (sel_left < 0) sel_left = 0;
+        if (sel_right < 0) sel_right = 0;
+        if (sel_left > total_positions) sel_left = total_positions;
+        if (sel_right > total_positions) sel_right = total_positions;
+        if (sel_right > sel_left) {
+            anchor_pos = (cursor_pos == sel_left) ? sel_right : sel_left;
+        }
+    }
+
+    size_t cursor_byte = byte_offset_for_widget_pos(utf8_text, (XmTextPosition)cursor_pos, char_pos);
+    size_t anchor_byte = byte_offset_for_widget_pos(utf8_text, (XmTextPosition)anchor_pos, char_pos);
+
+    /* zwp_text_input_v3 limits surrounding text to 4000 bytes of valid UTF-8 */
+    size_t max_bytes = out_cap - 1;
+    if (max_bytes > 4000u)
+        max_bytes = 4000u;
+
+    size_t win_start = 0;
+    size_t win_end = total_bytes;
+    if (total_bytes > max_bytes) {
+        win_start = (cursor_byte > max_bytes / 2u) ? (cursor_byte - max_bytes / 2u) : 0u;
+        if (win_start + max_bytes > total_bytes)
+            win_start = total_bytes - max_bytes;
+        /* Advance win_start to a valid UTF-8 leading byte */
+        while (win_start < total_bytes &&
+               (((unsigned char)utf8_text[win_start]) & 0xc0u) == 0x80u) {
+            win_start++;
+        }
+        win_end = win_start + max_bytes;
+        if (win_end > total_bytes)
+            win_end = total_bytes;
+        /* Pull win_end back to a valid UTF-8 codepoint boundary */
+        while (win_end > win_start && win_end < total_bytes &&
+               (((unsigned char)utf8_text[win_end]) & 0xc0u) == 0x80u) {
+            win_end--;
+        }
+    }
+
+    size_t copy_len = win_end - win_start;
+    if (copy_len > 0)
+        memcpy(out_buf, utf8_text + win_start, copy_len);
+    out_buf[copy_len] = '\0';
+
+    if (cursor_byte < win_start) cursor_byte = win_start;
+    if (cursor_byte > win_end) cursor_byte = win_end;
+    if (anchor_byte < win_start) anchor_byte = win_start;
+    if (anchor_byte > win_end) anchor_byte = win_end;
+
+    *out_cursor_byte = (int32_t)(cursor_byte - win_start);
+    *out_anchor_byte = (int32_t)(anchor_byte - win_start);
+    return true;
+}
+
+static void
+snapshot_widget_surrounding(
+    Widget w,
+    char *out_buf,
+    size_t out_cap,
+    int32_t *out_cursor,
+    int32_t *out_anchor,
+    bool *out_valid)
+{
+    *out_valid = false;
+    if (!w || w->core.being_destroyed || !(XmIsText(w) || XmIsTextField(w)))
+        return;
+    char *str = widget_get_string(w);
+    if (!str)
+        return;
+    XmTextPosition last = widget_get_last_pos(w);
+    XmTextPosition cpos = widget_get_cursor(w);
+    XmTextPosition sleft = 0, sright = 0;
+    bool has_sel = widget_get_selection(w, &sleft, &sright);
+    *out_valid = _XmWlImeComputeSurroundingText(
+        str, (long)last, (long)cpos, has_sel, (long)sleft, (long)sright,
+        out_buf, out_cap, out_cursor, out_anchor);
+    XtFree(str);
 }
 
 void
@@ -398,6 +521,27 @@ _XmWlImeDrainMainThread(XmWlServer *srv)
             widget_set_cursor(w, cpos + delta);
         }
     }
+
+    /* Publish updated surrounding text + cursor/anchor byte offsets back to compositor */
+    {
+        char sur_buf[4001];
+        int32_t sur_cur = 0, sur_anc = 0;
+        bool sur_ok = false;
+        snapshot_widget_surrounding(w, sur_buf, sizeof(sur_buf), &sur_cur, &sur_anc, &sur_ok);
+        pthread_mutex_lock(&srv->lock);
+        if (srv->ime_focused_widget == w) {
+            if (sur_ok) {
+                memcpy(srv->ime_surrounding_text, sur_buf, sizeof(srv->ime_surrounding_text));
+                srv->ime_surrounding_cursor = sur_cur;
+                srv->ime_surrounding_anchor = sur_anc;
+                srv->ime_has_surrounding = true;
+            } else {
+                srv->ime_has_surrounding = false;
+            }
+            _XmWlImeSyncFocus(srv);
+        }
+        pthread_mutex_unlock(&srv->lock);
+    }
 }
 
 static void
@@ -434,10 +578,23 @@ _XmWaylandImSetFocus(Widget w, ArgList args, Cardinal num_args)
     if (!srv || !w || !(XmIsText(w) || XmIsTextField(w)))
         return;
 
+    char sur_buf[4001];
+    int32_t sur_cur = 0, sur_anc = 0;
+    bool sur_ok = false;
+    snapshot_widget_surrounding(w, sur_buf, sizeof(sur_buf), &sur_cur, &sur_anc, &sur_ok);
+
     pthread_mutex_lock(&srv->lock);
     if (srv->ime_focused_widget != w) {
         srv->ime_focused_widget = w;
         srv->ime_active_preedit_chars = 0;
+    }
+    if (sur_ok) {
+        memcpy(srv->ime_surrounding_text, sur_buf, sizeof(srv->ime_surrounding_text));
+        srv->ime_surrounding_cursor = sur_cur;
+        srv->ime_surrounding_anchor = sur_anc;
+        srv->ime_has_surrounding = true;
+    } else {
+        srv->ime_has_surrounding = false;
     }
     compute_widget_spot_in_toplevel(srv, w, args, num_args);
     _XmWlImeSyncFocus(srv);
@@ -455,6 +612,7 @@ _XmWaylandImUnsetFocus(Widget w)
     if (srv->ime_focused_widget == w) {
         srv->ime_focused_widget = NULL;
         srv->ime_active_preedit_chars = 0;
+        srv->ime_has_surrounding = false;
         _XmWlImeSyncFocus(srv);
     }
     pthread_mutex_unlock(&srv->lock);
