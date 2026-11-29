@@ -2,8 +2,8 @@
  "record": "hardening-baseline",
  "project": "motif",
  "date": "2026-11-29",
- "code_revision": "f6a0aeaad45d",
- "motif_revision": "f6a0aeaad45d",
+ "code_revision": "a703b25726de",
+ "motif_revision": "a703b25726de",
  "host_architecture": "aarch64",
  "host": "Ubuntu 26.04.1 LTS (Lima cde-ubuntu2604, local /var/tmp build)",
  "build": {

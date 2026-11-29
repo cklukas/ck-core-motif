@@ -1,3 +1,23 @@
+Sync live Wayland IME surrounding-text on XmImSetValues and harden BiDi/legacy-composite tests (2026-11-29)
+===========================================================================================================
+
+- `lib/Xm/XmIm.c`, `lib/Xm/WaylandBackendI.h`, `lib/Xm/WaylandIme.c`,
+  `tests/automated/check-wayland-backend.c`, `tests/automated/run-wayland-backend.py`,
+  `tests/automated/check-legacy-composite-scale-appearance.c`, `docs/unicode.md`,
+  `docs/hardening-baseline-validation.json`:
+  - Add `_XmWaylandImSetValues` and hook it into `XmImSetValues` so live cursor
+    moves, selection changes, and edits in focused `XmText`/`XmTextField` widgets
+    emit updated `zwp_text_input_v3_set_surrounding_text` and cursor rectangles
+    to the Wayland compositor without requiring a focus cycle.
+  - Extend `tests/automated/run-wayland-backend.py` and `check-wayland-backend.c`
+    to verify real wire-level `zwp_text_input_v3.set_surrounding_text` emission
+    for mixed Arabic/Latin text and selection byte offsets (`cursor=12`, `anchor=2`).
+  - Extend `tests/automated/check-legacy-composite-scale-appearance.c` to assert
+    actual widget geometry reflow growth at 2.0x DPI across `XmIconBox`,
+    `XmButtonBox`, `XmColorSelector`, `XmFontSelector`, and `XmOutline`.
+  - Update `docs/hardening-baseline-validation.json` revision metadata to match
+    the zero-warning `cppcheck` burndown commit (`a703b25726de`).
+
 Polish Bidirectional (UAX #9) visual caret movement and Wayland IME surrounding-text offsets (2026-11-29)
 =========================================================================================================
 

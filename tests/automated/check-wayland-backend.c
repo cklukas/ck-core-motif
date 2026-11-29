@@ -1310,6 +1310,14 @@ run_ime_dnd_check(const char *self_exe, const char *sync_dir)
         exit(1);
     }
     XtFree(val2);
+
+    /* Verify live zwp_text_input_v3 set_surrounding_text over the Wayland wire
+     * when Arabic/Hebrew mixed text and selection change while focused */
+    const char *bidi_sample = "A \xd9\x85\xd8\xb1\xd8\xad\xd8\xa8\xd8\xa7 B";
+    XmTextFieldSetString(tf, (char *)bidi_sample);
+    XmTextFieldSetSelection(tf, 2, 7, CurrentTime);
+    pump_xt_ms(app, dpy, 150);
+
     write_stage_file(sync_dir, "ime_commit.verified");
 
     /* Wait for incoming Wayland wl_data_device drag-and-drop onto drop_lbl */

@@ -73,6 +73,10 @@ MINI_COMPOSITOR_C = textwrap.dedent(
 
         bool ime_enabled_seen;
         bool ime_cursor_rect_seen;
+        bool ime_surr_seen;
+        char ime_last_surr[4096];
+        int32_t ime_last_cur;
+        int32_t ime_last_anc;
         bool dnd_finished_seen;
         uint32_t act_token_seq;
         uint32_t last_tok_serial;
@@ -820,7 +824,14 @@ MINI_COMPOSITOR_C = textwrap.dedent(
     }
     static void ti_disable(struct wl_client *c, struct wl_resource *r) { (void)c; (void)r; }
     static void ti_surr(struct wl_client *c, struct wl_resource *r, const char *t, int32_t cur, int32_t anc) {
-        (void)c; (void)r; (void)t; (void)cur; (void)anc;
+        (void)c;
+        MiniSrv *ms = wl_resource_get_user_data(r);
+        if (ms) {
+            snprintf(ms->ime_last_surr, sizeof(ms->ime_last_surr), "%s", t ? t : "");
+            ms->ime_last_cur = cur;
+            ms->ime_last_anc = anc;
+            ms->ime_surr_seen = true;
+        }
     }
     static void ti_cause(struct wl_client *c, struct wl_resource *r, uint32_t cs) { (void)c; (void)r; (void)cs; }
     static void ti_ctype(struct wl_client *c, struct wl_resource *r, uint32_t h, uint32_t p) { (void)c; (void)r; (void)h; (void)p; }
@@ -1784,6 +1795,15 @@ MINI_COMPOSITOR_C = textwrap.dedent(
                 stage = 2;
             } else if (stage == 2 && file_exists(ms.sync_dir, "ime_commit.verified") &&
                        ms.primary_data_dev && ms.primary_surf) {
+                const char *want_surr = "A \xd9\x85\xd8\xb1\xd8\xad\xd8\xa8\xd8\xa7 B";
+                if (!ms.ime_surr_seen || strcmp(ms.ime_last_surr, want_surr) != 0 ||
+                    ms.ime_last_cur != 12 || ms.ime_last_anc != 2) {
+                    fprintf(stderr,
+                            "FAIL: zwp_text_input_v3 set_surrounding_text mismatch: seen=%d text='%s' cur=%d anc=%d (want cur=12 anc=2)\n",
+                            ms.ime_surr_seen ? 1 : 0, ms.ime_last_surr,
+                            (int)ms.ime_last_cur, (int)ms.ime_last_anc);
+                    return 1;
+                }
                 struct wl_client *cli = wl_resource_get_client(ms.primary_data_dev);
                 struct wl_resource *off = wl_resource_create(
                     cli, &wl_data_offer_interface, wl_resource_get_version(ms.primary_data_dev), 0);

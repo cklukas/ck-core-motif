@@ -602,6 +602,57 @@ _XmWaylandImSetFocus(Widget w, ArgList args, Cardinal num_args)
 }
 
 void
+_XmWaylandImSetValues(Widget w, ArgList args, Cardinal num_args)
+{
+    XmWlServer *srv = _XmWaylandGetServer();
+    if (!srv || !w || w->core.being_destroyed || !(XmIsText(w) || XmIsTextField(w)))
+        return;
+
+    pthread_mutex_lock(&srv->lock);
+    bool is_focused = (srv->ime_focused_widget == w);
+    pthread_mutex_unlock(&srv->lock);
+    if (!is_focused)
+        return;
+
+    char sur_buf[4001];
+    int32_t sur_cur = 0, sur_anc = 0;
+    bool sur_ok = false;
+    snapshot_widget_surrounding(w, sur_buf, sizeof(sur_buf), &sur_cur, &sur_anc, &sur_ok);
+
+    pthread_mutex_lock(&srv->lock);
+    if (srv->ime_focused_widget == w) {
+        int32_t old_x = srv->ime_spot_x;
+        int32_t old_y = srv->ime_spot_y;
+        int32_t old_w = srv->ime_spot_w;
+        int32_t old_h = srv->ime_spot_h;
+        bool changed = (srv->ime_has_surrounding != sur_ok);
+        if (sur_ok && !changed) {
+            if (srv->ime_surrounding_cursor != sur_cur ||
+                srv->ime_surrounding_anchor != sur_anc ||
+                strcmp(srv->ime_surrounding_text, sur_buf) != 0) {
+                changed = true;
+            }
+        }
+        if (sur_ok) {
+            memcpy(srv->ime_surrounding_text, sur_buf, sizeof(srv->ime_surrounding_text));
+            srv->ime_surrounding_cursor = sur_cur;
+            srv->ime_surrounding_anchor = sur_anc;
+            srv->ime_has_surrounding = true;
+        } else {
+            srv->ime_has_surrounding = false;
+        }
+        compute_widget_spot_in_toplevel(srv, w, args, num_args);
+        if (srv->ime_spot_x != old_x || srv->ime_spot_y != old_y ||
+            srv->ime_spot_w != old_w || srv->ime_spot_h != old_h) {
+            changed = true;
+        }
+        if (changed)
+            _XmWlImeSyncFocus(srv);
+    }
+    pthread_mutex_unlock(&srv->lock);
+}
+
+void
 _XmWaylandImUnsetFocus(Widget w)
 {
     XmWlServer *srv = _XmWaylandGetServer();

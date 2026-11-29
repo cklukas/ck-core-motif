@@ -439,11 +439,14 @@ where two logical boundaries share the same visual coordinate), while
 split-selection highlighting across mixed LTR/RTL runs (Arabic/Hebrew mixed
 with Latin) in both `XmText` and `XmTextField`.
 
-On the native Wayland backend (`lib/Xm/WaylandIme.c`), `_XmWlImeSyncFocus`
-emits `zwp_text_input_v3_set_surrounding_text` with UTF-8 byte offsets for both
-`cursor` and selection `anchor` (supporting forward and backward selections and
-windowing strings longer than 4000 bytes strictly on valid UTF-8 codepoint
-boundaries). Validate with:
+On the native Wayland backend (`lib/Xm/WaylandIme.c` and `lib/Xm/XmIm.c`),
+`_XmWaylandImSetFocus`, `_XmWaylandImSetValues`, and `_XmWlImeDrainMainThread`
+synchronize `zwp_text_input_v3_set_surrounding_text` with UTF-8 byte offsets
+for both `cursor` and selection `anchor` on focus, live cursor/selection moves,
+and edits (supporting forward and backward selections and windowing strings
+longer than 4000 bytes strictly on valid UTF-8 codepoint boundaries). Validate
+with `tests/automated/run-bidi-editing-and-ime.py` and the mock-compositor
+wire test in `tests/automated/run-wayland-backend.py`:
 
 ```sh
 python3 tests/automated/run-bidi-editing-and-ime.py \

@@ -796,6 +796,9 @@ XmImSetValues(Widget w,
 
   _XmWidgetToAppContext(w);
   _XmAppLock(app);
+#ifdef HAVE_WAYLAND_BACKEND
+  _XmWaylandImSetValues(w, args, num_args);
+#endif
   set_values(w, args, num_args, XmINHERIT_POLICY);
   _XmAppUnlock(app);
 }

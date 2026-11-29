@@ -905,6 +905,7 @@ XM_WL_INTERNAL void _XmWlImeBindSeat(XmWlServer *srv);
 XM_WL_INTERNAL void _XmWlImeSyncFocus(XmWlServer *srv);
 XM_WL_INTERNAL void _XmWlImeDrainMainThread(XmWlServer *srv);
 XM_WL_INTERNAL void _XmWaylandImSetFocus(Widget w, ArgList args, Cardinal num_args);
+XM_WL_INTERNAL void _XmWaylandImSetValues(Widget w, ArgList args, Cardinal num_args);
 XM_WL_INTERNAL void _XmWaylandImUnsetFocus(Widget w);
 XM_WL_INTERNAL void _XmWaylandImUnregister(Widget w);
 extern bool _XmWlImeComputeSurroundingText(

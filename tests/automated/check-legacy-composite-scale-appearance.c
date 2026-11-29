@@ -205,6 +205,17 @@ main(int argc, char **argv)
     }
     drain_events(app, dpy);
 
+    Dimension ib_w1 = get_dim(icon_box, XmNwidth);
+    Dimension ib_h1 = get_dim(icon_box, XmNheight);
+    Dimension bb_w1 = get_dim(btn_box, XmNwidth);
+    Dimension bb_h1 = get_dim(btn_box, XmNheight);
+    Dimension cs_w1 = get_dim(color_sel, XmNwidth);
+    Dimension cs_h1 = get_dim(color_sel, XmNheight);
+    Dimension fs_w1 = get_dim(font_sel, XmNwidth);
+    Dimension fs_h1 = get_dim(font_sel, XmNheight);
+    Dimension ol_w1 = get_dim(outline, XmNwidth);
+    Dimension ol_h1 = get_dim(outline, XmNheight);
+
     if (!XmSetDisplayScaleOverride(dpy, 2.0)) {
         fprintf(stderr, "FAIL: XmSetDisplayScaleOverride(2.0) failed\n");
         return 1;
@@ -223,6 +234,12 @@ main(int argc, char **argv)
     expect_dim("2x outline.hMargin", get_dim(outline, XmNhorizontalMargin), 16);
     expect_dim("2x outline.vMargin", get_dim(outline, XmNverticalMargin), 16);
     expect_dim("2x outline.indentSpace", get_dim(outline, XmNindentSpace), 60);
+
+    expect_gt("2x iconBox reflowed area", (Dimension)(get_dim(icon_box, XmNwidth) + get_dim(icon_box, XmNheight)), (Dimension)(ib_w1 + ib_h1));
+    expect_gt("2x btnBox reflowed area", (Dimension)(get_dim(btn_box, XmNwidth) + get_dim(btn_box, XmNheight)), (Dimension)(bb_w1 + bb_h1));
+    expect_gt("2x colorSel reflowed area", (Dimension)(get_dim(color_sel, XmNwidth) + get_dim(color_sel, XmNheight)), (Dimension)(cs_w1 + cs_h1));
+    expect_gt("2x fontSel reflowed area", (Dimension)(get_dim(font_sel, XmNwidth) + get_dim(font_sel, XmNheight)), (Dimension)(fs_w1 + fs_h1));
+    expect_gt("2x outline reflowed area", (Dimension)(get_dim(outline, XmNwidth) + get_dim(outline, XmNheight)), (Dimension)(ol_w1 + ol_h1));
 
     if (!XmSetDisplayScaleOverride(dpy, 1.0)) {
         fprintf(stderr, "FAIL: XmSetDisplayScaleOverride(1.0) failed\n");
