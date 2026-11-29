@@ -1283,3 +1283,22 @@ ButtonBoxSetDefaultShadow(Widget button)
     if (trait_default) 
 	trait_default->showAsDefault  (button, XmDEFAULT_READY);
 }
+
+void
+_XmButtonBoxRefreshGeometry(Widget w)
+{
+    Mask mask = 0;
+
+    if (w == NULL || !XtIsSubclass(w, xmButtonBoxWidgetClass))
+        return;
+
+    if (!_XmAppearanceDimensionConstrained(w, 0u))
+        mask |= CWWidth;
+    if (!_XmAppearanceDimensionConstrained(w, 1u))
+        mask |= CWHeight;
+    if (mask)
+        (void)TryNewLayout(w, &mask, False);
+    LayoutChildren(w, NULL);
+    if (XtIsRealized(w))
+        XClearArea(XtDisplay(w), XtWindow(w), 0, 0, 0, 0, True);
+}

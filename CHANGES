@@ -1,3 +1,21 @@
+Complete modern-appearance and live-DPI reflow parity for legacy composites (2026-11-29)
+========================================================================================
+
+- `lib/Xm/Appearance.c`, `lib/Xm/IconBox.c`, `lib/Xm/ButtonBox.c`, `lib/Xm/ColorS.c`,
+  `lib/Xm/Hierarchy.c`, `lib/Xm/Outline.c`, `lib/Xm/XmI.h`,
+  `tests/automated/check-legacy-composite-scale-appearance.c`,
+  `tests/automated/run-legacy-composite-scale-appearance.py`, `docs/status.md`:
+  - Add `modern-light`, `modern-dark`, `high-contrast`, and `comfortable`/`compact`
+    density resource defaults (`shadowThickness: 0`, margins, spacing, and outline
+    indent) and classic-mode scale metric coverage for `XmIconBox`, `XmButtonBox`,
+    `XmColorSelector`, `XmFontSelector`, `XmHierarchy`, and `XmOutline`.
+  - Add `_XmIconBoxRefreshGeometry`, `_XmButtonBoxRefreshGeometry`,
+    `_XmColorSelectorRefreshGeometry`, `_XmHierarchyRefreshGeometry`, and
+    `_XmOutlineRefreshGeometry` in the live appearance/DPI commit pass so geometry
+    and child layouts reflow cleanly across profile, density, and DPI transitions
+    while preserving explicit caller dimension/margin overrides.
+  - Add Xvfb regression test `tests/automated/run-legacy-composite-scale-appearance.py`.
+
 Guard _XmRenderTableRec 16-bit rendition counts and ILP32 -Werror=type-limits bounds (2026-11-27)
 =================================================================================================
 

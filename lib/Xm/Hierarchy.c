@@ -1614,3 +1614,18 @@ WidgetList XmHierarchyGetChildNodes(Widget nw)
     return retval;
 }
 
+void
+_XmHierarchyRefreshGeometry(Widget w)
+{
+    XtWidgetProc change_managed;
+
+    if (w == NULL || !XtIsSubclass(w, xmHierarchyWidgetClass))
+        return;
+
+    change_managed = ((CompositeWidgetClass)XtClass(w))->composite_class.change_managed;
+    if (change_managed != NULL)
+        (*change_managed)(w);
+    if (XtIsRealized(w))
+        XClearArea(XtDisplay(w), XtWindow(w), 0, 0, 0, 0, True);
+}
+

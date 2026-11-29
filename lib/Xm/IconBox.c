@@ -1054,3 +1054,41 @@ XmCreateIconBox(Widget parent, String name,
 {
     return(XtCreateWidget(name, xmIconBoxWidgetClass, parent, args, num_args));
 }
+
+void
+_XmIconBoxRefreshGeometry(Widget w)
+{
+    XmIconBoxWidget ibw = (XmIconBoxWidget)w;
+    Cardinal min_x = 0, min_y = 0;
+    Dimension max_w = 0, max_h = 0;
+    unsigned long pref_w, pref_h;
+    Dimension req_w, req_h;
+
+    if (ibw == NULL || !XtIsSubclass(w, xmIconBoxWidgetClass))
+        return;
+
+    GetMinCells(w, &min_x, &min_y);
+    GetMaxCellSize(w, NULL, &max_w, &max_h);
+    min_x++;
+    min_y++;
+
+    pref_w = (unsigned long)XmIconBox_h_margin(ibw) +
+        (unsigned long)min_x * ((unsigned long)max_w + XmIconBox_h_margin(ibw));
+    pref_h = (unsigned long)XmIconBox_v_margin(ibw) +
+        (unsigned long)min_y * ((unsigned long)max_h + XmIconBox_v_margin(ibw));
+    if (pref_w == 0) pref_w = 1;
+    if (pref_h == 0) pref_h = 1;
+    if (pref_w > 65535UL) pref_w = 65535UL;
+    if (pref_h > 65535UL) pref_h = 65535UL;
+
+    req_w = _XmAppearanceDimensionConstrained(w, 0u) ? w->core.width : (Dimension)pref_w;
+    req_h = _XmAppearanceDimensionConstrained(w, 1u) ? w->core.height : (Dimension)pref_h;
+    if (req_w != w->core.width || req_h != w->core.height)
+        (void)XtMakeResizeRequest(w, req_w, req_h, NULL, NULL);
+
+    CalcCellSizes(w, NULL, FALSE, FALSE,
+                  &(XmIconBox_cell_width(ibw)), &(XmIconBox_cell_height(ibw)));
+    PlaceChildren(w, NULL);
+    if (XtIsRealized(w))
+        XClearArea(XtDisplay(w), XtWindow(w), 0, 0, 0, 0, True);
+}

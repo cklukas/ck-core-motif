@@ -2047,3 +2047,18 @@ XmCreateOutline(Widget parent, String name,
     return(XtCreateWidget(name, xmOutlineWidgetClass,
 			  parent, args, num_args));
 }
+
+void
+_XmOutlineRefreshGeometry(Widget w)
+{
+    Boolean allow_resize;
+
+    if (w == NULL || !XtIsSubclass(w, xmOutlineWidgetClass))
+        return;
+
+    allow_resize = !_XmAppearanceDimensionConstrained(w, 0u) ||
+                   !_XmAppearanceDimensionConstrained(w, 1u);
+    CalcLocations(w, allow_resize);
+    if (XtIsRealized(w))
+        XClearArea(XtDisplay(w), XtWindow(w), 0, 0, 0, 0, True);
+}

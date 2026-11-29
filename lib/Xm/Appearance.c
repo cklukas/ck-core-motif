@@ -38,6 +38,11 @@
 #include <Xm/FileSB.h>
 #include <Xm/SegmentedControl.h>
 #include <Xm/FontS.h>
+#include <Xm/IconBox.h>
+#include <Xm/ButtonBox.h>
+#include <Xm/ColorS.h>
+#include <Xm/Hierarchy.h>
+#include <Xm/Outline.h>
 #include <Xm/InfoBar.h>
 #include <Xm/DropDown.h>
 #include <Xm/ScrollBarP.h>
@@ -214,6 +219,12 @@ static const char modern_light_resources[] =
     "*XmFileSelectionBox.shadowThickness: 0\n"
     "*XmPanedWindow.shadowThickness: 0\n"
     "*XmPaned.shadowThickness: 0\n"
+    "*XmIconBox.shadowThickness: 0\n"
+    "*XmButtonBox.shadowThickness: 0\n"
+    "*XmColorSelector.shadowThickness: 0\n"
+    "*XmFontSelector.shadowThickness: 0\n"
+    "*XmHierarchy.shadowThickness: 0\n"
+    "*XmOutline.shadowThickness: 0\n"
     "*XmPanedWindow.sashShadowThickness: 1\n"
     "*XmPaned.sashShadowThickness: 1\n"
     "*XmNotebook.frameBackground: #f1f2f4\n"
@@ -267,7 +278,13 @@ static const char high_contrast_resources[] =
     "*XmCommand.shadowThickness: 0\n"
     "*XmFileSelectionBox.shadowThickness: 0\n"
     "*XmPanedWindow.shadowThickness: 0\n"
-    "*XmPaned.shadowThickness: 0\n";
+    "*XmPaned.shadowThickness: 0\n"
+    "*XmIconBox.shadowThickness: 0\n"
+    "*XmButtonBox.shadowThickness: 0\n"
+    "*XmColorSelector.shadowThickness: 0\n"
+    "*XmFontSelector.shadowThickness: 0\n"
+    "*XmHierarchy.shadowThickness: 0\n"
+    "*XmOutline.shadowThickness: 0\n";
 
 static const char modern_dark_resources[] =
     "*background: #202124\n"
@@ -344,6 +361,12 @@ static const char modern_dark_resources[] =
     "*XmFileSelectionBox.shadowThickness: 0\n"
     "*XmPanedWindow.shadowThickness: 0\n"
     "*XmPaned.shadowThickness: 0\n"
+    "*XmIconBox.shadowThickness: 0\n"
+    "*XmButtonBox.shadowThickness: 0\n"
+    "*XmColorSelector.shadowThickness: 0\n"
+    "*XmFontSelector.shadowThickness: 0\n"
+    "*XmHierarchy.shadowThickness: 0\n"
+    "*XmOutline.shadowThickness: 0\n"
     "*XmPanedWindow.sashShadowThickness: 1\n"
     "*XmPaned.sashShadowThickness: 1\n"
     "*XmTextField.bottomShadowColor: #5f6368\n"
@@ -424,6 +447,18 @@ static const AppearanceDensityResource density_resources[] = {
     {"*XmIconGadget.spacing", 6, 4},
     {"*XmContainer.marginWidth", 8, 4},
     {"*XmContainer.marginHeight", 8, 4},
+    {"*XmIconBox.horizontalMargin", 8, 4},
+    {"*XmIconBox.verticalMargin", 8, 4},
+    {"*XmButtonBox.marginWidth", 8, 4},
+    {"*XmButtonBox.marginHeight", 8, 4},
+    {"*XmColorSelector.marginWidth", 12, 6},
+    {"*XmColorSelector.marginHeight", 12, 6},
+    {"*XmFontSelector.marginHeight", 8, 4},
+    {"*XmFontSelector.spacing", 8, 4},
+    {"*XmHierarchy.horizontalMargin", 8, 4},
+    {"*XmHierarchy.verticalMargin", 8, 4},
+    {"*XmOutline.horizontalMargin", 8, 4},
+    {"*XmOutline.verticalMargin", 8, 4},
     {"*XmOutline.indentSpace", 30, 24},
     {"*XmFormSection.formSectionMarginWidth", 12, 8},
     {"*XmFormSection.formSectionMarginHeight", 12, 8},
@@ -2343,7 +2378,18 @@ appearance_scales_classic_metric(Widget widget, AppearanceProperty property)
     case AP_MARGIN_WIDTH:
     case AP_MARGIN_HEIGHT:
         return XmIsSelectionBox(widget) || XmIsCommand(widget) ||
-               XmIsFileSelectionBox(widget) || XmIsMessageBox(widget);
+               XmIsFileSelectionBox(widget) || XmIsMessageBox(widget) ||
+               XtIsSubclass(widget, xmButtonBoxWidgetClass) ||
+               XtIsSubclass(widget, xmColorSelectorWidgetClass) ||
+               XtIsSubclass(widget, xmFontSelectorWidgetClass);
+    case AP_HORIZONTAL_MARGIN:
+    case AP_VERTICAL_MARGIN:
+        return XtIsSubclass(widget, xmIconBoxWidgetClass) ||
+               XtIsSubclass(widget, xmHierarchyWidgetClass);
+    case AP_OUTLINE_INDENT_SPACE:
+        return XtIsSubclass(widget, xmOutlineWidgetClass);
+    case AP_SPACING:
+        return XtIsSubclass(widget, xmFontSelectorWidgetClass);
     case AP_MAIN_WINDOW_MARGIN_WIDTH:
     case AP_MAIN_WINDOW_MARGIN_HEIGHT:
         return XmIsMainWindow(widget);
@@ -2359,7 +2405,12 @@ appearance_has_classic_scale_geometry(Widget widget)
         XmIsPanedWindow(widget) || XtIsSubclass(widget, xmPanedWidgetClass) ||
         XmIsNotebook(widget) || XmIsSelectionBox(widget) ||
         XmIsCommand(widget) || XmIsFileSelectionBox(widget) ||
-        XmIsMessageBox(widget) || XmIsMainWindow(widget);
+        XmIsMessageBox(widget) || XmIsMainWindow(widget) ||
+        XtIsSubclass(widget, xmIconBoxWidgetClass) ||
+        XtIsSubclass(widget, xmButtonBoxWidgetClass) ||
+        XtIsSubclass(widget, xmColorSelectorWidgetClass) ||
+        XtIsSubclass(widget, xmFontSelectorWidgetClass) ||
+        XtIsSubclass(widget, xmHierarchyWidgetClass);
 }
 
 static void
@@ -3380,6 +3431,14 @@ appearance_apply_subtree(Display *display, Widget root,
             _XmContainerRefreshGeometry(state->widget);
         else if (XmIsScale(state->widget))
             _XmScaleRefreshGeometry(state->widget);
+        else if (XtIsSubclass(state->widget, xmIconBoxWidgetClass))
+            _XmIconBoxRefreshGeometry(state->widget);
+        else if (XtIsSubclass(state->widget, xmButtonBoxWidgetClass))
+            _XmButtonBoxRefreshGeometry(state->widget);
+        else if (XtIsSubclass(state->widget, xmOutlineWidgetClass))
+            _XmOutlineRefreshGeometry(state->widget);
+        else if (XtIsSubclass(state->widget, xmHierarchyWidgetClass))
+            _XmHierarchyRefreshGeometry(state->widget);
     }
     for (size_t i = count; i-- > 0; ) {
         state = snapshot[i];
@@ -3388,6 +3447,8 @@ appearance_apply_subtree(Display *display, Widget root,
             _XmPanedWindowRefreshGeometry(state->widget);
         else if (XtIsSubclass(state->widget, xmPanedWidgetClass))
             _XmPanedRefreshGeometry(state->widget);
+        else if (XtIsSubclass(state->widget, xmColorSelectorWidgetClass))
+            _XmColorSelectorRefreshGeometry(state->widget);
     }
     if (display_state != NULL)
         display_state->committing_geometry = False;

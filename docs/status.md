@@ -4,6 +4,16 @@ The current ABI 9 appearance cohort is documented in
 [modern integration qualification](modern-integration-qualification.md).
 The dated ABI 8 results below are historical and do not qualify ABI 9 binaries.
 
+The legacy-composite scale and appearance parity increment (2026-11-29) extends
+`lib/Xm/Appearance.c` and adds live geometry refreshers (`_XmIconBoxRefreshGeometry`,
+`_XmButtonBoxRefreshGeometry`, `_XmColorSelectorRefreshGeometry`,
+`_XmHierarchyRefreshGeometry`, `_XmOutlineRefreshGeometry`) so `XmIconBox`,
+`XmButtonBox`, `XmColorSelector`, `XmFontSelector`, `XmHierarchy`, and `XmOutline`
+apply `modern-light`, `modern-dark`, `high-contrast`, and `comfortable`/`compact`
+density defaults and reflow live across `1.0x`/`2.0x` DPI transitions in both
+modern and classic profiles while preserving explicit caller overrides, validated
+under Xvfb by `tests/automated/run-legacy-composite-scale-appearance.py`.
+
 The WP-48 modern MWM window-frame appearance, Xft typography, and HiDPI
 integration increment (2026-11-16) updates `clients/mwm` (`WmGlobal.h`,
 `WmResource.c`, `WmCDecor.c`) to resolve display-level `appearanceProfile`,

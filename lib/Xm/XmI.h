@@ -311,6 +311,11 @@ extern void _XmContainerRefreshGeometry(Widget);
 extern void _XmScaleRefreshGeometry(Widget);
 extern void _XmPanedWindowRefreshGeometry(Widget);
 extern void _XmPanedRefreshGeometry(Widget);
+extern void _XmIconBoxRefreshGeometry(Widget);
+extern void _XmButtonBoxRefreshGeometry(Widget);
+extern void _XmColorSelectorRefreshGeometry(Widget);
+extern void _XmHierarchyRefreshGeometry(Widget);
+extern void _XmOutlineRefreshGeometry(Widget);
 extern Pixel _XmAppearanceCascadeSelection(Widget, Pixel fallback);
 extern Pixel _XmAppearanceButtonFacePixel(Widget widget, Pixel fill);
 extern Boolean _XmAppearanceDrawButton(Widget widget, Pixel fill,

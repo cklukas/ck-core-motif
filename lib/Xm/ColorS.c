@@ -2232,3 +2232,27 @@ XmVaCreateManagedColorSelector(
     va_end(var);   
     return w;
 }
+
+void
+_XmColorSelectorRefreshGeometry(Widget w)
+{
+    XmColorSelectorWidget csw = (XmColorSelectorWidget)w;
+    Dimension pref_w = 0, pref_h = 0;
+    Dimension req_w, req_h;
+
+    if (csw == NULL || !XtIsSubclass(w, xmColorSelectorWidgetClass))
+        return;
+
+    CalcPreferredSize(csw, &pref_w, &pref_h);
+    if (pref_w == 0) pref_w = 1;
+    if (pref_h == 0) pref_h = 1;
+
+    req_w = _XmAppearanceDimensionConstrained(w, 0u) ? w->core.width : pref_w;
+    req_h = _XmAppearanceDimensionConstrained(w, 1u) ? w->core.height : pref_h;
+    if (req_w != w->core.width || req_h != w->core.height)
+        (void)XtMakeResizeRequest(w, req_w, req_h, NULL, NULL);
+
+    compute_size(csw);
+    if (XtIsRealized(w))
+        XClearArea(XtDisplay(w), XtWindow(w), 0, 0, 0, 0, True);
+}
