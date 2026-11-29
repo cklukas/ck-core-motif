@@ -112,7 +112,7 @@ XmTrackingEvent(
     Time        lastTime;
     Widget      child;
     Boolean     key_has_been_pressed= False;
-    Widget      target ;
+    Widget      target = NULL;
     Position x, y ;
 #if defined(__GNUC__) || defined(__clang__)
     __attribute__((__unused__))

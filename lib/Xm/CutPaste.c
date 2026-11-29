@@ -1286,6 +1286,8 @@ GetWindowProperty(
 	    goto failure;
 	cur_pointer = new_pointer;
 	*outpointer = cur_pointer;
+	if (loc_pointer == NULL)
+	    goto failure;
 	memcpy(cur_pointer + cur_length, loc_pointer, byte_length);
 	cur_length = new_length;
 	if ((unsigned long)this_length > ULONG_MAX / (unsigned long)loc_format)
@@ -1295,11 +1297,8 @@ GetWindowProperty(
 	    goto failure;
 	offset += offset_units;
 
-	if (loc_pointer != NULL)
-	{
-		XFree ((char *)loc_pointer);
-		loc_pointer = NULL;
-	}
+	XFree ((char *)loc_pointer);
+	loc_pointer = NULL;
     }
 
     if ( delete_flag )

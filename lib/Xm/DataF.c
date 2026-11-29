@@ -13346,13 +13346,16 @@ XmDataFieldPaste(
 #ifdef UTF8_SUPPORTED
           status = XmClipboardInquireLength(display, window,
                                             XmSUTF8_STRING, &length);
-#endif
           if (status == ClipboardNoData || length == 0)
           {
             _XmAppUnlock(app);
             return False;
           }
           get_us = True;
+#else
+          _XmAppUnlock(app);
+          return False;
+#endif
 	} else {
 	  get_ct = True;
         }

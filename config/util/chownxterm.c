@@ -62,6 +62,7 @@ void print_error(err_string)
     exit(1);
 }
 
+int
 main(argc, argv)
     int argc;
     char **argv;

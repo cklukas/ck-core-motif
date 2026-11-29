@@ -169,10 +169,14 @@ _XmDSIAddChild(
 		SetDSMaxChildren(parentInfo, (unsigned short)new_max);
 	}
 
-	for (i = num_children; i > childPosition; i--)
-		GetDSChildren(parentInfo)[i] = GetDSChildren(parentInfo)[i-1];
-	
-	GetDSChildren(parentInfo)[childPosition] = (XtPointer) childInfo;
+	{
+		XtPointer *children = GetDSChildren(parentInfo);
+		if (children == NULL)
+			return;
+		for (i = num_children; i > childPosition; i--)
+			children[i] = children[i-1];
+		children[childPosition] = (XtPointer) childInfo;
+	}
 	SetDSNumChildren(parentInfo, (num_children + 1));
 	SetDSParent(childInfo, (XtPointer) parentInfo);
 
@@ -187,8 +191,13 @@ _XmDSIRemoveChild(
 	Cardinal i;
 	unsigned short num_children;
 	Cardinal position;
+	XtPointer *children;
 
 	if ((parentInfo == NULL) || (childInfo == NULL))
+		return;
+
+	children = GetDSChildren(parentInfo);
+	if (children == NULL)
 		return;
 
 	num_children = GetDSNumChildren(parentInfo);
@@ -201,7 +210,7 @@ _XmDSIRemoveChild(
 	 * reducing the child count.
 	 */
 	for (i = position + 1; i < num_children; i++)
-		GetDSChildren(parentInfo)[i - 1] = GetDSChildren(parentInfo)[i];
+		children[i - 1] = children[i];
 	
 	SetDSNumChildren(parentInfo, --num_children);
 
@@ -226,11 +235,15 @@ _XmDSIGetChildPosition(
 {
 	Cardinal i;
 	unsigned short num_children;
+	XtPointer *children;
 
 	if ((parentInfo == NULL) || (childInfo == NULL))
 		return(0);
 
 	num_children = GetDSNumChildren(parentInfo);
+	children = GetDSChildren(parentInfo);
+	if (children == NULL)
+		return(num_children);
 
 	if (GetDSParent(childInfo) != (XtPointer) parentInfo)
 	{
@@ -244,7 +257,7 @@ _XmDSIGetChildPosition(
 	}
 
 	for (i = 0; i < num_children; i++)
-		if (GetDSChildren(parentInfo)[i] == (XtPointer) childInfo)
+		if (children[i] == (XtPointer) childInfo)
 			break;
 
 	if (i == num_children)
@@ -268,6 +281,7 @@ _XmDSIReplaceChild(
 	int i;
 	unsigned short num_children;
 	XmDSInfo parentInfo;
+	XtPointer *children;
 
 	if ((oldChildInfo == NULL) ||
 		(newChildInfo == NULL))
@@ -276,12 +290,16 @@ _XmDSIReplaceChild(
 	if ((parentInfo = (XmDSInfo) GetDSParent(oldChildInfo)) == NULL)
 		return;
 
+	children = GetDSChildren(parentInfo);
+	if (children == NULL)
+		return;
+
 	num_children = GetDSNumChildren(parentInfo);
 
 	for (i=0; i < num_children; i++)
 	{
-		if (GetDSChildren(parentInfo)[i] == (XtPointer) oldChildInfo)
-			GetDSChildren(parentInfo)[i] = (XtPointer) newChildInfo;
+		if (children[i] == (XtPointer) oldChildInfo)
+			children[i] = (XtPointer) newChildInfo;
 	}
 
 	SetDSParent(oldChildInfo, NULL);
@@ -302,8 +320,13 @@ _XmDSISwapChildren(
 {
 	XmDSInfo tmp_info;
 	unsigned short num_children;
+	XtPointer *children;
 
 	if (parentInfo == NULL)
+		return;
+
+	children = GetDSChildren(parentInfo);
+	if (children == NULL)
 		return;
 
 	num_children = GetDSNumChildren(parentInfo);
@@ -311,11 +334,10 @@ _XmDSISwapChildren(
 	if ((position1 > num_children) || (position2 > num_children))
 		return;
 
-	tmp_info = (XmDSInfo) GetDSChildren(parentInfo)[position1];
+	tmp_info = (XmDSInfo) children[position1];
 
-	GetDSChildren(parentInfo)[position1] =
-		GetDSChildren(parentInfo)[position2];
-	GetDSChildren(parentInfo)[position2] = (XtPointer) tmp_info;
+	children[position1] = children[position2];
+	children[position2] = (XtPointer) tmp_info;
 }
 
 void 

@@ -442,7 +442,6 @@ _XmHandleGeometryManager(
 		*cachePtr = geoSpec ;
 		*allowed = *(geoSpec->in_layout) ;
             } else /* For fixing OSF CR 5956 */ {
-		allowed = NULL ;
 		*cachePtr = NULL ;
 		result = XtGeometryNo ;
 	    }

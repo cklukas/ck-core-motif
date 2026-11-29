@@ -1089,7 +1089,7 @@ RefigureLines(XmTextWidget tw)
   tw->text.in_refigure_lines = TRUE;
   tw->text.needs_refigure_lines = FALSE;
   if (XtIsRealized((Widget)tw)) EraseInsertionPoint(tw);
-  if (oldNumLines < 0 || oldNumLines >= INT_MAX ||
+  if (oldNumLines < 0 || oldNumLines > INT_MAX - 2 ||
       (size_t)(oldNumLines + 2) > SIZE_MAX / sizeof(LineRec) ||
       (size_t)(oldNumLines + 2) > UINT_MAX / sizeof(LineRec) ||
       (oldline = (Line) XtMalloc((Cardinal)((size_t)(oldNumLines + 2) *
@@ -1308,8 +1308,6 @@ RemoveLines(XmTextWidget tw,
     XmTextLineTable new_table;
     while ((unsigned int)tw->text.total_lines >= new_size) {
       if (new_size < TABLE_INCREMENT) {
-	if (new_size > UINT_MAX / 2)
-	  return;
 	new_size *= 2;
       } else {
 	if (new_size > UINT_MAX - TABLE_INCREMENT)
@@ -1356,8 +1354,6 @@ AddLines(XmTextWidget tw,
     XmTextLineTable new_table;
     while (new_size < size_needed) {
       if (new_size < TABLE_INCREMENT) {
-	if (new_size > UINT_MAX / 2)
-	  return;
 	new_size *= 2;
       } else {
 	if (new_size > UINT_MAX - TABLE_INCREMENT)
@@ -1439,14 +1435,10 @@ _XmTextRealignLineTable(XmTextWidget tw,
     if (table_size >= 0 && cur_index >= (unsigned int)table_size) {
       int new_size = table_size;
       XmTextLineTable new_table;
-      if (new_size < 0)
-	return;
       if (new_size < TABLE_INCREMENT) {
-	if ((unsigned int)new_size > UINT_MAX / 2)
-	  return;
 	new_size *= 2;
       } else {
-	if ((unsigned int)new_size > UINT_MAX - TABLE_INCREMENT)
+	if (new_size > INT_MAX - TABLE_INCREMENT)
 	  return;
 	new_size += TABLE_INCREMENT;
       }

@@ -1,7 +1,7 @@
 {
  "record": "hardening-baseline",
  "project": "motif",
- "date": "2026-11-27",
+ "date": "2026-11-29",
  "code_revision": "f6a0aeaad45d",
  "motif_revision": "f6a0aeaad45d",
  "host_architecture": "aarch64",
@@ -42,47 +42,31 @@
    "noise:unknownMacro": 7,
    "noise:syntaxError": 1
   },
-  "unique_messages": 105,
+  "unique_messages": 0,
   "by_severity": {
-   "warning": 93,
-   "portability": 12
+   "warning": 0,
+   "portability": 0
   },
   "error_ids": {},
-  "top_ids": {
-   "nullPointer": 23,
-   "nullPointerRedundantCheck": 20,
-   "nullPointerOutOfMemory": 8,
-   "invalidPointerCast": 7,
-   "identicalInnerCondition": 6,
-   "invalidPrintfArgType_sint": 6,
-   "returnImplicitInt": 5,
-   "literalWithCharPtrCompare": 5,
-   "uninitvar": 4,
-   "invalidscanf": 4,
-   "identicalConditionAfterEarlyExit": 3,
-   "oppositeInnerCondition": 3,
-   "integerOverflowCond": 3,
-   "uselessAssignmentPtrArg": 2,
-   "invalidTestForOverflow": 2
-  },
+  "top_ids": {},
   "components": {
    "lib/Xm": {
-    "total": 76
+    "total": 0
    },
    "clients/uil": {
-    "total": 7
+    "total": 0
    },
    "localized/util": {
-    "total": 7
+    "total": 0
    },
    "clients/mwm": {
-    "total": 6
+    "total": 0
    },
    "config/util": {
-    "total": 5
+    "total": 0
    },
    "lib/Mrm": {
-    "total": 4
+    "total": 0
    }
   }
  }

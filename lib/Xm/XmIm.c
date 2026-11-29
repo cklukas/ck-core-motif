@@ -2591,10 +2591,10 @@ extract_fontset(
 	if (type_return == XmFONT_IS_FONTSET)
 	  {
 	    font_tag = XmFontListEntryGetTag(next_entry);
-	    if (!strcmp(font_tag, XmFONTLIST_DEFAULT_TAG))
+	    if (font_tag && !strcmp(font_tag, XmFONTLIST_DEFAULT_TAG))
 	      {
 		XmFontListFreeFontContext(context);
-		if (font_tag) XtFree(font_tag);
+		XtFree(font_tag);
 		return (XFontSet)tmp_font;
 	      }
 	    if (font_tag) XtFree(font_tag);

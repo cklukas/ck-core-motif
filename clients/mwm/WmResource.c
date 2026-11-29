@@ -6720,50 +6720,7 @@ SetupDefaultResources(WmScreenData *pSD)
 	 * set has been provided by the user.  Make the built-in default
 	 * set.
 	 */
-
-#if ((!defined(WSM)) || defined(MWM_QATS_PROTOCOL))
-        /*
-	 * Before parsing the string, substitute the real name for
-	 * the default rootmenu using the resource rootMenu
-	 * for the %s in the string.
-	 */
-
-        char *buffer;
-	const char *root_menu;
-	int messageLength;
-	size_t bufferLength;
-
-	root_menu = pSD->rootMenu ? pSD->rootMenu : "DefaultRootMenu";
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wformat-extra-args"
-#endif
-	messageLength = snprintf(NULL, 0, builtinKeyBindings, root_menu);
-	if (messageLength < 0 || (size_t)messageLength >= UINT_MAX)
-	{
-	    Warning("Root menu name is too long for builtin key bindings");
-	    root_menu = "DefaultRootMenu";
-	    messageLength = snprintf(NULL, 0, builtinKeyBindings, root_menu);
-	}
-	if (messageLength < 0 || (size_t)messageLength >= UINT_MAX)
-	    return;
-	bufferLength = (size_t)messageLength + 1;
-	buffer = (char *) XtMalloc((Cardinal)bufferLength);
-	if (buffer == NULL)
-	{
-	    Warning("Insufficient memory for builtin key bindings");
-	    ExitWM(WM_ERROR_EXIT_VALUE);
-	}
-	(void)snprintf(buffer, bufferLength, builtinKeyBindings, root_menu);
-#if defined(__GNUC__) || defined(__clang__)
-#pragma GCC diagnostic pop
-#endif
-
-	ParseKeyStr (pSD, (unsigned char *)buffer);
-	XtFree(buffer);
-#else
 	ParseKeyStr (pSD, (unsigned char *)builtinKeyBindings);
-#endif /* !defined(WSM) || defined(MWM_QATS_PROTOCOL) */
     }
     else
     {

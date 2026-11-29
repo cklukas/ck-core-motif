@@ -1705,12 +1705,17 @@ Urm__CW_CreateArglist (Widget			parent,
 						file_id, &swap_needed) ;
 		  break;
 		case MrmRtypeSingleFloat:
-		  if ( swap_needed )
-		    {
-		      swapbytes( val );
-		      swap_needed = FALSE ;
-		    }
-		  _MrmOSIEEEFloatToHost( (float *) &val );
+		  {
+		    float fval;
+		    if ( swap_needed )
+		      {
+		        swapbytes( val );
+		        swap_needed = FALSE ;
+		      }
+		    memcpy(&fval, &val, sizeof(fval));
+		    _MrmOSIEEEFloatToHost(&fval);
+		    memcpy(&val, &fval, sizeof(fval));
+		  }
 		  break;
 		case MrmRtypeFloat:
 		  if ( swap_needed )

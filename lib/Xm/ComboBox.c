@@ -1231,8 +1231,7 @@ ChangeManaged(Widget widget)
       /* take it off the resources
        * this will reduce each to their minimum value if needed
        */
-      if (widthXcess || heightXcess)
-	ReduceResources((Widget)cb, &widthXcess, &heightXcess, 0);
+      ReduceResources((Widget)cb, &widthXcess, &heightXcess, 0);
     }
 
   /* Layout the widget */

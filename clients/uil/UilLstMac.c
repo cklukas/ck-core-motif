@@ -557,28 +557,30 @@ void	unload_stack(char *rec, int rec_size, src_source_record_type *az_src_rec)
 
 	    case k_float_off : {
 
-		double	* dptr;
+		double	dval;
+		char	*dptr = (char *) _Pointer (rec, off_offset);
 
-		dptr = (double *) _Pointer (rec, off_offset);
-		UilListFormat(buffer, "floating point value: %g", (* dptr));
+		memcpy(&dval, dptr, sizeof(dval));
+		UilListFormat(buffer, "floating point value: %g", dval);
 		src_append_machine_code (
 			az_src_rec,
 			off_offset,
-			sizeof (double), (char*)dptr, buffer );
+			sizeof (double), dptr, buffer );
 		break;
 	    }
 
 /* single float data type RAP */
 	    case k_single_float_off :
 	      {
-		float *fptr;
+		float fval;
+		char *fptr = (char *) _Pointer(rec, off_offset);
 
-		fptr = (float *) _Pointer(rec, off_offset);
-		UilListFormat(buffer, "Single float value: %g", (* fptr));
+		memcpy(&fval, fptr, sizeof(fval));
+		UilListFormat(buffer, "Single float value: %g", (double)fval);
 		src_append_machine_code (
 					 az_src_rec,
 					 off_offset,
-					 sizeof (float), (char*)fptr, buffer);
+					 sizeof (float), fptr, buffer);
 		break;
 	      }
 
@@ -983,12 +985,14 @@ void		save_value_machine_code(sym_value_entry_type * value_entry, URMResourceCon
 	case sym_k_integer_value:
 	case sym_k_horizontal_integer_value:
 	case sym_k_vertical_integer_value:
-
-	    UilListFormat(buffer, "value: %ld",
-		     (* (unsigned long *) rc_buffer) );
+	    {
+	    long lval;
+	    memcpy(&lval, rc_buffer, sizeof(lval));
+	    UilListFormat(buffer, "value: %ld", lval );
 	    src_append_machine_code (
 		az_src_rec, 0, rc_size, rc_buffer, buffer );
 	    break;
+	    }
 
 	case sym_k_integer_table_value: 
 	case sym_k_rgb_value:  /* rgb data type RAP */
@@ -999,8 +1003,10 @@ void		save_value_machine_code(sym_value_entry_type * value_entry, URMResourceCon
 	    for (offset = 0; offset < (int)rc_size;
 		 offset += (int)sizeof(int), index++)
 		{
+		long lval;
+		memcpy(&lval, &(((long *) rc_buffer)[index]), sizeof(lval));
 		UilListFormat(buffer, "value[%d]: %ld",
-			 index, ((unsigned long *) rc_buffer)[index] );
+			 index, lval );
 		
 		src_append_machine_code
 		    (az_src_rec, 0, sizeof(int), 
@@ -1012,18 +1018,24 @@ void		save_value_machine_code(sym_value_entry_type * value_entry, URMResourceCon
 	case sym_k_float_value:
 	case sym_k_horizontal_float_value:
 	case sym_k_vertical_float_value:
-	    UilListFormat(buffer, "value: %g",
-		     (* (double *) rc_buffer) );
+	    {
+	    double dval;
+	    memcpy(&dval, rc_buffer, sizeof(dval));
+	    UilListFormat(buffer, "value: %g", dval );
 	    src_append_machine_code (
 		az_src_rec, 0, rc_size, rc_buffer, buffer );
 	    break;
+	    }
 
 	case sym_k_single_float_value:
-	    UilListFormat(buffer, "value: %g",
-		     (* (float *) rc_buffer));
+	    {
+	    float fval;
+	    memcpy(&fval, rc_buffer, sizeof(fval));
+	    UilListFormat(buffer, "value: %g", (double)fval);
 	    src_append_machine_code
 		(az_src_rec, 0, rc_size, rc_buffer, buffer );
             break;
+	    }
 
 	case sym_k_char_8_value:
 	case sym_k_color_value:

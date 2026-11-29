@@ -1662,7 +1662,7 @@ BuildFontString(XmFontSelectorWidget fsw, FontData *cf, String buf, int size)
     char res_x[BUFSIZ], res_y[BUFSIZ], point_size[BUFSIZ];
 
     if (fsw == NULL || cf == NULL || (size > 0 && buf == NULL))
-	return buf;
+	return NULL;
 
     if (anyquark == NULLQUARK) {
 	String temp1 = _XmGetMBStringFromXmString(ANY_STRING(fsw));

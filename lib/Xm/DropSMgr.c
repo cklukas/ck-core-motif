@@ -867,6 +867,8 @@ DetectAllClippers(
 	for (i = 0; i < (int)GetDSNumChildren(parentInfo); i++)
 	{
 		childInfo = (XmDSInfo) GetDSChild(parentInfo, i);
+		if (childInfo == NULL)
+			continue;
 		/*
 		 * Because we don't allow composite drop sites to have
 		 * arbitrary regions, and Motif doesn't support shaped
@@ -933,13 +935,13 @@ InsertClipper(
 	 * the info tree as a child of its closest ancestor in the tree.
 	 */
 
-	if (GetDSLeaf(parentInfo))
+	if (parentInfo == NULL || GetDSLeaf(parentInfo))
 		return(False);
 
 	for (i=0; i < (int)GetDSNumChildren(parentInfo); i++)
 	{
 		childInfo = (XmDSInfo) GetDSChild(parentInfo, i);
-		if (InsertClipper(dsm, childInfo, clipper))
+		if (childInfo != NULL && InsertClipper(dsm, childInfo, clipper))
 			return(True);
 	}
 
@@ -949,7 +951,8 @@ InsertClipper(
 		while (i < (int)GetDSNumChildren(parentInfo))
 		{
 			childInfo = (XmDSInfo) GetDSChild(parentInfo, i);
-			if (IsDescendent(GetDSWidget(clipper),
+			if (childInfo != NULL &&
+			    IsDescendent(GetDSWidget(clipper),
 				GetDSWidget(childInfo)))
 			{
 				RemoveDSChild(parentInfo, childInfo);
@@ -1028,11 +1031,15 @@ RemoveAllClippers(
   XmDSInfo child;
   int i;
   
-  if (!GetDSLeaf(parentInfo))
+  if (parentInfo != NULL && !GetDSLeaf(parentInfo))
     {
       i = 0;
       while(i < (int)GetDSNumChildren(parentInfo)) {
 	child = (XmDSInfo) GetDSChild(parentInfo, i);
+	if (child == NULL) {
+	  i++;
+	  continue;
+	}
 	RemoveAllClippers(dsm, child);
 	if (GetDSInternal(child))
 	  RemoveClipper(dsm, child);
@@ -1536,6 +1543,8 @@ PointToDSInfo(
 	  Boolean managed;
 
 	  child = (XmDSInfo) GetDSChild(info,i);
+	  if (child == NULL)
+	    continue;
 
 	  if (GetDSRemote(child))
 	    managed = True;
@@ -1863,7 +1872,7 @@ HandleEnter(
         unsigned char style )
 #endif /* NeedWidePrototypes */
 {
-	XmDragProcCallbackStruct cbRec;
+	XmDragProcCallbackStruct cbRec = {0};
 	Position tmpX, tmpY;
 	XRectangle extents;
 
@@ -1961,7 +1970,7 @@ HandleMotion(
         unsigned char style )
 #endif /* NeedWidePrototypes */
 {
-	XmDragProcCallbackStruct cbRec;
+	XmDragProcCallbackStruct cbRec = {0};
 
 	cbRec.reason = XmCR_DROP_SITE_MOTION_MESSAGE;
 	cbRec.event = (XEvent *) NULL;
@@ -2056,7 +2065,7 @@ HandleLeave(
         Boolean enterPending )
 #endif /* NeedWidePrototypes */
 {
-	XmDragProcCallbackStruct cbRec;
+	XmDragProcCallbackStruct cbRec = {0};
     
 	cbRec.reason = XmCR_DROP_SITE_LEAVE_MESSAGE;
 	cbRec.event = (XEvent *) NULL;
@@ -2349,7 +2358,7 @@ ChangeOperation(
 		(XmOperationChangedCallbackStruct *) calldata;
 	XmDragMotionClientData	motionData = 
 		(XmDragMotionClientData) clientData;
-	XmDragProcCallbackStruct cbRec;
+	XmDragProcCallbackStruct cbRec = {0};
 	XmDSInfo info = (XmDSInfo) dsm->dropManager.curInfo;
 	unsigned char style;
 
@@ -2969,6 +2978,8 @@ GetDSFromDSM(
 			last = True;
 
 		child = (XmDSInfo) GetDSChild(parentInfo, i);
+		if (child == NULL)
+			continue;
 		if (!GetDSLeaf(child))
 			GetDSFromDSM(dsm, child, last, dataPtr);
 		else
@@ -3224,11 +3235,14 @@ FreeDSTree(
 	int i;
 	XmDSInfo child;
 
+	if (tree == NULL)
+		return;
 	if (!GetDSLeaf(tree))
 		for (i = 0; i < (int)GetDSNumChildren(tree); i++)
 		{
 			child = (XmDSInfo) GetDSChild(tree, i);
-			FreeDSTree(child);
+			if (child != NULL)
+				FreeDSTree(child);
 		}
 	DestroyDSInfo(tree, True);
 }
@@ -3327,12 +3341,15 @@ CountDropSites(
 	XmDSInfo child;
 	int acc = 1;
 
+	if (info == NULL)
+		return(0);
 	if (!GetDSLeaf(info))
 	{
 		for (i = 0; i < (int)GetDSNumChildren(info); i++)
 		{
 			child = (XmDSInfo) GetDSChild(info, i);
-			acc += CountDropSites(child);
+			if (child != NULL)
+				acc += CountDropSites(child);
 		}
 	}
 
@@ -3940,7 +3957,8 @@ UpdateInfo(
 			for (i=0; i < (int)GetDSNumChildren(new_info); i++)
 			{
 				child = (XmDSInfo) GetDSChild(new_info, i);
-				SetDSParent(child, new_info);
+				if (child != NULL)
+					SetDSParent(child, new_info);
 			}
 		}
 
@@ -4180,6 +4198,8 @@ SyncDropSiteGeometry(
 {
 	XmDSInfo child;
 
+	if (info == NULL)
+		return;
 	if (!GetDSLeaf(info))
 	{
 		int i;
@@ -4187,7 +4207,8 @@ SyncDropSiteGeometry(
 		for (i = 0; i < (int)GetDSNumChildren(info); i++)
 		{
 			child = (XmDSInfo) GetDSChild(info, i);
-			SyncDropSiteGeometry(dsm, child);
+			if (child != NULL)
+				SyncDropSiteGeometry(dsm, child);
 		}
 	}
 
@@ -4596,7 +4617,7 @@ XmDropSiteQueryStackingOrder(
 		for (i=0; i < child_count; i++)
 		{
 			XmDSInfo child = (XmDSInfo) GetDSChild(info, i);
-			if (!GetDSInternal(child))
+			if (child != NULL && !GetDSInternal(child))
 				num_visible_children++;
 		}
 
@@ -4671,9 +4692,6 @@ XmDropSiteConfigureStackingOrder(
 	if (widget == NULL)
 		return;
 	_XmWidgetToAppContext(widget);
-
-	if (widget == NULL)
-		return;
 
 	_XmAppLock(app);
 	dsm = (XmDropSiteManagerObject)

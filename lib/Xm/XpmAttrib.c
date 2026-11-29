@@ -132,11 +132,12 @@ XpmFreeExtensions(
 	    if (ext->name)
 		XpmFree(ext->name);
 	    nlines = ext->nlines;
-	    for (j = 0, sptr = ext->lines; j < nlines; j++, sptr++)
-		if (sptr && *sptr)
-		    XpmFree(*sptr);
-	    if (ext->lines)
+	    if (ext->lines) {
+		for (j = 0, sptr = ext->lines; j < nlines; j++, sptr++)
+		    if (*sptr)
+			XpmFree(*sptr);
 		XpmFree(ext->lines);
+	    }
 	}
 	XpmFree(extensions);
     }

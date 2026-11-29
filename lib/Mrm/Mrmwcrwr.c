@@ -699,8 +699,13 @@ UrmCWRSetArgValue (URMResourceContextPtr	context_id,
       return MrmSUCCESS ;
 
     case MrmRtypeSingleFloat:
-      _MrmOSHostFloatToIEEE((float *) &arg_val);
-      argptr->arg_val.datum.ival = (long)arg_val ;
+      {
+        float fval;
+        memcpy(&fval, &arg_val, sizeof(fval));
+        _MrmOSHostFloatToIEEE(&fval);
+        memcpy(&arg_val, &fval, sizeof(fval));
+        argptr->arg_val.datum.ival = (long)arg_val ;
+      }
       return MrmSUCCESS ;
 
     case MrmRtypeChar8:
@@ -1417,8 +1422,13 @@ UrmCWRSetCallbackItem (URMResourceContextPtr	context_id,
       return MrmSUCCESS ;
 
     case MrmRtypeSingleFloat:
-      _MrmOSHostFloatToIEEE((float *)&itm_val);
-      itmptr->cb_item.datum.ival = (int) itm_val ;
+      {
+        float fval;
+        memcpy(&fval, &itm_val, sizeof(fval));
+        _MrmOSHostFloatToIEEE(&fval);
+        memcpy(&itm_val, &fval, sizeof(fval));
+        itmptr->cb_item.datum.ival = (int) itm_val ;
+      }
       return MrmSUCCESS ;
 
     case MrmRtypeChar8:

@@ -316,7 +316,7 @@ Urm__CW_ReadBitmapFile (String			filename,
 
   if (*pixmap == XmUNSPECIFIED_PIXMAP)
     {
-      pixmap = 0;
+      *pixmap = 0;
       (void)snprintf (err_msg, sizeof(err_msg), _MrmMMsg_0033, filename);
       return Urm__UT_Error ("UrmReadBitmapFile", err_msg, 
 			    NULL, NULL, MrmFAILURE);

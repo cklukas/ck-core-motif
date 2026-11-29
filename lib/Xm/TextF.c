@@ -7404,14 +7404,14 @@ LoadFontMetrics(XmTextFieldWidget tf)
 				    * consider future font structs */
 	  have_font_set = True;    /* we have a font set. */
 	  
-	  if (!strcmp(XmFONTLIST_DEFAULT_TAG, font_tag)) {
-	    if (font_tag) XtFree(font_tag);
+	  if (font_tag && !strcmp(XmFONTLIST_DEFAULT_TAG, font_tag)) {
+	    XtFree(font_tag);
 	    break; /* Break out!  We've found the one we want. */
 	  }
-	} else if (!strcmp(XmFONTLIST_DEFAULT_TAG, font_tag)) {
+	} else if (font_tag && !strcmp(XmFONTLIST_DEFAULT_TAG, font_tag)) {
 	  tf->text.font = (XFontStruct *)tmp_font;
 	  have_font_set = True;    /* we have a font set. */
-	  if (font_tag) XtFree(font_tag);
+	  XtFree(font_tag);
 	  break; /* Break out!  We've found the one we want. */
 	}
 	if (font_tag) XtFree(font_tag);
@@ -10778,21 +10778,18 @@ XmTextFieldSetString(Widget w,
       for (tmp_ptr = value, ret_val = mblen(tmp_ptr, MB_CUR_MAX);
 	   ret_val > 0; 
 	   ret_val = mblen(tmp_ptr, MB_CUR_MAX)){
-	 if (ret_val < 0){
-	    length = 0; /* If error, treat the whole string as bad */
-	    break;
-	 } else {
-	    if (byte_length > SIZE_MAX - (size_t)ret_val ||
-		byte_length + (size_t)ret_val > INT_MAX) {
-	      _XmAppUnlock(app);
-	      return;
-	    }
-	    byte_length += (size_t)ret_val;
-	    tmp_ptr += ret_val;
+	 if (byte_length > SIZE_MAX - (size_t)ret_val ||
+	     byte_length + (size_t)ret_val > INT_MAX) {
+	   _XmAppUnlock(app);
+	   return;
 	 }
+	 byte_length += (size_t)ret_val;
+	 tmp_ptr += ret_val;
       }
-      if (ret_val > 0)
+      if (ret_val == 0)
 	length = (int)byte_length;
+      else
+	length = 0; /* If error, treat the whole string as bad */
     }
 
   if (XtIsSensitive(w) && tf->text.has_focus)

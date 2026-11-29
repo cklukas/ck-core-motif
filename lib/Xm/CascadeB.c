@@ -622,9 +622,6 @@ DrawCascade(
       if (depth <= 0)
 	  return;
 
-      if (depth <= 0)
-	  return;
-
       if ((Cardinal)depth == cb->core.depth)
 	  XCopyArea (XtDisplay(cb), 
 		     pixmap, 

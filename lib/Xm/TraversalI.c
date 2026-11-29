@@ -422,11 +422,14 @@ TraverseControl(XmTraversalNode cur_node,
 		XmTraversalDirection action)
 {
   XmTraversalNode new_ctl;
-  XmTraversalDirection local_dir = LocalDirection(cur_node->any.widget,action);
-  XmTraversalDirection dir = local_dir;
+  XmTraversalDirection local_dir;
+  XmTraversalDirection dir;
 
   if (!cur_node)
     return NULL;
+
+  local_dir = LocalDirection(cur_node->any.widget,action);
+  dir = local_dir;
 
   if (cur_node->any.type == XmCONTROL_GRAPH_NODE)
     {
@@ -1777,7 +1780,7 @@ Sort(XmTraversalNode *list,
 	{
 	  assert(rows[row].num_items && rows[row].items);
 	  memcpy(list + first_free, rows[row].items,
-		 sizeof(XmTraversalNode) * rows[row].num_items);
+		 sizeof(*rows[row].items) * rows[row].num_items);
 	  first_free += rows[row].num_items;
 	  XtFree((char*) rows[row].items);
 	}

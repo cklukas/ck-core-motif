@@ -84,8 +84,8 @@ extern String _XmOSInitPath(
                         String env_pathname,
                         Boolean *user_path) ;
 extern String _XmOSBuildFileName(
-			String file,
-			String path) ;
+			String path,
+			String file) ;
 extern int _XmOSPutenv(
 		       char *string);
 extern void _XmOSGenerateMaskName( 

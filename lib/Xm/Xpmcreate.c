@@ -296,10 +296,12 @@ SetCloseColor(
     if (attributes && (attributes->valuemask & XpmCloseness))
 	red_closeness = green_closeness = blue_closeness =
 	    attributes->closeness;
-    else {
+    else if (attributes) {
 	red_closeness = attributes->red_closeness;
 	green_closeness = attributes->green_closeness;
 	blue_closeness = attributes->blue_closeness;
+    } else {
+	red_closeness = green_closeness = blue_closeness = 0;
     }
     if (attributes && (attributes->valuemask & XpmAllocCloseColors))
 	alloc_color = attributes->alloc_close_colors;
@@ -349,6 +351,9 @@ SetCloseColor(
 	CloseColor *closenesses =
 	    (CloseColor *) XpmCalloc(ncols, sizeof(CloseColor));
 	int i, c;
+
+	if (!closenesses)
+	    return (0);
 
 	for (i = 0; i < ncols; ++i) {	/* build & sort closenesses table */
 #define COLOR_FACTOR       3
@@ -601,6 +606,8 @@ CreateColors(
 	    ncols = colormap->Count;
 #endif
 	    cols = (XColor *) XpmCalloc(ncols, sizeof(XColor));
+	    if (!cols)
+		return (XpmNoMemory);
 	    for (i = 0; i < ncols; ++i)
 		cols[i].pixel = i;
 	    XQueryColors(display, colormap, cols, ncols);

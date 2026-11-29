@@ -48,8 +48,10 @@ warning classes, all 62 product-code `cppcheck` errors, `-Wmissing-field-initial
 across `lib/Xm`, `lib/Mrm`, `clients/mwm`, `clients/uil`, `tools/wml`, and
 `config/util` have been reduced to **0 unique warnings** and promoted to
 `-Werror=...` under `--enable-hardening` (20 promoted `-Werror=...` classes total),
-while `cppcheck` reports 105 non-error messages in product code (0 errors, 93
-warnings, 12 portability).
+and following the 2026-11-29 `cppcheck` warning/portability burndown, `cppcheck`
+reports **0** product-code diagnostics across `lib/Xm`, `lib/Mrm`, `clients/mwm`,
+`clients/uil`, `localized/util`, `config/util`, and `tools/wml` (0 errors, 0
+warnings, 0 portability notes).
 
 | Warning class | 2026-11-04 baseline | 2026-11-15 (WP-42) | 2026-11-26 (Phase 2) | 2026-11-27 (Phase 3) | Hardening status |
 |---|---:|---:|---:|---:|---|

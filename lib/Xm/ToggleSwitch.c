@@ -338,7 +338,7 @@ static void set_state(Widget widget,Boolean state,Boolean notify,XEvent *event) 
     if(widget->core.being_destroyed)return;
     state=state?True:False;changed=sw->toggle_switch.set!=state;
     sw->toggle_switch.set=state;redraw(widget);
-    if(!notify || !changed || widget->core.being_destroyed)return;
+    if(!notify || !changed)return;
     callback.reason=XmCR_VALUE_CHANGED;callback.event=event;callback.set=state;
     (void)_XmCallCallbacksUntilDestroyed(widget,XmNvalueChangedCallback,&callback);
 }

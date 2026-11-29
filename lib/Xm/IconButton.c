@@ -1120,17 +1120,17 @@ CvtStringToIconPlacement(Display * dpy, XrmValuePtr args, Cardinal *num_args,
     XmCopyISOLatin1LoweredN(lowerName, sizeof(lowerName), (char *) fromVal->addr);
     q = XrmStringToQuark(lowerName);
     
-    if ( (q == XtQETop) || streq(lowerName, "icontop") )
+    if ( (q == XtQETop) || (strcmp(lowerName, "icontop") == 0) )
 	type = XmIconTop;
-    else if ( (q == XtQELeft) || streq(lowerName, "iconleft") )
+    else if ( (q == XtQELeft) || (strcmp(lowerName, "iconleft") == 0) )
 	type = XmIconLeft;
-    else if ( (q == XtQERight) || streq(lowerName, "iconright") )
+    else if ( (q == XtQERight) || (strcmp(lowerName, "iconright") == 0) )
 	type = XmIconRight;
-    else if ( (q == XtQEBottom) || streq(lowerName, "iconbottom") )
+    else if ( (q == XtQEBottom) || (strcmp(lowerName, "iconbottom") == 0) )
 	type = XmIconBottom;
     else if (q == XtQEIconOnly)
 	type = XmIconOnly;
-    else if ( (q == XtQEIconNone) || streq(lowerName, "iconnone") )
+    else if ( (q == XtQEIconNone) || (strcmp(lowerName, "iconnone") == 0) )
 	type = XmIconNone;
     else {
 	XtDisplayStringConversionWarning(dpy, 

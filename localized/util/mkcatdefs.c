@@ -224,6 +224,21 @@ main (int argc,
  *
  * RETURNS: None
  */
+static int
+scan_token(const char *src, char *dst, size_t dst_size)
+{
+  size_t i = 0;
+
+  if (!src || !dst || dst_size == 0)
+    return 0;
+  while (*src && isspace((unsigned char)*src))
+    src++;
+  while (*src && !isspace((unsigned char)*src) && i + 1 < dst_size)
+    dst[i++] = *src++;
+  dst[i] = '\0';
+  return i > 0 ? 1 : 0;
+}
+
 static void
 mkcatdefs(char *fname)
      /*---- fname: message descriptor file name ----*/
@@ -277,7 +292,7 @@ mkcatdefs(char *fname)
 	  break;
       }
       if (cp != cpt) {
-	sscanf (cp, "%s", msgname);
+	scan_token(cp, msgname, sizeof(msgname));
 	if ((m = nsearch(msgname)) > 0) {
 	  fprintf (msgfp, "$ %d", m);
 	  cp += strlen(msgname);
@@ -291,7 +306,7 @@ mkcatdefs(char *fname)
 	  (isspace(cp[3]) != 0)) {
 	char setname [MAXIDLEN];
 	
-	sscanf (cp+3+len, "%s", setname);
+	scan_token(cp + 3 + len, setname, sizeof(setname));
 	if (inclfile) 
 	  fprintf (outfp, "\n/* definitions for set %s */\n", setname);
 	if (isdigit(setname[0])) {
@@ -360,7 +375,7 @@ mkcatdefs(char *fname)
 	char msgname [MAXIDLEN];
 	
 	msgname [0] = '\0';
-	if (sscanf (cp, "%s", msgname) && msgname[0]) {
+	if (scan_token(cp, msgname, sizeof(msgname)) && msgname[0]) {
 	  len = mblen(cp, MB_CUR_MAX);
 	  if (len < 0) {
 	    fprintf (stderr, 
@@ -458,8 +473,8 @@ static int
 chkcontin(char *line) 
 {
   int	len;		/* # bytes in character */
-  wchar_t	wc;		/* process code of current character in line */
-  wchar_t	wcprev;		/* process code of previous character in line */
+  wchar_t	wc = 0;		/* process code of current character in line */
+  wchar_t	wcprev = 0;	/* process code of previous character in line */
   
   for (wc=0; *line; line+=len) {
     wcprev = wc;
@@ -537,7 +552,16 @@ insert(char *tname,
     return (-1);
   else {          /* symbol not defined yet so put it into symbol table */    
     ptr = (struct name *)calloc(sizeof(struct name), 1);
+    if (ptr == NULL) {
+      fprintf(stderr, "mkcatdefs: out of memory\n");
+      exit(1);
+    }
     ptr->regname = malloc(strlen(tname) + 1);
+    if (ptr->regname == NULL) {
+      free(ptr);
+      fprintf(stderr, "mkcatdefs: out of memory\n");
+      exit(1);
+    }
     strcpy (ptr->regname, tname);
     ptr->regnr = seqno;
     

@@ -823,12 +823,15 @@ static void ChildPrintToFile(String display_name,
   Display *display;
 
   file_desc = (FileDescRec *) XtMalloc(sizeof(FileDescRec));
-  if (file_desc == NULL)
+  if (file_desc == NULL) {
     ChildPrintFailure(file, file_name, pipe);
+    return;
+  }
   file_desc->file_name = XtNewString(file_name);
   if (file_desc->file_name == NULL) {
     XtFree((char *)file_desc);
     ChildPrintFailure(file, file_name, pipe);
+    return;
   }
   file_desc->file = file;
   file_desc->pipe = pipe;

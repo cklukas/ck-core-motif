@@ -137,6 +137,8 @@ switch ( charset )
 	 ** table entry for it.						   
 	 */
 	_assert (az_charset_entry!=NULL, "null userdefined charset entry");
+	if (az_charset_entry == NULL)
+	    return XmFONTLIST_DEFAULT_TAG;
 	return az_charset_entry->value.c_value;
     default:
 	return charset_xmstring_names_table[charset];

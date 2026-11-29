@@ -164,7 +164,7 @@ XpmCreateDataFromXpmImage(
     s += written;
 
     if (info && (info->valuemask & XpmHotspot)) {
-	written = snprintf(s, sizeof(buf) - (size_t)(s - buf), " %d %d",
+	written = snprintf(s, sizeof(buf) - (size_t)(s - buf), " %u %u",
 		info->x_hotspot, info->y_hotspot);
 	if (written < 0 || (size_t)written >= sizeof(buf) - (size_t)(s - buf))
 	    RETURN(XpmNoMemory);

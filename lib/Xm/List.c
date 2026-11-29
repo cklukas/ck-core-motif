@@ -7966,8 +7966,7 @@ ListProcessBtn1(Widget wid,
 		      (ABS(dy) > MOTION_THRESHOLD))
 		    {
 		      /* Start the drag now. */
-		      if (lw->list.drag_start_timer)
-			XtRemoveTimeOut(lw->list.drag_start_timer);
+		      XtRemoveTimeOut(lw->list.drag_start_timer);
 		      DragStart((XtPointer)lw, &lw->list.drag_start_timer);
 		    }
 		}

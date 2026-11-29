@@ -6647,6 +6647,9 @@ DrawRightToLeftTab(XmTabBoxWidget tab, XmTabAttributes info, GC gc,
 	}
     }
 
+    if (dst_ximage == NULL)
+	return;
+
     /*
      * Now that the text is rotated lets snarf the label width and height
      * back from the image.

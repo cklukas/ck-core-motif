@@ -233,7 +233,10 @@ _XmICCCallbackToICCEvent(
         XClientMessageEvent *cmev,
 	XmICCEventType type )
 {
-    xmICCMessageStruct	*xmessage = (xmICCMessage)&cmev->data.b[0];
+    xmICCMessageStruct	*xmessage;
+
+    memset(cmev, 0, sizeof(*cmev));
+    xmessage = (xmICCMessage)&cmev->data.b[0];
 
     cmev->display = display;
     cmev->type = ClientMessage;

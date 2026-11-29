@@ -88,6 +88,7 @@ int dontcare(fn)
     return cp && (!strcmp(cp + 1, "Z") || !strcmp(cp + 1, "PS"));
 }
 
+int
 checkfile(fullname, fn, fs)
     char *fullname, *fn;
     struct stat *fs;
@@ -312,6 +313,7 @@ checkdir(dir)
     }
 }
 
+int
 main(argc, argv)
     int argc;
     char **argv;

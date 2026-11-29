@@ -1482,6 +1482,7 @@ _XmGetPixmapData(
     if (height) *height = 0;
 
     /* Check for a matching screen and pixmap. */
+    memset(&pix_data, 0, sizeof(pix_data));
     pix_data.screen = screen;
     pix_data.pixmap = pixmap;
 

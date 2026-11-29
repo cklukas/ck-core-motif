@@ -1,3 +1,23 @@
+Eliminate all remaining 105 product-code cppcheck warnings and portability notes (2026-11-29)
+=============================================================================================
+
+- `lib/Xm/*`, `lib/Mrm/*`, `clients/uil/*`, `clients/mwm/*`, `localized/util/mkcatdefs.c`,
+  `config/util/*`, `docs/hardening-baseline-validation.json`, `docs/hardening.md`:
+  - Fix real NULL-dereference, OOM, and UB defects flagged by `cppcheck` across all
+    product-code directories: check `XpmCalloc` (`closenesses`, `cols`) and
+    `attributes` in `Xpmcreate.c`, check `cur_node` before dereference in
+    `TraversalI.c`, fix `*pixmap = 0` out-parameter clearing in `Mrmicon.c`, fix
+    `ret_val < 0` multibyte validation in `TextF.c`, replace strict-aliasing
+    `float *`/`double *` pointer casts with `memcpy` in `Mrmwcrw.c`, `Mrmwcrwr.c`,
+    and `UilLstMac.c`, bound `sscanf` / token scanning in `Xpmrgb.c` and
+    `mkcatdefs.c`, guard `GetDSChild`/`GetDSChildren` NULL returns in `DropSMgr.c`
+    and `DropSMgrI.c`, fix `oldNumLines > INT_MAX - 2` overflow bound in `Text.c`,
+    add explicit `int` return types in `config/util`, fix `%u` format specifiers in
+    XPM writers, and remove redundant/dead conditions across `lib/Xm` and `clients/mwm`.
+  - Reduces product-code `cppcheck --enable=warning,portability` diagnostics from
+    105 (93 warnings, 12 portability) to **0** while keeping `--enable-hardening`
+    at 0 compiler warnings.
+
 Complete modern-appearance and live-DPI reflow parity for legacy composites (2026-11-29)
 ========================================================================================
 

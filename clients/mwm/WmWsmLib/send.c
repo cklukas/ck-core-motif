@@ -194,7 +194,7 @@ UTMReplyReceived(Widget w, XtPointer clientData, XtPointer callData)
     return;
   }
 
-  if (scs->value == NULL && scs->length != 0) {
+  if (scs == NULL || (scs->value == NULL && scs->length != 0)) {
     if (req_info->reply_callback != NULL)
       (*req_info->reply_callback)(w, req_info->reply_data, NULL,
 				  WSM_ERROR_INTERNAL);
@@ -211,7 +211,8 @@ UTMReplyReceived(Widget w, XtPointer clientData, XtPointer callData)
       (*req_info->reply_callback)(w, req_info->reply_data, NULL,
 				  WSM_ERROR_INTERNAL);
     XtFree((XtPointer) req_info);
-    if (scs) { XtFree((char *)scs->value); scs->value = NULL; }
+    XtFree((char *)scs->value);
+    scs->value = NULL;
     return;
   }
 

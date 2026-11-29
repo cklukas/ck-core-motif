@@ -869,8 +869,7 @@ void DeleteTransient (ClientData *pCD)
 	pcdLeader = pCD->transientLeader;
 	while (pcdLeader)
 	{
-	    if (modalCount)
-		UnMarkModalTransient (pcdLeader, modalCount, pCD);
+	    UnMarkModalTransient (pcdLeader, modalCount, pCD);
 
 	    pcdLeader = pcdLeader->transientLeader;
 	}

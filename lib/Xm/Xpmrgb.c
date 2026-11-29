@@ -79,7 +79,7 @@ xpmReadRgbNames(
     while (fgets(line, sizeof(line), rgbf) && n < MAX_RGBNAMES) {
 
 	/* Skip silently if line is bad. */
-	items = sscanf(line, "%d %d %d %[^\n]\n", &red, &green, &blue, name);
+	items = sscanf(line, "%d %d %d %511[^\n]\n", &red, &green, &blue, name);
 	if (items != 4)
 	    continue;
 

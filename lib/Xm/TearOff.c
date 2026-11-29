@@ -1084,6 +1084,7 @@ _XmTearOffInitiate(
 		      (unsigned char **)&rprop);
 
    if ((property_result != Success) ||
+       (rprop == NULL) ||
        (actual_type != atoms[XmA_MOTIF_WM_HINTS]) ||
        (actual_format != 32) ||
        (num_items < PROP_MWM_HINTS_ELEMENTS))
@@ -1096,7 +1097,7 @@ _XmTearOffInitiate(
       /* Fix for 9346,  use sizeof(long) to calculate total
 	 size of block from get property */
       memcpy(&sprop, rprop, (size_t)sizeof(long) * num_items);
-      if (rprop != NULL) XFree((char *)rprop);
+      XFree((char *)rprop);
 
       sprop.flags |= MWM_HINTS_STATUS;
       sprop.status |= MWM_TEAROFF_WINDOW;

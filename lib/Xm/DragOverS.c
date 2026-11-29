@@ -3499,8 +3499,7 @@ DragOverShellPunchHole(Widget w)
     /* shape the outside of the window */
     if (icon && icon -> drag.mask)
     {
-        if (icon -> drag.mask)
-            XShapeCombineMask (XtDisplay(dos), XtWindow(dos),
+        XShapeCombineMask (XtDisplay(dos), XtWindow(dos),
 			 ShapeBounding, 0, 0, 
 			 icon -> drag.mask, ShapeSet);
 

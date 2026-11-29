@@ -4644,14 +4644,14 @@ LoadFontMetrics(XmTextWidget tw)
 				    * consider future font structs */
 	  have_font_set = True;    /* we have a font set. */
 	  
-	  if (!strcmp(XmFONTLIST_DEFAULT_TAG, font_tag)) {
-	    if (font_tag) XtFree(font_tag);
+	  if (font_tag && !strcmp(XmFONTLIST_DEFAULT_TAG, font_tag)) {
+	    XtFree(font_tag);
 	    break; /* Break out!  We've found the one we want. */
 	  }
-	} else if (!strcmp(XmFONTLIST_DEFAULT_TAG, font_tag)) {
+	} else if (font_tag && !strcmp(XmFONTLIST_DEFAULT_TAG, font_tag)) {
 	  data->font = (XFontStruct *)tmp_font;
 	  have_font_set = True;    /* we have a font set. */
-	  if (font_tag) XtFree(font_tag);
+	  XtFree(font_tag);
 	  break; /* Break out!  We've found the one we want. */
 	}
 	if (font_tag) XtFree(font_tag);

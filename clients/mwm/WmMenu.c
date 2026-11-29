@@ -1697,8 +1697,11 @@ void DestroyMenuSpec (WmScreenData *pSD, CARD32 commandID)
     MenuSpec *msToKill = NULL, *pMS;
     ClientListEntry *curClient;
 
+    if (pSD == NULL)
+	return;
+
     /* Scan through global menu specs. */
-    if (pSD != NULL  &&  pSD->menuSpecs != NULL  &&  commandID != 0)
+    if (pSD->menuSpecs != NULL  &&  commandID != 0)
       {
 	/* Scan through the list of menuSpecs and pull the mathing one
 	 * out of the list.

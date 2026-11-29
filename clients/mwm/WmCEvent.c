@@ -983,7 +983,7 @@ Boolean HandleCButtonPress (ClientData *pCD, XButtonEvent *buttonEvent)
 	}
     }
 
-    if (buttonEvent->window == pCD->clientBaseWin)
+    if (pCD != NULL && buttonEvent->window == pCD->clientBaseWin)
     {
 	ProcessButtonGrabOnClient (pCD, buttonEvent, replayEvent);
     }
@@ -2431,8 +2431,9 @@ void HandleCColormapNotify (ClientData *pCD, XColormapEvent *colorEvent)
 
 #ifndef IBM_169380
         if ((pCD->clientCmapCount == 0) && (colorEvent->window == pCD->client))
-#endif
+#else
 	if (pCD->clientCmapCount == 0)
+#endif
 	{
 	    /* no subwindow colormaps; change top-level window colormap */
 #ifdef  IBM_169380

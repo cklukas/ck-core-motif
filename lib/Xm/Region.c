@@ -2606,8 +2606,9 @@ _XmRegionFromImage(
 	    {
 		if(fInBox)
 		{
+		    int y2 = y1 + 1;
 		    /* end box */
-		    ADDRECT(pReg, rects, FirstRect, x1, y1, x2, y1 + 1);
+		    ADDRECT(pReg, rects, FirstRect, x1, y1, x2, y2);
 		    fInBox = FALSE;
 		}
 	    }
@@ -2615,7 +2616,8 @@ _XmRegionFromImage(
 	/* If scanline ended with last bit set, end the box */
 	if (fInBox)
 	{
-	   ADDRECT(pReg, rects, FirstRect, x1, y1, x2, y1 + 1);
+	   int y2 = y1 + 1;
+	   ADDRECT(pReg, rects, FirstRect, x1, y1, x2, y2);
 	}
 	/* if all rectangles on this line have the same x-coords as
 	 * those on the previous line, then add 1 to all the previous  y2s and 
