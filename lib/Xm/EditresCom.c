@@ -1393,6 +1393,9 @@ ExpandToolkitMessage(const char * msg, String * params, Cardinal num_params)
  *	Returns: the string, or NULL.
  */
 
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((__format__(__printf__, 1, 2)))
+#endif
 static char *
 FormatMessage(const char * format, ...)
 {

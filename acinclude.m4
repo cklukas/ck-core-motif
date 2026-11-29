@@ -18,14 +18,15 @@ LIBS="$X_LIBS -lXt $X_PRE_LIBS -lX11 $X_EXTRA_LIBS $LIBS"
 CFLAGS="$X_CFLAGS $CFLAGS"
 CPPFLAGS="$X_CFLAGS $CPPFLAGS"
 AC_TRY_RUN([
+#include <stdlib.h>
 #include <X11/Intrinsic.h>
-int main() {
+int main(void) {
 Boolean brc;
 brc=XtToolkitThreadInitialize();
 if (True==brc)
-  exit(0);
+  return 0;
 else
-  exit(1);
+  return 1;
 }
 ],
 lt_cv_xthreads=yes,

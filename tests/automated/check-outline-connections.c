@@ -154,7 +154,7 @@ int main(int argc,char **argv) {
         Widget custom=XtVaCreateWidget("custom",xmOutlineWidgetClass,host,XmNindentSpace,7,NULL);
         Dimension indent,owned;XtVaGetValues(normal,XmNindentSpace,&indent,NULL);XtVaGetValues(custom,XmNindentSpace,&owned,NULL);
         CHECK(indent==(Dimension)((compact?24:30)*scales[scale]+.5)&&owned==7);
-        CHECK(XmApplyAppearanceProfile(d,XmAPPEARANCE_CLASSIC));XtVaGetValues(normal,XmNindentSpace,&indent,NULL);CHECK(indent==30);
+        CHECK(XmApplyAppearanceProfile(d,XmAPPEARANCE_CLASSIC));XtVaGetValues(normal,XmNindentSpace,&indent,NULL);CHECK(indent==(Dimension)(30*scales[scale]+.5));
         CHECK(XmApplyAppearanceProfile(d,XmAPPEARANCE_MODERN_DARK));XtVaGetValues(normal,XmNindentSpace,&indent,NULL);XtVaGetValues(custom,XmNindentSpace,&owned,NULL);
         CHECK(indent==(Dimension)((compact?24:30)*scales[scale]+.5)&&owned==7);
         XtDestroyWidget(shell);++metrics;

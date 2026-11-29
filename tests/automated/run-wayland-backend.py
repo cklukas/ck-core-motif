@@ -2226,8 +2226,13 @@ def main() -> int:
         # 2. Generate & compile deterministic Wayland IME / DnD / Clipboard protocol server
         scanner = shutil.which("wayland-scanner")
         if not scanner:
-            raise RuntimeError("wayland-scanner not found")
-        wp_dir = Path(pkg_config_var("wayland-protocols", "pkgdatadir"))
+            print("SKIP: wayland-scanner not found", file=sys.stderr)
+            return 77
+        try:
+            wp_dir = Path(pkg_config_var("wayland-protocols", "pkgdatadir"))
+        except subprocess.CalledProcessError:
+            print("SKIP: wayland-protocols pkg-config metadata not found", file=sys.stderr)
+            return 77
         xdg_xml = wp_dir / "stable/xdg-shell/xdg-shell.xml"
         act_xml = wp_dir / "staging/xdg-activation/xdg-activation-v1.xml"
         ti_xml = wp_dir / "unstable/text-input/text-input-unstable-v3.xml"
@@ -2242,6 +2247,14 @@ def main() -> int:
         fifo_xml = wp_dir / "staging/fifo/fifo-v1.xml"
         icon_xml = wp_dir / "staging/xdg-toplevel-icon/xdg-toplevel-icon-v1.xml"
         cm_xml = wp_dir / "staging/color-management/color-management-v1.xml"
+        required_xmls = (
+            xdg_xml, act_xml, ti_xml, prim_xml, cshape_xml, tab_xml,
+            dmabuf_xml, xdlg_xml, tear_xml, fifo_xml, icon_xml, cm_xml,
+        )
+        missing_xmls = [str(p) for p in required_xmls if not p.is_file()]
+        if missing_xmls:
+            print(f"SKIP: wayland-protocols missing required XML(s): {', '.join(missing_xmls)}", file=sys.stderr)
+            return 77
 
         proto_dir = output / "proto"
         subprocess.run([scanner, "server-header", str(xdg_xml), str(proto_dir / "xdg-shell-server.h")], check=True)
@@ -2355,7 +2368,8 @@ def main() -> int:
         grim = shutil.which("grim")
         wlr_randr = shutil.which("wlr-randr")
         if not labwc:
-            raise RuntimeError("labwc headless compositor is required for full Wayland visual qualification")
+            print("SKIP: labwc headless compositor is required for full Wayland visual qualification", file=sys.stderr)
+            return 77
 
         wl_rt = output / "rt-wl"
         wl_cfg = output / "labwc-cfg"

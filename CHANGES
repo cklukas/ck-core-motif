@@ -1,3 +1,36 @@
+Fix C23 XTHREADS detection, TabBox overflow menu posting, Clang format hardening, and CI/fuzz portability (2026-11-29)
+======================================================================================================================
+
+- `acinclude.m4`:
+  - Include `<stdlib.h>` and use `int main(void)` in `LT_LIB_XTHREADS` so
+    `-std=c23` builds (`-Werror=implicit-function-declaration`) detect
+    `XTHREADS` on `libXt` instead of silently disabling thread/event-loop
+    support (which caused `InitiatorMainLoop` in `DragC.c` to block inside
+    `XtAppNextEvent` and time out all six `dnd-*` regressions).
+- `lib/Xm/EditresCom.c`:
+  - Annotate `FormatMessage` with `__attribute__((__format__(__printf__, 1, 2)))`
+    so Clang 19 hardening builds pass `-Werror=format-nonliteral`.
+- `lib/Xm/TabBox.c`:
+  - Configure the `overflowMenu` popup with `XmNpopupEnabled = XmPOPUP_DISABLED`
+    and `XmNmenuPost = "<Btn1Down>"` so `PositionMenu` button verification
+    accepts the synthesized `Button1` activation event without installing a
+    passive `Button1` grab on `XmTabBox`.
+- `tests/automated/check-outline-connections.c`, `tests/automated/run-suite.py`,
+  `tests/automated/run-wayland-backend.py`, `tests/automated/run-wayland-render-simd.py`:
+  - Update `check-outline-connections.c` Classic `XmNindentSpace` assertion to
+    expect the display-scaled 30px Classic baseline (`(Dimension)(30 * scale + 0.5)`).
+  - Teach `run-suite.py` to treat exit code 77 as `skipped`, and exit 77 from
+    `run-wayland-backend.py` and `run-wayland-render-simd.py` when optional
+    Wayland compositor or protocol XML prerequisites are unavailable.
+- `tests/fuzz/run-fuzz.py`, `.github/workflows/build.yml`:
+  - Probe ASan runtime initialization in `run-fuzz.py` and fall back to
+    `libFuzzer + UBSan` on 39-bit VA AArch64 hosts (such as Raspberry Pi OS
+    `rpt-rpi-v8`) where ASan's 47-bit `kSpaceBeg` cannot be mapped.
+  - Install `libpixman-1-dev` in the GitHub `fuzz-replay` job and add CJK font
+    (`fonts-wqy-microhei`) plus Wayland build/test packages (`labwc`,
+    `libpixman-1-dev`, `libwayland-dev`, `libxkbcommon-dev`,
+    `wayland-protocols`, `xwayland`) to the `build-test` job.
+
 Guard XmGetVisibility against null XQueryTree children and fix glibc _FORTIFY_SOURCE=3 include order in Accessible.c (2026-11-29)
 =================================================================================================================================
 

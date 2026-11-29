@@ -41,12 +41,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             at-spi2-core autoconf automake bison build-essential clang-19 dbus dbus-daemon flex \
-            fonts-dejavu-core gcc-14 g++-14 imagemagick libatspi2.0-dev libclang-rt-19-dev \
-            libdbus-1-dev libfontconfig-dev libfreetype-dev libharfbuzz-dev libicu-dev libjpeg-dev \
-            libpng-dev librsvg2-dev libtool libx11-dev libxcursor-dev libxext-dev libxfixes-dev \
-            libxft-dev libxinerama-dev libxmu-dev libxpm-dev libxrandr-dev libxrender-dev libxt-dev \
-            m4 netpbm pkg-config python3 x11-apps x11-utils xauth xbitmaps xfonts-100dpi xfonts-75dpi \
-            xfonts-base xfonts-utils xvfb
+            fonts-dejavu-core fonts-wqy-microhei gcc-14 g++-14 imagemagick labwc libatspi2.0-dev \
+            libclang-rt-19-dev libdbus-1-dev libfontconfig-dev libfreetype-dev libharfbuzz-dev \
+            libicu-dev libjpeg-dev libpixman-1-dev libpng-dev librsvg2-dev libtool libwayland-dev \
+            libx11-dev libxcursor-dev libxext-dev libxfixes-dev libxft-dev libxinerama-dev \
+            libxkbcommon-dev libxmu-dev libxpm-dev libxrandr-dev libxrender-dev libxt-dev \
+            m4 netpbm pkg-config python3 wayland-protocols x11-apps x11-utils xauth xbitmaps \
+            xfonts-100dpi xfonts-75dpi xfonts-base xfonts-utils xvfb xwayland
       - name: Build and install CK Core Motif with hardening
         run: |
           set -eu
@@ -102,7 +103,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang-19 libclang-rt-19-dev llvm-19 libx11-dev libxt-dev pkg-config python3
+            clang-19 libclang-rt-19-dev libpixman-1-dev libx11-dev libxt-dev llvm-19 pkg-config python3
       - name: Replay every fuzz corpus
         env:
           CLANG: clang-19

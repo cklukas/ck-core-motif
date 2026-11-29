@@ -95,7 +95,12 @@ def main():
                 result = subprocess.run([sys.executable, str(script), *argv], cwd=ROOT, env=env,
                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                         timeout=args.timeout)
-                status = "pass" if result.returncode == 0 else f"exit{result.returncode}"
+                if result.returncode == 0:
+                    status = "pass"
+                elif result.returncode == 77:
+                    status = "skipped"
+                else:
+                    status = f"exit{result.returncode}"
                 log = result.stdout
             except subprocess.TimeoutExpired as expired:
                 status, log = "timeout", expired.stdout or ""
@@ -107,6 +112,8 @@ def main():
             print(f"{status:8} {name}", flush=True)
             if status == "pass":
                 counts["pass"] += 1
+            elif status == "skipped":
+                counts["skipped"] += 1
             else:
                 counts["failed"] += 1
                 failed.append(name)

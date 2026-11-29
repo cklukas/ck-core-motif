@@ -218,8 +218,43 @@ def cflags_common(scratch):
             "-DNO_MESSAGE_CATALOG", "-I", str(scratch / "build" / "inc"), *x_include_flags()]
 
 
+_ASAN_AVAILABLE = None
+
+
+def probe_asan(clang, scratch):
+    """Check whether ASan binaries can initialize on this host (e.g. 39-bit VA
+    AArch64 kernels cannot map ASan's 47-bit fixed kSpaceBeg)."""
+    global _ASAN_AVAILABLE
+    if _ASAN_AVAILABLE is not None:
+        return _ASAN_AVAILABLE
+    pdir = scratch / "build" / "asan-probe"
+    pdir.mkdir(parents=True, exist_ok=True)
+    src = pdir / "probe.c"
+    exe = pdir / "probe"
+    src.write_text("int main(void) { return 0; }\n")
+    comp = subprocess.run([clang, "-fsanitize=address", "-o", str(exe), str(src)],
+                          capture_output=True, text=True)
+    if comp.returncode != 0:
+        _ASAN_AVAILABLE = False
+    else:
+        runp = subprocess.run([str(exe)], capture_output=True, text=True,
+                              env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0"))
+        _ASAN_AVAILABLE = (runp.returncode == 0)
+    if not _ASAN_AVAILABLE:
+        print("note: AddressSanitizer unavailable on this host (allocator/VA init failed); "
+              "running fuzzers with UBSan only", file=sys.stderr, flush=True)
+    return _ASAN_AVAILABLE
+
+
 def sanitize_flags(recover_ub=False):
-    return ["-fsanitize=address,undefined",
+    sans = "address,undefined" if _ASAN_AVAILABLE is not False else "undefined"
+    return [f"-fsanitize={sans}",
+            "-fsanitize-recover=undefined" if recover_ub else "-fno-sanitize-recover=undefined"]
+
+
+def fuzzer_sanitize_flags(recover_ub=False):
+    sans = "fuzzer,address,undefined" if _ASAN_AVAILABLE is not False else "fuzzer,undefined"
+    return [f"-fsanitize={sans}",
             "-fsanitize-recover=undefined" if recover_ub else "-fno-sanitize-recover=undefined"]
 
 
@@ -274,8 +309,7 @@ def build_mrm_uid(wt, scratch, clang, recover_ub):
     """The real lib/Mrm plus the stand-ins; returns the binary."""
     objects, common, xlink, gendir = compile_mrm_objects(wt, scratch, clang, recover_ub)
     binary = gendir / ("fuzz-mrm-uid-recover" if recover_ub else "fuzz-mrm-uid")
-    cmd = [clang, "-fsanitize=fuzzer,address,undefined",
-           "-fsanitize-recover=undefined" if recover_ub else "-fno-sanitize-recover=undefined",
+    cmd = [clang, *fuzzer_sanitize_flags(recover_ub),
            *common, "-I", str(HERE), "-o", str(binary), str(HERE / "fuzz-mrm-uid.c"), *objects,
            *xlink]
     sh(cmd)
@@ -380,9 +414,8 @@ def build_xm_core(harness, unity=False):
         gendir = scratch / "build" / harness
         gendir.mkdir(parents=True, exist_ok=True)
         binary = gendir / (f"fuzz-{harness}-recover" if recover_ub else f"fuzz-{harness}")
-        cmd = [clang, "-fsanitize=fuzzer,address,undefined",
-               "-fsanitize-recover=undefined" if recover_ub else "-fno-sanitize-recover=undefined",
-               "-fsanitize=fuzzer", *common, "-I", str(HERE), "-I", str(wt / "lib/Xm"),
+        cmd = [clang, *fuzzer_sanitize_flags(recover_ub),
+               *common, "-I", str(HERE), "-I", str(wt / "lib/Xm"),
                "-o", str(binary), str(HERE / f"fuzz-{harness}.c"), *objects,
                *xlink]
         sh(cmd)
@@ -399,8 +432,7 @@ def build_extracted(name, builder):
         for fname, content in gen.items():
             (gendir / fname).write_text(content)
         binary = gendir / (f"fuzz-{name}-recover" if recover_ub else f"fuzz-{name}")
-        cmd = [clang, "-fsanitize=fuzzer,address,undefined",
-               "-fsanitize-recover=undefined" if recover_ub else "-fno-sanitize-recover=undefined",
+        cmd = [clang, *fuzzer_sanitize_flags(recover_ub),
                *cflags_common(scratch),
                f'-DFUZZ_TYPES_H="{gendir / "types.h"}"', f'-DFUZZ_PRODUCTION_H="{gendir / "production.h"}"',
                "-I", str(gendir), "-I", str(wt / "lib/Xm")]
@@ -458,8 +490,7 @@ def build_xpm_image(wt, scratch, clang, recover_ub):
             sh([clang, "-c", *instr, *common, "-o", str(obj), str(src)])
         objects.append(str(obj))
     binary = gendir / ("fuzz-xpm-image-recover" if recover_ub else "fuzz-xpm-image")
-    cmd = [clang, "-fsanitize=fuzzer,address,undefined",
-           "-fsanitize-recover=undefined" if recover_ub else "-fno-sanitize-recover=undefined",
+    cmd = [clang, *fuzzer_sanitize_flags(recover_ub),
            *common, "-o", str(binary), str(HERE / "fuzz-xpm-image.c"), *objects, *x_link_flags()]
     sh(cmd)
     return binary
@@ -621,8 +652,7 @@ def build_wayland_x11_server(wt, scratch, clang, recover_ub):
     binary = gendir / ("fuzz-wayland-x11-server-recover" if recover_ub else "fuzz-wayland-x11-server")
     cmd = [
         clang,
-        "-fsanitize=fuzzer,address,undefined",
-        "-fsanitize-recover=undefined" if recover_ub else "-fno-sanitize-recover=undefined",
+        *fuzzer_sanitize_flags(recover_ub),
         *common,
         "-o",
         str(binary),
@@ -675,8 +705,7 @@ def build_image_cache(wt, scratch, clang, recover_ub):
     binary = gendir / ("fuzz-image-cache-recover" if recover_ub else "fuzz-image-cache")
     cmd = [
         clang,
-        "-fsanitize=fuzzer,address,undefined",
-        "-fsanitize-recover=undefined" if recover_ub else "-fno-sanitize-recover=undefined",
+        *fuzzer_sanitize_flags(recover_ub),
         *common,
         "-o", str(binary),
         str(HERE / "fuzz-image-cache.c"),
@@ -841,8 +870,7 @@ def build_uil_grammar(wt, scratch, clang, recover_ub):
     binary = gendir / ("fuzz-uil-grammar-recover" if recover_ub else "fuzz-uil-grammar")
     cmd = [
         clang,
-        "-fsanitize=fuzzer,address,undefined",
-        "-fsanitize-recover=undefined" if recover_ub else "-fno-sanitize-recover=undefined",
+        *fuzzer_sanitize_flags(recover_ub),
         *common,
         "-o", str(binary),
         str(HERE / "fuzz-uil-grammar.c"),
@@ -1040,6 +1068,7 @@ def main():
                     break
         own_scratch = scratch = Path(tempfile.mkdtemp(prefix="ck-fuzz-replay-", dir=tmp_base)).resolve()
     wt = find_worktree(args.worktree)
+    probe_asan(clang, scratch)
     try:
         status = 0
         for name in ([args.target] if args.target else sorted(TARGETS)):

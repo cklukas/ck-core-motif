@@ -29,7 +29,8 @@ def main() -> int:
 
     labwc = shutil.which("labwc")
     if not labwc:
-        parser.error("labwc is required for headless Wayland qualification")
+        print("SKIP: labwc is required for headless Wayland qualification", file=sys.stderr)
+        return 77
 
     output.mkdir(parents=True)
     (output / "tmp").mkdir()

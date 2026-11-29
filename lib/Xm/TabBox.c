@@ -4931,9 +4931,11 @@ OverflowArrow(Widget arrow, XtPointer closure, XtPointer call_data)
         return;
 
     if (XmTabBox__overflow_menu(tab) == NULL) {
-        Arg margs[2];
+        Arg margs[3];
         XtSetArg(margs[0], XmNradioAlwaysOne, False);
-        XmTabBox__overflow_menu(tab) = XmCreatePopupMenu((Widget)tab, "overflowMenu", margs, 1);
+        XtSetArg(margs[1], XmNpopupEnabled, XmPOPUP_DISABLED);
+        XtSetArg(margs[2], XmNmenuPost, "<Btn1Down>");
+        XmTabBox__overflow_menu(tab) = XmCreatePopupMenu((Widget)tab, "overflowMenu", margs, 3);
         if (XmTabBox__overflow_menu(tab) == NULL)
             return;
     }
