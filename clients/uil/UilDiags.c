@@ -94,6 +94,10 @@ diag_vformat(const char *format, va_list ap)
 
     if (format == NULL)
 	return NULL;
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-nonliteral"
+#endif
     va_copy(measure_ap, ap);
     length = vsnprintf(NULL, 0, format, measure_ap);
     va_end(measure_ap);
@@ -105,6 +109,9 @@ diag_vformat(const char *format, va_list ap)
     va_copy(write_ap, ap);
     written = vsnprintf(text, (size_t)length + 1, format, write_ap);
     va_end(write_ap);
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
     if (written != length)
 	{
 	XtFree(text);
@@ -113,6 +120,9 @@ diag_vformat(const char *format, va_list ap)
     return text;
 }
 
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((__format__(__printf__, 1, 2)))
+#endif
 static char *
 diag_format(const char *format, ...)
 {

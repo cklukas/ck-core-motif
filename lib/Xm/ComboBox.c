@@ -1793,7 +1793,15 @@ CBArmAndDropDownList(Widget widget,
 		     Cardinal *num_params)	/* unused */
 {
   XmComboBoxWidget cb = FindComboBox(widget);
-  XmGrabShellWidget gs = (XmGrabShellWidget)CB_ListShell(cb);
+  XmGrabShellWidget gs;
+
+  if (!cb)
+    {
+      XmeWarning((Widget)cb, WRONGWIDGET);
+      return;
+    }
+
+  gs = (XmGrabShellWidget)CB_ListShell(cb);
 
   /* Return if this is a replay of the unpost event. */
   if (gs && (event->xbutton.time == gs->grab_shell.unpost_time))
@@ -1802,12 +1810,6 @@ CBArmAndDropDownList(Widget widget,
   /* Ignore the event if this is a replay */
   if (! _XmIsEventUnique(event)) 
     return;
-
-  if (!cb)
-    {
-      XmeWarning((Widget)cb, WRONGWIDGET);
-      return;
-    }
 
   /* CR 9833: Attempt to grab focus. */
   XmProcessTraversal((Widget)cb, XmTRAVERSE_CURRENT);

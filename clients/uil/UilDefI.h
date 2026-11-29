@@ -298,7 +298,12 @@ extern void diag_issue_diagnostic
 	_ARGUMENTS(( int d_message_number , 
 		    src_source_record_type *az_src_rec ,
 		    int l_start_column, ... ));
+#if defined(__GNUC__) || defined(__clang__)
+extern void lst_debug_output  _ARGUMENTS(( char *format, ... ))
+    __attribute__((__format__(__printf__, 1, 2)));
+#else
 extern void lst_debug_output  _ARGUMENTS(( char *format, ... ));
+#endif
 
 
 void cmd_decode_command_line  _ARGUMENTS(( int l_arg_count , char *rac_arg_value []));

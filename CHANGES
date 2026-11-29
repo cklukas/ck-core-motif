@@ -1,3 +1,11 @@
+- `lib/Xm/ComboBox.c`, `clients/uil/UilDefI.h`, `clients/uil/UilLstLst.c`,
+  `clients/uil/UilDiags.c`:
+  - Check `cb != NULL` before dereferencing `CB_ListShell(cb)` in
+    `CBArmAndDropDownList`, fixing a null-pointer dereference exposed by
+    GCC 14 `-Werror=null-dereference`.
+  - Annotate `lst_debug_output` and `diag_format` with `__format__(__printf__)`
+    and scope `-Wformat-nonliteral` around `diag_vformat`'s catalog-table
+    `vsnprintf` calls for Clang 19 hardening builds.
 - `lib/Xm/XmI.h`:
   - Mark the `app` local declared by `_XmWidgetToAppContext` and
     `_XmDisplayToAppContext` under `XTHREADS` with `__attribute__((__unused__))`

@@ -1058,6 +1058,9 @@ lst_debug_flush(void)
     lst_debug_cur_pos = 0;
 }
 
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((__format__(__printf__, 1, 2)))
+#endif
 void	lst_debug_output
 
 	(char *format, ...)
