@@ -2224,6 +2224,9 @@ def main() -> int:
             client_san_env["TSAN_OPTIONS"] = "halt_on_error=1:second_deadlock_stack=1"
 
         # 2. Generate & compile deterministic Wayland IME / DnD / Clipboard protocol server
+        if subprocess.run(["pkg-config", "--atleast-version=1.16", "xcb"]).returncode != 0:
+            print("SKIP: libxcb >= 1.16 is required for Unix-socket DISPLAY paths in native Wayland backend", file=sys.stderr)
+            return 77
         scanner = shutil.which("wayland-scanner")
         if not scanner:
             print("SKIP: wayland-scanner not found", file=sys.stderr)

@@ -1,3 +1,17 @@
+- `lib/Xm/DragC.c`, `lib/Xm/DragBS.c`:
+  - Call `_XmInitTargetsTable(XtDisplay(dc))` in `ValidateDragOver` before
+    `XGrabServer(XtDisplay(dc))` and flush `XUngrabServer` in `DragBS.c` before
+    re-initializing targets, preventing a self-deadlock on fresh uncomposited X
+    servers (such as headless `Xvfb`) where `CreateMotifWindow` opens a second
+    `XOpenDisplay` connection while the initiator already holds a server grab.
+- `tests/automated/run-wayland-backend.py`,
+  `tests/automated/run-wayland-render-simd.py`,
+  `tests/automated/run-xlibre-multihead.py`:
+  - Skip cleanly (exit 77) on hosts with `libxcb < 1.16` (no Linux Unix-socket
+    `DISPLAY=/path/S:0` support) or `labwc < 0.8`.
+- `clients/mwm/WmWsmLib/debug.c`:
+  - Annotate `DebugAppend` with `__attribute__((__format__(__printf__, 3, 4)))`
+    for Clang 19 `-Werror=format-nonliteral`.
 - `lib/Xm/ComboBox.c`, `clients/uil/UilDefI.h`, `clients/uil/UilLstLst.c`,
   `clients/uil/UilDiags.c`:
   - Check `cb != NULL` before dereferencing `CB_ListShell(cb)` in

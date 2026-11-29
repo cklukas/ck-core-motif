@@ -907,6 +907,10 @@ ValidateDragOver(
 	{
 	  if (!dc->drag.serverGrabbed)
 	    {
+	      /* Ensure _MOTIF_DRAG_WINDOW exists before grabbing the server;
+	       * CreateMotifWindow opens a second X connection, which would
+	       * self-deadlock if called while this connection holds a grab. */
+	      _XmInitTargetsTable(XtDisplay(dc));
 	      XGrabServer(XtDisplay(dc));
 	      dc->drag.serverGrabbed = True;
 	      XtSetArg(args[0], XmNdragOverMode, XmPIXMAP);

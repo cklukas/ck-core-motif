@@ -1605,6 +1605,7 @@ _XmTargetsToIndex(
     XGrabServer (display);
     if (!ReadTargetsTable (display, targetsTable)) {
 	XUngrabServer (display);
+	XFlush (display);
         _XmInitTargetsTable (display);
 	XGrabServer (display);
         targetsTable = GetTargetsTable (display);

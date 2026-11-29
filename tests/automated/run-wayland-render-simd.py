@@ -27,6 +27,10 @@ def main() -> int:
     if output.exists() or output.is_relative_to(prefix) or prefix.is_relative_to(output):
         parser.error("--out must be a fresh directory separate from --prefix")
 
+    if subprocess.run(["pkg-config", "--atleast-version=1.16", "xcb"]).returncode != 0:
+        print("SKIP: libxcb >= 1.16 is required for Unix-socket DISPLAY paths in native Wayland backend", file=sys.stderr)
+        return 77
+
     labwc = shutil.which("labwc")
     if not labwc:
         print("SKIP: labwc is required for headless Wayland qualification", file=sys.stderr)

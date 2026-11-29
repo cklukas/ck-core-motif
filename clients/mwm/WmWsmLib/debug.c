@@ -56,6 +56,9 @@ DebugQuarkString(XrmQuark quark)
 
 #define STRSIZE  	(BUFSIZ * 10)
 
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((__format__(__printf__, 3, 4)))
+#endif
 static void
 DebugAppend(String str, size_t *used, const char *format, ...)
 {

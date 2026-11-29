@@ -55,6 +55,13 @@ def main() -> int:
         if not labwc or not xwayland:
             print("SKIP multi-head RandR qualification requires labwc + Xwayland or --display")
             return 77
+        ver = subprocess.run([labwc, "--version"], capture_output=True, text=True)
+        ver_text = (ver.stdout + ver.stderr).strip()
+        import re as _re
+        m = _re.search(r"(\d+)\.(\d+)", ver_text)
+        if m and (int(m.group(1)), int(m.group(2))) < (0, 8):
+            print(f"SKIP multi-head RandR qualification requires labwc >= 0.8 (found {ver_text})")
+            return 77
         rt = out / "rt"
         cfg = out / "cfg"
         rt.mkdir(mode=0o700)
