@@ -1641,6 +1641,13 @@ XmGetVisibility(
         return( XmVISIBILITY_UNOBSCURED) ;
   }
 
+  if (children == NULL || numchildren == 0) {
+        if (children)
+          XFree(children);
+        _XmAppUnlock(app);
+        return( XmVISIBILITY_UNOBSCURED );
+  }
+
   windowptr = children;
 
   /* walk through those which are under the window of interest */
@@ -1652,8 +1659,10 @@ XmGetVisibility(
         }
         windowptr++;
   }
-  i++;
-  windowptr++;
+  if ((unsigned int)i < numchildren) {
+        i++;
+        windowptr++;
+  }
 
   /* process windows above the window of interest */
   if ((unsigned int)i < numchildren) {

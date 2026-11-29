@@ -1,3 +1,16 @@
+Guard XmGetVisibility against null XQueryTree children and fix glibc _FORTIFY_SOURCE=3 include order in Accessible.c (2026-11-29)
+=================================================================================================================================
+
+- `lib/Xm/Traversal.c`:
+  - Guard `XmGetVisibility` against `children == NULL || numchildren == 0`
+    before advancing `windowptr++`, eliminating an UndefinedBehaviorSanitizer
+    non-zero null-pointer offset defect caught by live full-desktop ASan+UBSan
+    smoke testing under `dtsession` and `dtstyle`.
+- `lib/Xm/Accessible.c`:
+  - Include `<strings.h>` before Motif `<Xm/...>` headers so `Xmfuncs.h`'s
+    `bzero` macro does not collide with glibc `<bits/strings_fortified.h>`
+    under `-D_FORTIFY_SOURCE=3`.
+
 Sync live Wayland IME surrounding-text on XmImSetValues and harden BiDi/legacy-composite tests (2026-11-29)
 ===========================================================================================================
 
