@@ -1,3 +1,11 @@
+- `lib/Xm/ScrolledW.c`:
+  - Avoid calling `XSync(xi_dpy, False)` synchronously inside
+    `_XmXi2InstallShell` (use `XFlush(xi_dpy)` instead, skip
+    `XmIsDragOverShell(shell)`, and guard `XPending`/`XNextEvent`/`XIQueryDevice`
+    on `xi_dpy` with `xi2_ignore_xerror`). Realizing an `XmDragOverShell` while
+    the primary X connection holds `XGrabServer` previously self-deadlocked the
+    X server on the secondary `xi_dpy` connection, causing all six `dnd-*`
+    automated tests to hang until timeout.
 - `lib/Xm/DragC.c`, `lib/Xm/DragBS.c`:
   - Call `_XmInitTargetsTable(XtDisplay(dc))` in `ValidateDragOver` before
     `XGrabServer(XtDisplay(dc))` and flush `XUngrabServer` in `DragBS.c` before

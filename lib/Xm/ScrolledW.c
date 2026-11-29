@@ -4023,6 +4023,14 @@ xi2_find_display_locked(Display *dpy)
     return NULL;
 }
 
+static int
+xi2_ignore_xerror(Display *dpy, XErrorEvent *err)
+{
+    (void)dpy;
+    (void)err;
+    return 0;
+}
+
 static void
 xi2_refresh_devices(XmXi2DisplayState *st)
 {
@@ -4031,7 +4039,13 @@ xi2_refresh_devices(XmXi2DisplayState *st)
     Display *qdpy = (st && st->xi_dpy) ? st->xi_dpy : (st ? st->display : NULL);
     if (!st || !qdpy || !g_pXIQueryDevice || !g_pXIFreeDeviceInfo)
         return;
-    info = g_pXIQueryDevice(qdpy, 0 /* XIAllDevices */, &ndevs);
+    if (qdpy == st->xi_dpy) {
+        XErrorHandler prev_eh = XSetErrorHandler(xi2_ignore_xerror);
+        info = g_pXIQueryDevice(qdpy, 0 /* XIAllDevices */, &ndevs);
+        XSetErrorHandler(prev_eh);
+    } else {
+        info = g_pXIQueryDevice(qdpy, 0 /* XIAllDevices */, &ndevs);
+    }
     if (!info)
         return;
 
@@ -4293,20 +4307,18 @@ xi2_observer_input_cb(XtPointer closure, int *source, XtInputId *id)
     XmXi2DisplayState *st = (XmXi2DisplayState *)closure;
     if (!st || !st->xi_dpy)
         return;
-    while (XPending(st->xi_dpy) > 0) {
+    for (;;) {
         XEvent ev;
-        XNextEvent(st->xi_dpy, &ev);
+        XErrorHandler prev_eh = XSetErrorHandler(xi2_ignore_xerror);
+        int pending = XPending(st->xi_dpy);
+        if (pending > 0)
+            XNextEvent(st->xi_dpy, &ev);
+        XSetErrorHandler(prev_eh);
+        if (pending <= 0)
+            break;
         if (ev.type == GenericEvent)
             xi2_process_cookie_for_state(st, st->xi_dpy, &ev.xcookie);
     }
-}
-
-static int
-xi2_ignore_xerror(Display *dpy, XErrorEvent *err)
-{
-    (void)dpy;
-    (void)err;
-    return 0;
 }
 
 void
@@ -4387,6 +4399,8 @@ _XmXi2InstallShell(Widget shell)
     Display *xi_dpy = NULL;
     if (!shell || shell->core.being_destroyed || !XtIsRealized(shell) || XtWindow(shell) == None)
         return;
+    if (XmIsDragOverShell(shell))
+        return;
     dpy = XtDisplay(shell);
     if (!dpy || XmWaylandIsActive(dpy))
         return;
@@ -4398,9 +4412,12 @@ _XmXi2InstallShell(Widget shell)
     if (!xi_dpy)
         return;
 
-    /* Flush shell window creation on primary display before selecting on observer connection */
+    /* Flush shell window creation on primary display before selecting on observer
+     * connection, but never XSync(xi_dpy) here: the primary connection may hold
+     * XGrabServer (e.g. during drag-and-drop), which would self-deadlock a round
+     * trip on the observer connection. Any late BadWindow on xi_dpy is ignored
+     * by xi2_observer_input_cb. */
     XFlush(dpy);
-    XErrorHandler prev_eh = XSetErrorHandler(xi2_ignore_xerror);
     unsigned char mask_bits[2] = {0, 0};
     mask_bits[XM_XI2_EV_BUTTON_PRESS >> 3] |= (unsigned char)(1u << (XM_XI2_EV_BUTTON_PRESS & 7));
     mask_bits[XM_XI2_EV_MOTION >> 3]       |= (unsigned char)(1u << (XM_XI2_EV_MOTION & 7));
@@ -4412,8 +4429,7 @@ _XmXi2InstallShell(Widget shell)
         .mask = mask_bits,
     };
     (void)g_pXISelectEvents(xi_dpy, XtWindow(shell), &em, 1);
-    XSync(xi_dpy, False);
-    XSetErrorHandler(prev_eh);
+    XFlush(xi_dpy);
 }
 
 void
