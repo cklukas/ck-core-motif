@@ -546,6 +546,24 @@ unframed. Focus and selection remain the gadget's existing interactive states.
 Explicit shadow thicknesses remain application-owned across theme changes;
 classic and high-contrast retain their shadow defaults.
 
+## Menu item padding
+
+Push, toggle and cascade buttons (widgets and gadgets) inside menu bars,
+pulldown menus and popup menus default to item padding instead of the 2-pixel
+work-area margin: `XmNmarginWidth` 6 logical pixels (8 for menu-bar cascades)
+and `XmNmarginHeight` 3. Classic pulldown and popup panes add a 2-pixel
+`XmNmarginHeight` above the first and below the last item. Logical pixels are
+scaled with the widget's display scale when the widget is created, so at 200%
+items get 12 pixels horizontally (16 for menu-bar cascades) and 6 vertically.
+
+These are defaults only. Margins given as creation arguments or through the
+resource database are used unchanged, and buttons outside menus keep the
+historical 2-pixel margins. Modern profiles replace the item margins with their
+density metrics and keep flush menu panes. A display scale change after the
+menu was created does not resize these margins.
+`tests/automated/run-classic-menu-padding.py --build BUILD --out DIR` checks
+classic, modern-light and compact modern-dark menus at 1x and 2x.
+
 ## Scale presentation
 
 Modern profiles distinguish a Scale value from a scrollable viewport. A Scale

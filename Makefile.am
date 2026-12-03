@@ -1500,6 +1500,8 @@ EXTRA_DIST += tests/automated/check-toggle-switch-colormap.c tests/automated/run
 
 EXTRA_DIST += tests/automated/check-toggle-gadget-margins.c tests/automated/run-toggle-gadget-margins.py
 
+EXTRA_DIST += tests/automated/check-classic-menu-padding.c tests/automated/run-classic-menu-padding.py
+
 EXTRA_DIST += tests/automated/check-rating-layout.c tests/automated/run-rating-layout.py
 EXTRA_DIST += tests/automated/check-notebook-appearance.c \
               tests/automated/run-notebook-appearance.py docs/notebook-appearance.md

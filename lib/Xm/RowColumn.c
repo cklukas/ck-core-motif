@@ -2964,8 +2964,11 @@ Initialize(
     {
 	if (RC_MarginW(m) == XmINVALID_DIMENSION)
 	    RC_MarginW(m) = 0;
+	/* Classic menu panes leave a little room above the first and below
+	 * the last item; modern profiles keep their flush panes. */
 	if (RC_MarginH(m) == XmINVALID_DIMENSION)
-	    RC_MarginH(m) = 0;
+	    RC_MarginH(m) = _XmAppearanceGeometryProfile(XtDisplay(m)) ==
+		XmAPPEARANCE_CLASSIC ? _XmDpiDefaultDimension((Widget) m, 2) : 0;
     } else
     {
 	if (RC_MarginW(m) == XmINVALID_DIMENSION)

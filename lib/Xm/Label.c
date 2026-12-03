@@ -41,13 +41,18 @@ static char rcsid[] = "$TOG: Label.c /main/26 1997/06/18 17:40:00 samborn $"
 #include <Xm/AtomMgr.h>
 #include <Xm/BaseClassP.h>
 #include <Xm/CascadeBP.h>
+#include <Xm/CascadeBG.h>
 #include <Xm/DisplayP.h>
 #include <Xm/DragC.h>
 #include <Xm/DragIcon.h>
 #include <Xm/DragIconP.h>
 #include <Xm/DrawP.h>
 #include <Xm/MenuT.h>
+#include <Xm/PushB.h>
+#include <Xm/PushBG.h>
 #include <Xm/RowColumnP.h>
+#include <Xm/ToggleB.h>
+#include <Xm/ToggleBG.h>
 #include <Xm/TraitP.h>
 #include <Xm/TransferT.h>
 #include <Xm/TransltnsP.h>
@@ -274,13 +279,13 @@ static XtResource resources[] =
   {
     XmNmarginWidth, XmCMarginWidth, XmRHorizontalDimension, 
     sizeof(Dimension), XtOffsetOf(XmLabelRec, label.margin_width), 
-    XmRImmediate, (XtPointer) 2
+    XmRCallProc, (XtPointer) _XmMenuItemMarginWidthDefault
   },
 
   {
     XmNmarginHeight, XmCMarginHeight, XmRVerticalDimension, 
     sizeof(Dimension), XtOffsetOf(XmLabelRec, label.margin_height),
-    XmRImmediate, (XtPointer) 2
+    XmRCallProc, (XtPointer) _XmMenuItemMarginHeightDefault
   },
 
   {
@@ -3469,3 +3474,74 @@ GetLabelMnemonic(Widget w)
     return Lab_Mnemonic(w);
 }
 
+
+/*
+ * Menu item padding.
+ *
+ * Buttons inside menu bars, pulldowns and popups default to readable item
+ * padding instead of the 2-pixel margin used by work-area buttons. The values
+ * are logical pixels scaled to the widget's DPI, so a 200% session doubles
+ * them. Explicit application and resource-database margins bypass these
+ * defaults, and modern appearance profiles replace them with their density
+ * metrics like any other toolkit default.
+ */
+#define MENU_ITEM_MARGIN_WIDTH      6
+#define MENU_BAR_ITEM_MARGIN_WIDTH  8
+#define MENU_ITEM_MARGIN_HEIGHT     3
+#define WORK_AREA_MARGIN            2
+
+static Boolean
+IsMenuItemClass(Widget w)
+{
+  return XmIsPushButton(w) || XmIsPushButtonGadget(w) ||
+         XmIsToggleButton(w) || XmIsToggleButtonGadget(w) ||
+         XmIsCascadeButton(w) || XmIsCascadeButtonGadget(w);
+}
+
+Dimension
+_XmMenuItemDefaultMargin(Widget w, Boolean vertical)
+{
+  Widget parent = (w != NULL) ? XtParent(w) : NULL;
+  XmMenuSystemTrait menuSTrait;
+  unsigned char type;
+  Dimension logical;
+
+  if (parent == NULL || !IsMenuItemClass(w))
+    return WORK_AREA_MARGIN;
+
+  menuSTrait = (XmMenuSystemTrait)
+    XmeTraitGet((XtPointer) XtClass(parent), XmQTmenuSystem);
+  if (menuSTrait == NULL || menuSTrait->type == NULL)
+    return WORK_AREA_MARGIN;
+
+  type = menuSTrait->type(parent);
+  if (type == XmMENU_BAR)
+    logical = vertical ? MENU_ITEM_MARGIN_HEIGHT : MENU_BAR_ITEM_MARGIN_WIDTH;
+  else if (type == XmMENU_PULLDOWN || type == XmMENU_POPUP)
+    logical = vertical ? MENU_ITEM_MARGIN_HEIGHT : MENU_ITEM_MARGIN_WIDTH;
+  else
+    return WORK_AREA_MARGIN;
+
+  return _XmDpiDefaultDimension(w, logical);
+}
+
+/* XmRCallProc defaults shared by XmLabel and the XmLabelGadget cache. */
+void
+_XmMenuItemMarginWidthDefault(Widget w, int offset, XrmValue *value)
+{
+  static Dimension margin;
+  (void) offset;
+  margin = _XmMenuItemDefaultMargin(w, False);
+  value->addr = (XPointer) &margin;
+  value->size = sizeof(margin);
+}
+
+void
+_XmMenuItemMarginHeightDefault(Widget w, int offset, XrmValue *value)
+{
+  static Dimension margin;
+  (void) offset;
+  margin = _XmMenuItemDefaultMargin(w, True);
+  value->addr = (XPointer) &margin;
+  value->size = sizeof(margin);
+}

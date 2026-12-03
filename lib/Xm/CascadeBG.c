@@ -3194,7 +3194,8 @@ Initialize(
 
       if (requestedMarginWidth == XmINVALID_DIMENSION)
       {
-	 LabG_MarginWidth(new_w) = 6;
+	 LabG_MarginWidth(new_w) =
+	     _XmMenuItemDefaultMargin((Widget) new_w, False);
       }
    }
 

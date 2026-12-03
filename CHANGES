@@ -1,3 +1,16 @@
+- `lib/Xm/Label.c`, `lib/Xm/LabelG.c`, `lib/Xm/CascadeB.c`,
+  `lib/Xm/CascadeBG.c`, `lib/Xm/RowColumn.c`:
+  - Give push, toggle and cascade buttons (widgets and gadgets) in menu bars,
+    pulldowns and popups readable default item padding: 6 logical pixels
+    horizontally (8 for menu-bar cascades) and 3 vertically, scaled with the
+    widget's DPI scale, so a 200% session doubles it. Classic pulldown and
+    popup panes also get a 2 logical-pixel vertical margin. Previously classic
+    menu items kept the 2-pixel work-area margin at every scale, so items such
+    as "Exit  Alt+F4" touched the menu edges at 200%. Explicit application
+    arguments and resource-database margins still take precedence, work-area
+    buttons keep their 2-pixel margin, and modern profiles keep their density
+    metrics and flush panes. Covered by
+    `tests/automated/check-classic-menu-padding.c`.
 - `lib/Xm/ScrolledW.c`:
   - Avoid calling `XSync(xi_dpy, False)` synchronously inside
     `_XmXi2InstallShell` (use `XFlush(xi_dpy)` instead, skip

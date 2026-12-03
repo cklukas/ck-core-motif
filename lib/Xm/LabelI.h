@@ -47,6 +47,13 @@ extern char* _XmCBNameActivate(void);
 extern char* _XmCBNameValueChanged(void);
 extern void _XmLabelCalcTextRect(Widget wid) ;
 
+/* Default item padding for buttons in menu bars, pulldowns and popups.
+ * Returns the classic 2-pixel margin outside menus; logical values are
+ * scaled to the widget's DPI. */
+extern Dimension _XmMenuItemDefaultMargin(Widget w, Boolean vertical);
+extern void _XmMenuItemMarginWidthDefault(Widget w, int offset, XrmValue *value);
+extern void _XmMenuItemMarginHeightDefault(Widget w, int offset, XrmValue *value);
+
 
 /********    End Private Function Declarations    ********/
 

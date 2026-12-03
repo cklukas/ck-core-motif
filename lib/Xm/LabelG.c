@@ -74,6 +74,7 @@ static char rcsid[] = "$TOG: LabelG.c /main/24 1999/01/26 15:31:18 mgreess $"
 #include "SyntheticI.h"
 #include "TravActI.h"
 #include "XmI.h"
+#include "LabelI.h"
 #include "XmosI.h"
 #include "XmStringI.h"
 #include <Xm/XpmP.h>
@@ -415,14 +416,14 @@ static XtResource cache_resources[] =
         XmNmarginWidth, XmCMarginWidth, XmRHorizontalDimension,
         sizeof(Dimension),
         XtOffsetOf(XmLabelGCacheObjRec, label_cache.margin_width),
-        XmRImmediate, (XtPointer) 2
+        XmRCallProc, (XtPointer) _XmMenuItemMarginWidthDefault
     },
 
     {
         XmNmarginHeight, XmCMarginHeight, XmRVerticalDimension,
         sizeof(Dimension),
         XtOffsetOf(XmLabelGCacheObjRec, label_cache.margin_height),
-        XmRImmediate, (XtPointer) 2
+        XmRCallProc, (XtPointer) _XmMenuItemMarginHeightDefault
     },
 
     {

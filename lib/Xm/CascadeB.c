@@ -2489,15 +2489,10 @@ Initialize(
 
     /*
      * if the user did not specify a margin width, set the default.
-     * The menubar cbs have a larger margin.
+     * Menu bar and menu pane cascades get item padding.
      */
     if (Lab_MarginWidth(req) == XmINVALID_DIMENSION)
-    {
-       if (Lab_MenuType(new_w) == XmMENU_BAR)
-          Lab_MarginWidth(new_w) = 6;
-       else
-          Lab_MarginWidth(new_w) = 2;
-    }
+       Lab_MarginWidth(new_w) = _XmMenuItemDefaultMargin((Widget) new_w, False);
 	   
     
 
