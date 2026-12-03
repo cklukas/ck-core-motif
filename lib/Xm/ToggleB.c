@@ -320,7 +320,7 @@ static XtResource resources[] = {
   {
     XmNspacing, XmCSpacing, XmRHorizontalDimension, 
     sizeof(Dimension), Offset(toggle.spacing),
-    XmRImmediate, (XtPointer) 4
+    XmRCallProc, (XtPointer) _XmMenuToggleSpacingDefault
   },
 
   {
@@ -1906,9 +1906,8 @@ Initialize(
 
 	    /* Shiz recommends toggles in menus have smaller indicators */
 	    if (Lab_IsMenupane(new_w))
-	      new_w->toggle.indicator_dim = 
-		MAX(XmDEFAULT_INDICATOR_DIM, 
-		    (height / ((Dimension)line_count))*2/3);
+	      new_w->toggle.indicator_dim = _XmMenuToggleIndicatorDim(
+		(Widget) new_w, height / ((Dimension)line_count));
 	    else
 	      new_w->toggle.indicator_dim = 
 		MAX(XmDEFAULT_INDICATOR_DIM, height / ((Dimension)line_count));
@@ -2028,7 +2027,7 @@ Initialize(
 	  new_w->label.acc_TextRect.x = toggle_bounded_position(
 	    (int64_t)new_w->core.width - new_w->primitive.highlight_thickness -
 	    new_w->primitive.shadow_thickness - new_w->label.margin_width -
-	    new_w->label.margin_right + LABEL_ACC_PAD);
+	    new_w->label.margin_right + _XmLabelAccPad((Widget) new_w));
       }
     }
     }
@@ -3039,9 +3038,8 @@ if (newcbox->toggle.indicator_dim != curcbox->toggle.indicator_dim)
 		  if (line_count < 1)
 		    line_count = 1;
 		  if (Lab_IsMenupane(newcbox))
-		    newcbox->toggle.indicator_dim = 
-		      MAX(XmDEFAULT_INDICATOR_DIM,
-			  (height / ((Dimension)line_count)) * 2/3);
+		    newcbox->toggle.indicator_dim = _XmMenuToggleIndicatorDim(
+		      (Widget) newcbox, height / ((Dimension)line_count));
 		  else
 		    newcbox->toggle.indicator_dim = 
 		      MAX(XmDEFAULT_INDICATOR_DIM,

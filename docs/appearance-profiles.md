@@ -561,6 +561,16 @@ resource database are used unchanged, and buttons outside menus keep the
 historical 2-pixel margins. Modern profiles replace the item margins with their
 density metrics and keep flush menu panes. A display scale change after the
 menu was created does not resize these margins.
+Within a menu pane, push, toggle and cascade items with single-line labels in
+the same font share one row height: the cascade arrow is limited to the
+label's line, and a toggle indicator defaults to about four fifths of the line
+(at least the DPI-scaled default indicator size, at most the line height) with
+a 6 logical-pixel `XmNspacing` before the label. Pane toggles reserve the
+indicator in their left margin, so their labels line up with other items.
+Horizontal separators in classic pulldown and popup menus whose height is not
+set get 3 logical pixels above and below their line. The minimum gap between
+a label and its accelerator text is 15 logical pixels in every profile.
+
 `tests/automated/run-classic-menu-padding.py --build BUILD --out DIR` checks
 classic, modern-light and compact modern-dark menus at 1x and 2x.
 

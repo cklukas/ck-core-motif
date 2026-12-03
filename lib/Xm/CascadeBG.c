@@ -2192,6 +2192,11 @@ CascadeArrowExtent(Widget widget, Dimension text_height, int highlight, int shad
    unsigned long interior = MAX((unsigned long)text_height * 2 / 3,
                                 _XmDpiDefaultDimension(widget, 8));
    unsigned long extent = interior + 2UL * (highlight + shadow);
+   unsigned long frame = 2UL * (highlight + shadow) + 4;
+   /* Keep the arrow within the label's line so a cascade item is no taller
+    * than the push and toggle items beside it. */
+   if (text_height > 0 && extent > text_height)
+      extent = MAX((unsigned long)text_height, frame);
    return (Dimension)MIN(extent, (Dimension)~(Dimension)0);
 }
 

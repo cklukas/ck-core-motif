@@ -1,3 +1,17 @@
+- `lib/Xm/Label.c`, `lib/Xm/LabelG.c`, `lib/Xm/ToggleB.c`, `lib/Xm/ToggleBG.c`,
+  `lib/Xm/CascadeBG.c`, `lib/Xm/Separator.c`, `lib/Xm/SeparatoG.c`:
+  - Even out menu pane layout. A cascade item's arrow no longer exceeds the
+    label's line, so cascade rows match push and toggle rows. Menu toggle
+    indicators are about four fifths of a text line, at least the DPI-scaled
+    default indicator size and at most the line height, with a DPI-scaled
+    6-pixel gap to the label. Horizontal separators in classic pulldown and
+    popup menus get 3 logical pixels above and below their line. The minimum
+    gap between a label and its accelerator text scales with the display (15
+    logical pixels) in every profile.
+  - Fix the right-hand accelerator position of `XmToggleButtonGadget`, which
+    subtracted `XmNmarginHeight` instead of `XmNmarginWidth` and misplaced
+    accelerators whenever the two margins differed.
+  - Extended `tests/automated/check-classic-menu-padding.c`.
 - `lib/Xm/Label.c`, `lib/Xm/LabelG.c`, `lib/Xm/CascadeB.c`,
   `lib/Xm/CascadeBG.c`, `lib/Xm/RowColumn.c`:
   - Give push, toggle and cascade buttons (widgets and gadgets) in menu bars,

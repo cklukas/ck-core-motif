@@ -1002,7 +1002,7 @@ Resize(Widget wid)
       if (LayoutIsRtoLP(newlw))
 	{
 	  Dimension required = label_bounded_dimension(
-	      (unsigned long)lp->acc_TextRect.width + LABEL_ACC_PAD);
+	      (unsigned long)lp->acc_TextRect.width + _XmLabelAccPad(wid));
           if (lp->margin_left < required)
 	    {
 	      unsigned long delta = (unsigned long)required - lp->margin_left;
@@ -1015,7 +1015,7 @@ Resize(Widget wid)
       else
 	{
 	  Dimension required = label_bounded_dimension(
-	      (unsigned long)lp->acc_TextRect.width + LABEL_ACC_PAD);
+	      (unsigned long)lp->acc_TextRect.width + _XmLabelAccPad(wid));
           if (lp->margin_right < required)
 	    {
 	      unsigned long delta = (unsigned long)required - lp->margin_right;
@@ -1097,7 +1097,7 @@ Resize(Widget wid)
 	lp->acc_TextRect.x = label_bounded_position(
 	  (long long)newlw->core.width - newlw->primitive.highlight_thickness -
 	  newlw->primitive.shadow_thickness - newlw->label.margin_width -
-	  newlw->label.margin_right + LABEL_ACC_PAD);
+	  newlw->label.margin_right + _XmLabelAccPad((Widget) newlw));
       
 	  lp->acc_TextRect.y = label_bounded_position(
 	    (long long)newlw->primitive.highlight_thickness +
@@ -3490,6 +3490,33 @@ GetLabelMnemonic(Widget w)
 #define MENU_ITEM_MARGIN_HEIGHT     3
 #define WORK_AREA_MARGIN            2
 
+#define MENU_TOGGLE_SPACING         6
+#define TOGGLE_SPACING              4
+#define MENU_SEPARATOR_PADDING      3
+
+/* Row-column menu type of the widget's parent, or XmWORK_AREA. */
+static unsigned char
+ParentMenuType(Widget w)
+{
+  Widget parent = (w != NULL) ? XtParent(w) : NULL;
+  XmMenuSystemTrait menuSTrait;
+
+  if (parent == NULL)
+    return XmWORK_AREA;
+  menuSTrait = (XmMenuSystemTrait)
+    XmeTraitGet((XtPointer) XtClass(parent), XmQTmenuSystem);
+  if (menuSTrait == NULL || menuSTrait->type == NULL)
+    return XmWORK_AREA;
+  return menuSTrait->type(parent);
+}
+
+static Boolean
+InMenuPane(Widget w)
+{
+  unsigned char type = ParentMenuType(w);
+  return type == XmMENU_PULLDOWN || type == XmMENU_POPUP;
+}
+
 static Boolean
 IsMenuItemClass(Widget w)
 {
@@ -3501,20 +3528,13 @@ IsMenuItemClass(Widget w)
 Dimension
 _XmMenuItemDefaultMargin(Widget w, Boolean vertical)
 {
-  Widget parent = (w != NULL) ? XtParent(w) : NULL;
-  XmMenuSystemTrait menuSTrait;
   unsigned char type;
   Dimension logical;
 
-  if (parent == NULL || !IsMenuItemClass(w))
+  if (w == NULL || !IsMenuItemClass(w))
     return WORK_AREA_MARGIN;
 
-  menuSTrait = (XmMenuSystemTrait)
-    XmeTraitGet((XtPointer) XtClass(parent), XmQTmenuSystem);
-  if (menuSTrait == NULL || menuSTrait->type == NULL)
-    return WORK_AREA_MARGIN;
-
-  type = menuSTrait->type(parent);
+  type = ParentMenuType(w);
   if (type == XmMENU_BAR)
     logical = vertical ? MENU_ITEM_MARGIN_HEIGHT : MENU_BAR_ITEM_MARGIN_WIDTH;
   else if (type == XmMENU_PULLDOWN || type == XmMENU_POPUP)
@@ -3544,4 +3564,53 @@ _XmMenuItemMarginHeightDefault(Widget w, int offset, XrmValue *value)
   margin = _XmMenuItemDefaultMargin(w, True);
   value->addr = (XPointer) &margin;
   value->size = sizeof(margin);
+}
+
+/* Minimum gap between a label and its accelerator text. */
+Dimension
+_XmLabelAccPad(Widget w)
+{
+  return _XmDpiDefaultDimension(w, LABEL_ACC_PAD);
+}
+
+/*
+ * Toggle indicators in menu panes: about four fifths of one text line, never
+ * smaller than the DPI-scaled default indicator and, for ordinary fonts, never
+ * taller than the line, so toggle rows match push and cascade rows.
+ */
+Dimension
+_XmMenuToggleIndicatorDim(Widget w, Dimension line_height)
+{
+  Dimension floor_dim = _XmDpiDefaultDimension(w, XmDEFAULT_INDICATOR_DIM);
+  Dimension dim = MAX(floor_dim, (Dimension)(line_height * 4 / 5));
+
+  if (dim > line_height && line_height >= XmDEFAULT_INDICATOR_DIM)
+    dim = line_height;
+  return dim;
+}
+
+/* XmRCallProc default for XmNspacing of XmToggleButton and its gadget. */
+void
+_XmMenuToggleSpacingDefault(Widget w, int offset, XrmValue *value)
+{
+  static Dimension spacing;
+  (void) offset;
+  spacing = InMenuPane(w) ? _XmDpiDefaultDimension(w, MENU_TOGGLE_SPACING)
+                          : TOGGLE_SPACING;
+  value->addr = (XPointer) &spacing;
+  value->size = sizeof(spacing);
+}
+
+/*
+ * Space above and below a horizontal separator in a classic pulldown or popup
+ * menu whose height the application did not set. Callers apply it only to
+ * horizontal separators. Modern profiles keep their compact separators.
+ */
+Dimension
+_XmMenuSeparatorPadding(Widget w)
+{
+  if (w == NULL || !InMenuPane(w) ||
+      _XmAppearanceGeometryProfile(XtDisplayOfObject(w)) != XmAPPEARANCE_CLASSIC)
+    return 0;
+  return _XmDpiDefaultDimension(w, MENU_SEPARATOR_PADDING);
 }

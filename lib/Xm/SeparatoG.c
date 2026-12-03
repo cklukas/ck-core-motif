@@ -51,6 +51,7 @@ static char rcsid[] = "$TOG: SeparatoG.c /main/18 1999/01/26 15:32:56 mgreess $"
 #include "SeparatoGI.h"
 #include "SyntheticI.h"
 #include "XmI.h"
+#include "LabelI.h"
 
 
 /********    Static Function Declarations    ********/
@@ -931,6 +932,12 @@ Initialize(
 	 else
 	    if (new_w -> rectangle.height == 0)
 	       new_w -> rectangle.height = 1;
+	 {
+	    unsigned long padded = (unsigned long)new_w -> rectangle.height +
+	       2UL * _XmMenuSeparatorPadding((Widget) new_w);
+	    new_w -> rectangle.height = (Dimension)MIN(padded,
+	       (unsigned long)(Dimension)~(Dimension)0);
+	 }
       }
    }
 

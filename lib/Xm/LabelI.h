@@ -53,6 +53,12 @@ extern void _XmLabelCalcTextRect(Widget wid) ;
 extern Dimension _XmMenuItemDefaultMargin(Widget w, Boolean vertical);
 extern void _XmMenuItemMarginWidthDefault(Widget w, int offset, XrmValue *value);
 extern void _XmMenuItemMarginHeightDefault(Widget w, int offset, XrmValue *value);
+/* Menu pane metrics: accelerator gap, toggle indicator and spacing, and the
+ * classic space around menu separators, all scaled to the widget's DPI. */
+extern Dimension _XmLabelAccPad(Widget w);
+extern Dimension _XmMenuToggleIndicatorDim(Widget w, Dimension line_height);
+extern void _XmMenuToggleSpacingDefault(Widget w, int offset, XrmValue *value);
+extern Dimension _XmMenuSeparatorPadding(Widget w);
 
 
 /********    End Private Function Declarations    ********/

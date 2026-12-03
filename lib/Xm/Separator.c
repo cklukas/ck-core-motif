@@ -38,6 +38,7 @@ static char rcsid[] = "$XConsortium: Separator.c /main/14 1996/03/25 17:53:11 ba
 #include <X11/keysymdef.h>   
 #include <X11/IntrinsicP.h>
 #include "XmI.h"
+#include "LabelI.h"
 #include <Xm/RowColumnP.h>
 #include <Xm/SeparatorP.h>
 #include "RepTypeI.h"
@@ -295,6 +296,12 @@ Initialize(
 	 else
 	    if (new_w -> core.height == 0)
 	       new_w -> core.height = 1;
+	 {
+	    uint64_t padded = (uint64_t)new_w -> core.height +
+	       2 * (uint64_t)_XmMenuSeparatorPadding((Widget) new_w);
+	    new_w -> core.height = padded > USHRT_MAX ? (Dimension)USHRT_MAX :
+	       (Dimension)padded;
+	 }
       }
    }
    

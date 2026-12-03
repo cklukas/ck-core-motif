@@ -316,7 +316,7 @@ static XtResource cache_resources[] =
     XmNspacing, XmCSpacing, 
     XmRHorizontalDimension, sizeof(Dimension),
     CacheOffset(toggle_cache.spacing),
-    XmRImmediate, (XtPointer) 4
+    XmRCallProc, (XtPointer) _XmMenuToggleSpacingDefault
   },
 
   {
@@ -2343,9 +2343,8 @@ Initialize(
 
 	    /* Shiz recommends toggles in menus have smaller indicators */
 	    if (LabG_IsMenupane(new_w))
-	      TBG_IndicatorDim(new_w) = 
-		MAX(XmDEFAULT_INDICATOR_DIM,
-		    (height / ((Dimension)line_count)) * 2/3);
+	      TBG_IndicatorDim(new_w) = _XmMenuToggleIndicatorDim(
+		(Widget) new_w, height / ((Dimension)line_count));
 	    else
 	      TBG_IndicatorDim(new_w) = 
 		MAX(XmDEFAULT_INDICATOR_DIM, height / ((Dimension)line_count));
@@ -2464,8 +2463,8 @@ Initialize(
         {
 	  LabG_AccTextRect(new_w).x = togglebg_bounded_position(
 	    (int64_t)new_w->rectangle.width - new_w->gadget.highlight_thickness -
-	    new_w->gadget.shadow_thickness - LabG_MarginHeight(new_w) -
-	    LabG_MarginRight(new_w) + LABELG_ACC_PAD);
+	    new_w->gadget.shadow_thickness - LabG_MarginWidth(new_w) -
+	    LabG_MarginRight(new_w) + _XmLabelAccPad((Widget) new_w));
       }
       }
     }
@@ -3716,9 +3715,8 @@ SetValues(
 		   *     have smaller indicators 
 		   */
 		  if (LabG_IsMenupane(new_w))
-		    TBG_IndicatorDim(newcbox) = 
-		      MAX(XmDEFAULT_INDICATOR_DIM,
-			  (height / ((Dimension)line_count))*2/3);
+		    TBG_IndicatorDim(newcbox) = _XmMenuToggleIndicatorDim(
+		      (Widget) newcbox, height / ((Dimension)line_count));
 		  else
 		    TBG_IndicatorDim(newcbox) = 
 		      MAX(XmDEFAULT_INDICATOR_DIM,

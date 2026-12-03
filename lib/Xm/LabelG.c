@@ -1643,9 +1643,9 @@ Resize(Widget wid)
         if (LayoutIsRtoLG(newlw))
         {
             if (LabG_MarginLeft(newlw) <
-                LabG_AccTextRect(newlw).width + LABELG_ACC_PAD)
+                LabG_AccTextRect(newlw).width + _XmLabelAccPad((Widget) newlw))
             {
-                int delta = LabG_AccTextRect(newlw).width + LABELG_ACC_PAD -
+                int delta = LabG_AccTextRect(newlw).width + _XmLabelAccPad((Widget) newlw) -
                     LabG_MarginLeft(newlw);
                 newlw->label.acc_left_delta += delta;
                 LabG_MarginLeft(newlw) += delta;
@@ -1654,9 +1654,9 @@ Resize(Widget wid)
         else
         {
             if (LabG_MarginRight(newlw) <
-                LabG_AccTextRect(newlw).width + LABELG_ACC_PAD)
+                LabG_AccTextRect(newlw).width + _XmLabelAccPad((Widget) newlw))
             {
-                int delta = LabG_AccTextRect(newlw).width + LABELG_ACC_PAD -
+                int delta = LabG_AccTextRect(newlw).width + _XmLabelAccPad((Widget) newlw) -
                     LabG_MarginRight(newlw);
                 newlw->label.acc_right_delta += delta;
                 LabG_MarginRight(newlw) += delta;
@@ -1741,7 +1741,7 @@ Resize(Widget wid)
                 (int)newlw->gadget.shadow_thickness -
                 (int)LabG_MarginWidth(newlw) -
                 (int)LabG_MarginRight(newlw) +
-                LABELG_ACC_PAD);
+                _XmLabelAccPad((Widget) newlw));
 
         LabG_AccTextRect(newlw).y = newlw->gadget.highlight_thickness
             + newlw->gadget.shadow_thickness
