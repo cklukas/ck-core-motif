@@ -82,6 +82,16 @@ Classic and high-contrast profiles also scale the following control metrics:
   root window, pending realized shells automatically attach their RandR
   observer, resolve the current output `DPI`, and apply the live scale
   transition immediately (`tests/automated/run-xlibre-late-optin.py`).
+- Xft `XmRenderTable` renditions (`XmFONT_IS_XFT`) resolve `FC_DPI` from the
+  widget's effective DPI scale (`96.0 * scale`, falling back to `96.0`) on
+  initial font load, and rescale live on DPI/scale transitions across all
+  appearance profiles (including `XmAPPEARANCE_CLASSIC` and explicit Xft
+  render tables loaded from `RESOURCE_MANAGER` or programmatic
+  `XmNrenderTable` / `XmNlabelRenderTable` / `XmNbuttonRenderTable` /
+  `XmNtextRenderTable` resources). Rescaling clones only Xft renditions at the
+  new DPI while preserving `fontName`, `fontSize`, `fontStyle`, foreground,
+  background, and tags, leaving non-Xft core bitmap renditions untouched and
+  reflowing enclosing layouts (`tests/automated/run-xft-live-dpi-scale.py`).
 
 The installed matrix checks both profiles on Xvfb, including the sash child
 geometry, cascade pixmap dimensions, rendered tear-off dashes, Notebook page

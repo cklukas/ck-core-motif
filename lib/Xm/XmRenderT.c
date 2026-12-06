@@ -739,6 +739,7 @@ SetDefault(XmRendition rend)
   _XmRendFontSlant(rend) = 0;
   _XmRendFontSpacing(rend) = 0;
   _XmRendFontWeight(rend) = 0;
+  _XmRendXftDpi(rend) = 0.0;
 #endif
 }
 
@@ -1213,12 +1214,15 @@ CopyInto(XmRendition toRend,
   _XmRendFontSlant(toRend) = _XmRendFontSlant(fromRend);
   _XmRendFontSpacing(toRend) = _XmRendFontSpacing(fromRend);
   _XmRendFontWeight(toRend) = _XmRendFontWeight(fromRend);
+  _XmRendXftDpi(toRend) = _XmRendXftDpi(fromRend);
 #else
   _XmRendBG (toRend) = _XmRendBG (fromRend);
   _XmRendFG (toRend) = _XmRendFG (fromRend);
 #endif
   _XmRendUnderlineType(toRend) = _XmRendUnderlineType(fromRend);
   _XmRendStrikethruType(toRend) = _XmRendStrikethruType(fromRend);
+  _XmRendBGState(toRend) = _XmRendBGState(fromRend);
+  _XmRendFGState(toRend) = _XmRendFGState(fromRend);
 }
 
 /* As above, except only change resources in toRend that are default. */
@@ -1263,6 +1267,8 @@ MergeInto(XmRendition toRend,
     _XmRendFontEncoding(toRend) = _XmRendFontEncoding(fromRend);
   if (_XmRendFontSize(toRend) == 0)
     _XmRendFontSize(toRend) = _XmRendFontSize(fromRend);
+  if (_XmRendXftDpi(toRend) <= 0.0)
+    _XmRendXftDpi(toRend) = _XmRendXftDpi(fromRend);
 #else
   if (_XmRendBG(toRend) == XmUNSPECIFIED_PIXEL)
     _XmRendBG(toRend) = _XmRendBG (fromRend);
@@ -2086,6 +2092,182 @@ unlock_return:
   return result;
 }
 
+Boolean
+_XmRenderTableHasXft(XmRenderTable table)
+{
+#ifdef USE_XFT
+  unsigned short index;
+  if (table == NULL)
+    return False;
+  for (index = 0; index < _XmRTCount(table); ++index) {
+    XmRendition rend = _XmRTRenditions(table)[index];
+    if (rend != NULL && _XmRendFontType(rend) == XmFONT_IS_XFT)
+      return True;
+  }
+#else
+  (void)table;
+#endif
+  return False;
+}
+
+Boolean
+_XmRenderTableNeedsXftDpi(XmRenderTable table, double dpi)
+{
+#ifdef USE_XFT
+  unsigned short index;
+  if (table == NULL || !isfinite(dpi) || dpi <= 0.0)
+    return False;
+  for (index = 0; index < _XmRTCount(table); ++index) {
+    XmRendition rend = _XmRTRenditions(table)[index];
+    double cur_dpi;
+    if (rend == NULL || _XmRendFontType(rend) != XmFONT_IS_XFT)
+      continue;
+    if (!NameIsString(_XmRendFontName(rend)))
+      continue;
+    if (_XmRendPixelSize(rend) != 0 && _XmRendFontSize(rend) == 0)
+      continue;
+    cur_dpi = _XmRendXftDpi(rend);
+    if (!(cur_dpi > 0.0 && isfinite(cur_dpi))) {
+      double pat_dpi = 0.0;
+      if (_XmRendPattern(rend) != NULL &&
+          FcPatternGetDouble(_XmRendPattern(rend), FC_DPI, 0, &pat_dpi) == FcResultMatch &&
+          isfinite(pat_dpi) && pat_dpi > 0.0)
+        cur_dpi = pat_dpi;
+      else
+        cur_dpi = 96.0;
+    }
+    if (fabs(cur_dpi - dpi) > 0.01)
+      return True;
+  }
+#else
+  (void)table;
+  (void)dpi;
+#endif
+  return False;
+}
+
+XmRenderTable
+_XmRenderTableCloneForDpi(XmRenderTable table, Display *display, double dpi)
+{
+  XmRenderTable result = NULL;
+  _XmRenderTable body;
+  unsigned short index, count = 0;
+  Cardinal capacity;
+  Display *effective_display;
+#if defined(__GNUC__) || defined(__clang__)
+  __attribute__((__unused__))
+#endif
+  XtAppContext app = NULL;
+
+  if (table == NULL || !isfinite(dpi) || dpi <= 0.0)
+    return NULL;
+  effective_display = display != NULL ? display : _XmRTDisplay(table);
+#ifdef XTHREADS
+  if (effective_display != NULL)
+    app = XtDisplayToApplicationContext(effective_display);
+  if (app) _XmAppLock(app);
+  else _XmProcessLock();
+#endif
+  capacity = _XmRTCount(table);
+  if (capacity > USHRT_MAX)
+    goto clone_unlock;
+  if ((capacity > RENDITIONS_IN_STRUCT) &&
+      (
+#if SIZE_MAX <= UINT_MAX
+       (size_t)(capacity - RENDITIONS_IN_STRUCT) >
+       (SIZE_MAX - sizeof(_XmRenderTableRec)) / sizeof(XmRendition) ||
+#endif
+       sizeof(_XmRenderTableRec) +
+       (size_t)(capacity - RENDITIONS_IN_STRUCT) * sizeof(XmRendition) >
+       UINT_MAX))
+    goto clone_unlock;
+  body = (_XmRenderTable)XtMalloc(sizeof(_XmRenderTableRec) +
+      sizeof(XmRendition) * (capacity > RENDITIONS_IN_STRUCT
+          ? capacity - RENDITIONS_IN_STRUCT : 0));
+  if (body == NULL)
+    goto clone_unlock;
+  bzero((char *)body, sizeof(_XmRenderTableRec));
+  result = GetHandle(_XmRenderTable);
+  if (result == NULL) {
+    XtFree((char *)body);
+    goto clone_unlock;
+  }
+  SetPtr(result, body);
+  _XmRTRefcount(result) = 1;
+  _XmRTMark(result) = 0;
+  _XmRTDisplay(result) = effective_display;
+
+  for (index = 0; index < _XmRTCount(table); ++index) {
+    XmRendition src = _XmRTRenditions(table)[index];
+    XmRendition entry = NULL;
+    if (src == NULL) {
+      _XmRTRenditions(result)[count++] = NULL;
+      continue;
+    }
+#ifdef USE_XFT
+    if (_XmRendFontType(src) == XmFONT_IS_XFT &&
+        NameIsString(_XmRendFontName(src)) &&
+        !(_XmRendPixelSize(src) != 0 && _XmRendFontSize(src) == 0)) {
+      Display *dpy = effective_display != NULL ? effective_display : _XmRendDisplay(src);
+      entry = CloneRendition(src);
+      if (entry == NULL)
+        goto clone_failed;
+      if (_XmRendOwnsXftFont(entry) && _XmRendXftFont(entry) != NULL) {
+        XftFontClose(_XmRendDisplay(entry), _XmRendXftFont(entry));
+      }
+      _XmRendXftFont(entry) = NULL;
+      _XmRendOwnsXftFont(entry) = False;
+      if (_XmRendPattern(entry) != NULL) {
+        FcPatternDestroy(_XmRendPattern(entry));
+        _XmRendPattern(entry) = NULL;
+      }
+      _XmRendDisplay(entry) = dpy;
+      _XmRendXftDpi(entry) = dpi;
+      if (_XmRendLoadModel(entry) != XmLOAD_DEFERRED) {
+        if (dpy == NULL) {
+          FreeRendition(entry);
+          FreeHandle(entry);
+          goto clone_failed;
+        }
+        ValidateAndLoadFont(entry, dpy);
+        if (_XmRendXftFont(entry) == NULL) {
+          FreeRendition(entry);
+          FreeHandle(entry);
+          goto clone_failed;
+        }
+      }
+      _XmRTRenditions(result)[count++] = entry;
+      continue;
+    }
+#endif
+    entry = CopyRendition(src);
+    if (entry == NULL)
+      goto clone_failed;
+    _XmRTRenditions(result)[count++] = entry;
+  }
+  _XmRTCount(result) = count;
+  goto clone_unlock;
+
+clone_failed:
+  while (count > 0) {
+    --count;
+    if (_XmRTRenditions(result)[count] != NULL) {
+      FreeRendition(_XmRTRenditions(result)[count]);
+      FreeHandle(_XmRTRenditions(result)[count]);
+    }
+  }
+  XtFree((char *)GetPtr(result));
+  FreeHandle(result);
+  result = NULL;
+
+clone_unlock:
+#ifdef XTHREADS
+  if (app) _XmAppUnlock(app);
+  else _XmProcessUnlock();
+#endif
+  return result;
+}
+
 /* One body owns each entry handle, while rendition bodies can be shared with
  * independently returned rendition handles or another table body's entries. */
 static void
@@ -2482,6 +2664,19 @@ ValidateAndLoadFont(XmRendition rend, Display *display)
 		    if (_XmRendFontSpacing(rend))
 		      FcPatternAddInteger(_XmRendPattern(rend), FC_SPACING,
 		                         _XmRendFontSpacing(rend));
+		    {
+		      double dpi = _XmRendXftDpi(rend);
+		      if (!(dpi > 0.0 && isfinite(dpi))) {
+		        double scale = 1.0;
+		        if (display != NULL && _XmGetDpiScale(display, &scale) &&
+		            isfinite(scale) && scale > 0.0)
+		          dpi = 96.0 * scale;
+		        else
+		          dpi = 96.0;
+		      }
+		      FcPatternAddDouble(_XmRendPattern(rend), FC_DPI, dpi);
+		      _XmRendXftDpi(rend) = dpi;
+		    }
                     /* Xft already shares fonts through display-owned references.
                      * A process-global rendition cache would pin each record
                      * forever and could reuse a font on a different Display. */
@@ -2659,7 +2854,19 @@ _XmRenditionCreate(Display *display,
   CleanupResources(rend, TRUE);
 
   ValidateTag(rend, XmS);
-  
+
+#ifdef USE_XFT
+  {
+    double scale = 0.0;
+    if (widget != NULL && _XmGetWidgetDpiScale(widget, &scale) &&
+        isfinite(scale) && scale > 0.0)
+      _XmRendXftDpi(rend) = 96.0 * scale;
+    else if (display != NULL && _XmGetDpiScale(display, &scale) &&
+             isfinite(scale) && scale > 0.0)
+      _XmRendXftDpi(rend) = 96.0 * scale;
+  }
+#endif
+
   ValidateAndLoadFont(rend, display);
 
   return(rend);

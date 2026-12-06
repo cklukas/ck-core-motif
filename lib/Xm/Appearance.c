@@ -27,6 +27,7 @@
 #include <Xm/Screen.h>
 #include <Xm/Xm.h>
 #include "XmI.h"
+#include "XmRenderTI.h"
 #include "ColorObjI.h"
 #include "RowColumnP.h"
 #include "RCLayoutI.h"
@@ -586,6 +587,7 @@ typedef struct _XmAppearanceWidgetState {
     Boolean explicit_role;
     Boolean dimension_argument[2];
     Boolean constrained_dimension[2];
+    Boolean supports_provider_render_table[3];
     Boolean gadget;
     Boolean hovered;
     struct _XmAppearanceWidgetState *next;
@@ -599,6 +601,10 @@ typedef struct {
     XmRenderTable prepared_font;
     XmRenderTable retained_font;
     XmRenderTable observed_font;
+    XmRenderTable provider_fonts[3];
+    Boolean apply_provider_font[3];
+    Boolean xft_rescaled;
+    Boolean committed;
     double font_scale;
     unsigned char font_role;
     Boolean classic_scale_only;
@@ -2398,6 +2404,22 @@ appearance_scales_classic_metric(Widget widget, AppearanceProperty property)
     }
 }
 
+static const char *const appearance_provider_rt_names[3] = {
+    XmNlabelRenderTable,
+    XmNbuttonRenderTable,
+    XmNtextRenderTable
+};
+
+static double
+appearance_widget_target_dpi(Widget widget)
+{
+    double scale = 1.0;
+    if (widget != NULL && _XmGetWidgetDpiScale(widget, &scale) &&
+        isfinite(scale) && scale > 0.0)
+        return 96.0 * scale;
+    return 96.0;
+}
+
 static Boolean
 appearance_has_classic_scale_geometry(Widget widget)
 {
@@ -2413,12 +2435,31 @@ appearance_has_classic_scale_geometry(Widget widget)
         XtIsSubclass(widget, xmHierarchyWidgetClass);
 }
 
+static Boolean
+appearance_has_classic_scale_target(XmAppearanceWidgetState *state)
+{
+    if (state == NULL || state->widget == NULL)
+        return False;
+    return appearance_has_classic_scale_geometry(state->widget) ||
+        state->supported[AP_RENDER_TABLE] ||
+        state->supports_provider_render_table[0] ||
+        state->supports_provider_render_table[1] ||
+        state->supports_provider_render_table[2];
+}
+
 static void
 appearance_plan_clear(XmAppearanceChangePlan *plan)
 {
     if (plan->prepared_font) XmRenderTableFree(plan->prepared_font);
     if (plan->retained_font) XmRenderTableFree(plan->retained_font);
     plan->prepared_font = plan->retained_font = NULL;
+    for (unsigned int k = 0; k < 3; ++k) {
+        if (plan->provider_fonts[k]) {
+            XmRenderTableFree(plan->provider_fonts[k]);
+            plan->provider_fonts[k] = NULL;
+        }
+        plan->apply_provider_font[k] = False;
+    }
 }
 
 static Boolean
@@ -2428,6 +2469,7 @@ appearance_widget_prepare(XmAppearanceWidgetState *state,
                            Boolean classic_scale_only,
                            XmAppearanceChangePlan *plan)
 {
+    double target_dpi = appearance_widget_target_dpi(state->widget);
     plan->state = state;
     plan->classic_scale_only = classic_scale_only;
     memcpy(plan->owned, state->owned, sizeof(plan->owned));
@@ -2437,6 +2479,7 @@ appearance_widget_prepare(XmAppearanceWidgetState *state,
         if (!state->supported[property])
             continue;
         if (classic_scale_only &&
+            property != AP_RENDER_TABLE &&
             !appearance_scales_classic_metric(state->widget, property))
             continue;
         /* Track pixmap ownership without changing or retaining its resource. */
@@ -2463,22 +2506,62 @@ appearance_widget_prepare(XmAppearanceWidgetState *state,
              XtIsSubclass(XtParent(state->widget), xmPanedWidgetClass)))
             continue;
         if (property == AP_RENDER_TABLE) {
+            if (classic_scale_only) {
+                XmRenderTable current_rt = NULL;
+                XtVaGetValues(state->widget, XmNrenderTable, &current_rt, NULL);
+                if (current_rt != NULL &&
+                    _XmRenderTableNeedsXftDpi(current_rt, target_dpi)) {
+                    plan->prepared_font = _XmRenderTableCloneForDpi(
+                        current_rt, state->display, target_dpi);
+                    if (!plan->prepared_font) return False;
+                    plan->values[property] = (XtArgVal)plan->prepared_font;
+                    plan->apply[property] = True;
+                    plan->xft_rescaled = True;
+                }
+                continue;
+            }
             XmRenderTable inherited = appearance_inherited_application_font(state);
             if (!plan->owned[property]) {
                 /* A composite may propagate its toolkit font into children.
-                 * Retain explicit child tables before any parent is committed. */
+                 * Retain explicit child tables before any parent is committed,
+                 * rescaling Xft renditions when the widget's target DPI changed. */
                 XtVaGetValues(state->widget, XmNrenderTable, &plan->observed_font, NULL);
                 if (plan->observed_font) {
-                    plan->retained_font = XmRenderTableCopy(plan->observed_font, NULL, 0);
-                    if (!plan->retained_font) return False;
+                    if (_XmRenderTableNeedsXftDpi(plan->observed_font, target_dpi)) {
+                        plan->prepared_font = _XmRenderTableCloneForDpi(
+                            plan->observed_font, state->display, target_dpi);
+                        if (!plan->prepared_font) return False;
+                        plan->values[property] = (XtArgVal)plan->prepared_font;
+                        plan->xft_rescaled = True;
+                    } else {
+                        plan->retained_font = XmRenderTableCopy(plan->observed_font, NULL, 0);
+                        if (!plan->retained_font) return False;
+                        plan->values[property] = (XtArgVal)plan->retained_font;
+                    }
+                } else {
+                    plan->values[property] = (XtArgVal)NULL;
                 }
-                plan->values[property] = (XtArgVal)plan->retained_font;
             } else if (inherited) {
-                plan->prepared_font = XmRenderTableCopy(inherited, NULL, 0);
+                if (_XmRenderTableNeedsXftDpi(inherited, target_dpi)) {
+                    plan->prepared_font = _XmRenderTableCloneForDpi(
+                        inherited, state->display, target_dpi);
+                    plan->xft_rescaled = True;
+                } else {
+                    plan->prepared_font = XmRenderTableCopy(inherited, NULL, 0);
+                }
                 if (!plan->prepared_font) return False;
                 plan->values[property] = (XtArgVal)plan->prepared_font;
             } else if (new_profile == XmAPPEARANCE_CLASSIC) {
-                plan->values[property] = state->original[property];
+                XmRenderTable orig = (XmRenderTable)state->original[property];
+                if (orig != NULL && _XmRenderTableNeedsXftDpi(orig, target_dpi)) {
+                    plan->prepared_font = _XmRenderTableCloneForDpi(
+                        orig, state->display, target_dpi);
+                    if (!plan->prepared_font) return False;
+                    plan->values[property] = (XtArgVal)plan->prepared_font;
+                    plan->xft_rescaled = True;
+                } else {
+                    plan->values[property] = state->original[property];
+                }
             } else {
                 double scale = 1.0;
                 unsigned char role = appearance_font_role(state);
@@ -2577,6 +2660,19 @@ appearance_widget_prepare(XmAppearanceWidgetState *state,
                                                                 density, highlight,
                                                                 shadow);
     }
+    for (unsigned int k = 0; k < 3; ++k) {
+        XmRenderTable rt = NULL;
+        if (!state->supports_provider_render_table[k])
+            continue;
+        XtVaGetValues(state->widget, appearance_provider_rt_names[k], &rt, NULL);
+        if (rt != NULL && _XmRenderTableNeedsXftDpi(rt, target_dpi)) {
+            plan->provider_fonts[k] = _XmRenderTableCloneForDpi(
+                rt, state->display, target_dpi);
+            if (!plan->provider_fonts[k])
+                return False;
+            plan->apply_provider_font[k] = True;
+        }
+    }
     return True;
 }
 
@@ -2600,7 +2696,7 @@ static void
 appearance_widget_commit(XmAppearanceChangePlan *plan)
 {
     XmAppearanceWidgetState *state = plan->state;
-    Arg set_args[AP_COUNT + 2];
+    Arg set_args[AP_COUNT + 5];
     Cardinal count = 0;
     XmRenderTable old_font = NULL;
     if (plan->prepared_font) {
@@ -2610,7 +2706,8 @@ appearance_widget_commit(XmAppearanceChangePlan *plan)
         state->font_scale = plan->font_scale;
         state->font_role = plan->font_role;
     }
-    if (plan->apply[AP_RENDER_TABLE] && !plan->owned[AP_RENDER_TABLE]) {
+    if (plan->apply[AP_RENDER_TABLE] && !plan->owned[AP_RENDER_TABLE] &&
+        !plan->xft_rescaled) {
         XmRenderTable current = NULL;
         XtVaGetValues(state->widget, XmNrenderTable, &current, NULL);
         if (current == plan->observed_font) plan->apply[AP_RENDER_TABLE] = False;
@@ -2619,7 +2716,7 @@ appearance_widget_commit(XmAppearanceChangePlan *plan)
     memcpy(state->owned, plan->owned, sizeof(state->owned));
     for (AppearanceProperty property = 0; property < AP_COUNT; ++property)
         if (plan->apply[property]) {
-            if (plan->classic_scale_only) {
+            if (plan->classic_scale_only && property != AP_RENDER_TABLE) {
                 Dimension current;
                 XtVaGetValues(state->widget, appearance_property_name(property),
                               &current, NULL);
@@ -2631,6 +2728,14 @@ appearance_widget_commit(XmAppearanceChangePlan *plan)
                      plan->values[property]);
             ++count;
         }
+    for (unsigned int k = 0; k < 3; ++k) {
+        if (plan->apply_provider_font[k]) {
+            XtSetArg(set_args[count],
+                     (String)appearance_provider_rt_names[k],
+                     plan->provider_fonts[k]);
+            ++count;
+        }
+    }
     if (count != 0 || plan->arrow_geometry || plan->scrollbar_geometry ||
         (!plan->classic_scale_only &&
          (XmIsPushButton(state->widget) || XmIsPushButtonGadget(state->widget) ||
@@ -2662,6 +2767,7 @@ appearance_widget_commit(XmAppearanceChangePlan *plan)
             XtSetValues(state->widget, set_args, count);
             if (display_state)
                 --display_state->resource_commit_depth;
+            plan->committed = True;
         }
     }
     if (old_font) XmRenderTableFree(old_font);
@@ -2842,7 +2948,7 @@ appearance_created(Widget hooks, XtPointer closure, XtPointer data)
             !state->initialized) {
             if (!initialize_appearance_state(state, profile)) break;
             if (profile != XmAPPEARANCE_CLASSIC ||
-                appearance_has_classic_scale_geometry(state->widget)) {
+                appearance_has_classic_scale_target(state)) {
                 XmAppearanceDensity density;
                 XmAppearanceChangePlan plan;
                 Boolean was_active = display_state->transaction_active;
@@ -3243,6 +3349,10 @@ _XmRegisterAppearanceChange(Widget widget, ArgList args, Cardinal num_args)
     for (AppearanceProperty property = 0; property < AP_COUNT; ++property)
         state->supported[property] = appearance_resource_supported(widget,
                                                                      property);
+    for (unsigned int k = 0; k < 3; ++k)
+        state->supports_provider_render_table[k] =
+            appearance_resource_class_named(widget,
+                                            appearance_provider_rt_names[k]) != NULL;
     for (AppearanceProperty property = 0; property < AP_COUNT; ++property)
         state->explicit_arg[property] = appearance_explicit_arg(args, num_args,
                                                                  property);
@@ -3326,7 +3436,8 @@ appearance_apply_subtree(Display *display, Widget root,
     _XmProcessLock();
     for (state = appearance_widgets; state != NULL; state = state->next)
         if (!state->retired && state->display == display &&
-            (!classic_scale_only || appearance_has_classic_scale_geometry(state->widget)) &&
+            (!classic_scale_only || appearance_has_classic_scale_target(state) ||
+             XmIsRowColumn(state->widget)) &&
             appearance_in_subtree(state->widget, root))
             ++count;
     if (count != 0 &&
@@ -3353,7 +3464,8 @@ appearance_apply_subtree(Display *display, Widget root,
     count = 0;
     for (state = appearance_widgets; state != NULL; state = state->next)
         if (!state->retired && state->display == display &&
-            (!classic_scale_only || appearance_has_classic_scale_geometry(state->widget)) &&
+            (!classic_scale_only || appearance_has_classic_scale_target(state) ||
+             XmIsRowColumn(state->widget)) &&
             appearance_in_subtree(state->widget, root)) {
             ++state->references;
             snapshot[count++] = state;
@@ -3398,22 +3510,28 @@ appearance_apply_subtree(Display *display, Widget root,
         display_state->committing_geometry = True;
         display_state->defer_layout = True;
     }
+    Boolean any_committed = False;
     for (size_t i = 0; i < count; ++i) {
         state = snapshot[i];
-        if (!state->retired && state->widget != NULL)
+        if (!state->retired && state->widget != NULL) {
             appearance_widget_commit(&plans[i]);
+            if (plans[i].committed)
+                any_committed = True;
+        }
     }
     if (display_state != NULL)
         display_state->defer_layout = False;
     /* Retain every snapshot reference through the layout pass: a SetValues or
      * geometry callback may retire another object. Normalize only after all
      * siblings have their new margins. */
-    for (size_t i = 0; i < count; ++i) {
-        state = snapshot[i];
-        if (!state->retired && state->widget != NULL &&
-            XmIsRowColumn(state->widget)) {
-            _XmRCDoMarginAdjustment((XmRowColumnWidget)state->widget);
-            _XmRCAdaptToSize((XmRowColumnWidget)state->widget, NULL, NULL);
+    if (!classic_scale_only || any_committed) {
+        for (size_t i = 0; i < count; ++i) {
+            state = snapshot[i];
+            if (!state->retired && state->widget != NULL &&
+                XmIsRowColumn(state->widget)) {
+                _XmRCDoMarginAdjustment((XmRowColumnWidget)state->widget);
+                _XmRCAdaptToSize((XmRowColumnWidget)state->widget, NULL, NULL);
+            }
         }
     }
     /* These composites depend on final child font metrics, not on the

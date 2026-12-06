@@ -1,3 +1,25 @@
+- `lib/Xm/XmRenderTI.h`, `lib/Xm/XmRenderT.c`, `lib/Xm/Appearance.c`,
+  `Makefile.am`, `docs/display-scale-override.md`,
+  `tests/automated/check-xft-live-dpi-scale.c`,
+  `tests/automated/run-xft-live-dpi-scale.py`:
+  - Support live Xft `XmRenderTable` rescaling on DPI/scale changes across all
+    appearance profiles, including `XmAPPEARANCE_CLASSIC` and explicit Xft
+    `XmRenderTable`s from `RESOURCE_MANAGER`, programmatic `XmNrenderTable` /
+    `XmNfontList`, and provider `XmNlabelRenderTable` / `XmNbuttonRenderTable`
+    / `XmNtextRenderTable` resources.
+  - Record and apply the widget's effective DPI (`96.0 * _XmGetWidgetDpiScale`,
+    falling back to `96.0`) as `FC_DPI` during `XmFONT_IS_XFT` font loading in
+    `ValidateAndLoadFont`, and add `_XmRenderTableHasXft`,
+    `_XmRenderTableNeedsXftDpi`, and `_XmRenderTableCloneForDpi` to clone Xft
+    renditions at a new DPI while preserving `fontName`, `fontSize`,
+    `fontStyle`, `renditionForeground`, `renditionBackground`, and tags, and
+    leaving non-Xft core bitmap renditions untouched.
+  - Added automated X11 regression `tests/automated/run-xft-live-dpi-scale.py`
+    (`check-xft-live-dpi-scale.c`, packaged in `Makefile.am` `EXTRA_DIST`)
+    verifying live 96 -> 192 -> 96 DPI rescaling for `RESOURCE_MANAGER` Xft
+    `XmLabel` and `XmPushButton`, programmatic Xft renditions (including
+    attribute preservation), `XmBulletinBoard` provider render tables,
+    untouched core bitmap renditions, and Modern-light explicit Xft overrides.
 - `lib/Xm/XlibreDpi.c`, `lib/Xm/XlibreDpiI.h`, `lib/Xm/Display.c`, `Makefile.am`,
   `tests/automated/check-xlibre-late-optin.c`,
   `tests/automated/run-xlibre-late-optin.py`:

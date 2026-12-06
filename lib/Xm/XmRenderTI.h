@@ -72,6 +72,7 @@ extern "C" {
 #define _XmRendFontSlant(r)     ((_XmRendition)*(r))->fontSlant
 #define _XmRendFontSpacing(r)   ((_XmRendition)*(r))->fontSpacing
 #define _XmRendFontWeight(r)    ((_XmRendition)*(r))->fontWeight
+#define _XmRendXftDpi(r)        ((_XmRendition)*(r))->xftDpi
 #else
 #define _XmRendBG(r)		((_XmRendition)*(r))->background
 #define _XmRendFG(r)		((_XmRendition)*(r))->foreground
@@ -123,6 +124,7 @@ typedef struct __XmRenditionRec
 	XftFont *xftFont;
 	Boolean xftFontOwned; /* One Xft reference per owning rendition body. */
 	XftColor xftForeground, xftBackground;
+	double xftDpi;
 #endif
 } _XmRenditionRec, *_XmRendition;
 
@@ -243,6 +245,11 @@ extern XmRenderTable _XmRenderTableRemoveRenditions(XmRenderTable oldtable,
 #endif /* NeedWidePrototypes */
 						    XmFontType type,
 						    XtPointer font);
+extern Boolean _XmRenderTableHasXft(XmRenderTable table);
+extern Boolean _XmRenderTableNeedsXftDpi(XmRenderTable table, double dpi);
+extern XmRenderTable _XmRenderTableCloneForDpi(XmRenderTable table,
+					       Display *display,
+					       double dpi);
 
 #ifdef	USE_XFT
 /*
