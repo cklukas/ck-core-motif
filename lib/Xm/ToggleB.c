@@ -3249,6 +3249,13 @@ if (newcbox->toggle.indicator_dim != curcbox->toggle.indicator_dim)
       flag = TRUE;
     }
   
+  if ((newcbox->core.background_pixel != curcbox->core.background_pixel) &&
+      (newcbox->toggle.unselect_color == curcbox->toggle.unselect_color) &&
+      (curcbox->toggle.unselect_color == curcbox->core.background_pixel))
+    {
+      newcbox->toggle.unselect_color = newcbox->core.background_pixel;
+    }
+
   if (newcbox->toggle.unselect_color != curcbox->toggle.unselect_color)
     {
       XtReleaseGC ((Widget) curcbox, curcbox->toggle.unselect_GC);

@@ -1,3 +1,10 @@
+- `lib/Xm/ToggleB.c`:
+  - Update `toggle.unselect_color` and rebuild `toggle.unselect_GC` in
+    `SetValues` when `core.background_pixel` changes and `unselect_color` was
+    tracking the previous `background_pixel` (matching `ToggleBG.c`). Fixes
+    `XmToggleButton` controls with `XmNindicatorOn == XmINDICATOR_NONE` and
+    `XmNfillOnSelect == True` painting a stale background rectangle behind the
+    label text after a live palette or Classic/Modern appearance switch.
 - `lib/Xm/PanedW.c`, `Makefile.am`,
   `tests/automated/check-panedw-geometry-loop.c`,
   `tests/automated/run-panedw-geometry-loop.py`:
