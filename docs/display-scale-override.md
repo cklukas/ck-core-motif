@@ -73,6 +73,15 @@ Classic and high-contrast profiles also scale the following control metrics:
   per-shell metrics across live cross-monitor moves and per-output `DPI`
   property changes (`tests/automated/run-xlibre-multihead.py` and
   `tests/automated/run-historical-scale-shaping.py`).
+- On XRandR >= 1.2 servers that are not `"XLibre"` and do not yet publish
+  `_MOTIF_RANDR_OUTPUT_DPI = 1` when a shell is realized,
+  `_XmXlibreDpiInstallShell` keeps the existing fallback return value (`False`)
+  while registering a lightweight root `PropertyNotify` watcher for
+  `_MOTIF_RANDR_OUTPUT_DPI`. If a desktop session or compositor later publishes
+  `_MOTIF_RANDR_OUTPUT_DPI` (`CARDINAL`, format 32, value `1`) on the default
+  root window, pending realized shells automatically attach their RandR
+  observer, resolve the current output `DPI`, and apply the live scale
+  transition immediately (`tests/automated/run-xlibre-late-optin.py`).
 
 The installed matrix checks both profiles on Xvfb, including the sash child
 geometry, cascade pixmap dimensions, rendered tear-off dashes, Notebook page

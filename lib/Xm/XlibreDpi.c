@@ -333,14 +333,354 @@ _XmXlibreDpiFindShell(Widget widget)
     return NULL;
 }
 
-Boolean
-_XmXlibreDpiInstallShell(Widget shell,
-                         _XmXlibreDpiChangeProc change_proc,
-                         XtPointer closure)
+typedef struct _XmXlibreDpiOptInDisplay _XmXlibreDpiOptInDisplay;
+struct _XmXlibreDpiOptInDisplay {
+    Display *display;
+    Window root;
+    Atom opt_in_atom;
+    XtEventDispatchProc prev_dispatcher;
+    Boolean dispatcher_installed;
+    XtWorkProcId work_id;
+    Boolean work_pending;
+    unsigned int references;
+    Boolean retired;
+    _XmXlibreDpiOptInDisplay *next;
+};
+
+typedef struct _XmXlibreDpiPendingShell _XmXlibreDpiPendingShell;
+struct _XmXlibreDpiPendingShell {
+    Widget shell;
+    Display *display;
+    _XmXlibreDpiChangeProc change_proc;
+    XtPointer closure;
+    unsigned int references;
+    Boolean retired;
+    _XmXlibreDpiPendingShell *next;
+};
+
+static _XmXlibreDpiOptInDisplay *opt_in_displays;
+static _XmXlibreDpiPendingShell *pending_shells;
+
+static Boolean
+_XmXlibreDpiHasRandR(Display *display, int *event_base_return)
+{
+    int event_base;
+    int error_base;
+    int major;
+    int minor;
+
+    if (display == NULL ||
+        !XRRQueryExtension(display, &event_base, &error_base) ||
+        !XRRQueryVersion(display, &major, &minor))
+        return False;
+    if (major < 1 || (major == 1 && minor < 2))
+        return False;
+    if (event_base_return != NULL)
+        *event_base_return = event_base;
+    return True;
+}
+
+static void
+_XmXlibreDpiOptInDisplayRetain(_XmXlibreDpiOptInDisplay *dpy_watch)
+{
+    if (dpy_watch != NULL)
+        ++dpy_watch->references;
+}
+
+static void
+_XmXlibreDpiOptInDisplayRelease(_XmXlibreDpiOptInDisplay *dpy_watch)
+{
+    if (dpy_watch == NULL || dpy_watch->references == 0)
+        return;
+    --dpy_watch->references;
+    if (dpy_watch->references == 0 && dpy_watch->retired)
+        free(dpy_watch);
+}
+
+static void
+_XmXlibreDpiPendingRelease(_XmXlibreDpiPendingShell *pending)
+{
+    if (pending == NULL || pending->references == 0)
+        return;
+    --pending->references;
+    if (pending->references == 0 && pending->retired)
+        free(pending);
+}
+
+static _XmXlibreDpiOptInDisplay *
+_XmXlibreDpiFindOptInDisplay(Display *display)
+{
+    _XmXlibreDpiOptInDisplay *current;
+
+    for (current = opt_in_displays; current != NULL; current = current->next)
+        if (current->display == display)
+            return current;
+    return NULL;
+}
+
+static _XmXlibreDpiPendingShell *
+_XmXlibreDpiFindPendingShell(Widget widget)
+{
+    Widget current = widget;
+    _XmXlibreDpiPendingShell *pending;
+
+    while (current != NULL && !XtIsShell(current))
+        current = XtParent(current);
+    for (pending = pending_shells; pending != NULL; pending = pending->next)
+        if (pending->shell == current)
+            return pending;
+    return NULL;
+}
+
+static Boolean
+_XmXlibreDpiDispatchPropertyNotify(XEvent *event);
+
+static Boolean
+_XmXlibreDpiInstallActiveShell(Widget shell,
+                               _XmXlibreDpiChangeProc change_proc,
+                               XtPointer closure,
+                               Boolean notify_change_proc);
+
+static void
+_XmXlibreDpiRetireOptInDisplay(_XmXlibreDpiOptInDisplay *dpy_watch)
+{
+    _XmXlibreDpiOptInDisplay **link = &opt_in_displays;
+
+    if (dpy_watch == NULL)
+        return;
+    while (*link != NULL && *link != dpy_watch)
+        link = &(*link)->next;
+    if (*link == NULL)
+        return;
+    *link = dpy_watch->next;
+    dpy_watch->retired = True;
+    if (dpy_watch->work_pending && dpy_watch->work_id != (XtWorkProcId)0) {
+        XtRemoveWorkProc(dpy_watch->work_id);
+        dpy_watch->work_pending = False;
+        dpy_watch->work_id = (XtWorkProcId)0;
+    }
+    if (dpy_watch->dispatcher_installed && dpy_watch->display != NULL) {
+        XtEventDispatchProc current = XtSetEventDispatcher(
+            dpy_watch->display, PropertyNotify, dpy_watch->prev_dispatcher);
+        if (current != _XmXlibreDpiDispatchPropertyNotify)
+            (void)XtSetEventDispatcher(dpy_watch->display, PropertyNotify,
+                                       current);
+        dpy_watch->dispatcher_installed = False;
+    }
+    _XmXlibreDpiOptInDisplayRelease(dpy_watch);
+}
+
+static void
+_XmXlibreDpiPendingDestroy(Widget shell, XtPointer closure, XtPointer call_data);
+
+static void
+_XmXlibreDpiRemovePendingShell(_XmXlibreDpiPendingShell *pending,
+                               Boolean remove_destroy_callback)
+{
+    _XmXlibreDpiPendingShell **link = &pending_shells;
+    _XmXlibreDpiPendingShell *peer;
+    Display *display;
+    Boolean has_display_peer = False;
+
+    if (pending == NULL)
+        return;
+    while (*link != NULL && *link != pending)
+        link = &(*link)->next;
+    if (*link == NULL)
+        return;
+    *link = pending->next;
+    pending->retired = True;
+    display = pending->display;
+    if (remove_destroy_callback)
+        XtRemoveCallback(pending->shell, XtNdestroyCallback,
+                         _XmXlibreDpiPendingDestroy, (XtPointer)pending);
+    for (peer = pending_shells; peer != NULL; peer = peer->next) {
+        if (peer->display == display) {
+            has_display_peer = True;
+            break;
+        }
+    }
+    if (!has_display_peer)
+        _XmXlibreDpiRetireOptInDisplay(_XmXlibreDpiFindOptInDisplay(display));
+    _XmXlibreDpiPendingRelease(pending);
+}
+
+static void
+_XmXlibreDpiPendingDestroy(Widget shell, XtPointer closure, XtPointer call_data)
+{
+    _XmXlibreDpiPendingShell *pending = (_XmXlibreDpiPendingShell *)closure;
+    (void)shell;
+    (void)call_data;
+    if (pending != NULL)
+        _XmXlibreDpiRemovePendingShell(pending, False);
+}
+
+static Boolean
+_XmXlibreDpiOptInWork(XtPointer closure)
+{
+    _XmXlibreDpiOptInDisplay *dpy_watch = (_XmXlibreDpiOptInDisplay *)closure;
+    Display *display;
+
+    if (dpy_watch == NULL)
+        return True;
+    _XmXlibreDpiOptInDisplayRetain(dpy_watch);
+    dpy_watch->work_pending = False;
+    dpy_watch->work_id = (XtWorkProcId)0;
+    display = dpy_watch->display;
+    if (dpy_watch->retired || display == NULL ||
+        !_XmXlibreDpiServerSupported(display)) {
+        _XmXlibreDpiOptInDisplayRelease(dpy_watch);
+        return True;
+    }
+
+    for (;;) {
+        _XmXlibreDpiPendingShell *pending = NULL;
+        _XmXlibreDpiPendingShell *cursor;
+        Widget shell;
+        _XmXlibreDpiChangeProc change_proc;
+        XtPointer cb_closure;
+
+        for (cursor = pending_shells; cursor != NULL; cursor = cursor->next) {
+            if (cursor->display == display) {
+                pending = cursor;
+                break;
+            }
+        }
+        if (pending == NULL)
+            break;
+        shell = pending->shell;
+        change_proc = pending->change_proc;
+        cb_closure = pending->closure;
+        _XmXlibreDpiRemovePendingShell(pending, True);
+        if (shell != NULL && !shell->core.being_destroyed &&
+            XtIsRealized(shell))
+            (void)_XmXlibreDpiInstallActiveShell(shell, change_proc,
+                                                 cb_closure, True);
+    }
+
+    _XmXlibreDpiOptInDisplayRelease(dpy_watch);
+    return True;
+}
+
+static Boolean
+_XmXlibreDpiDispatchPropertyNotify(XEvent *event)
+{
+    Display *dpy;
+    _XmXlibreDpiOptInDisplay *dpy_watch;
+    XtEventDispatchProc prev;
+    Boolean dispatched;
+
+    if (event == NULL)
+        return False;
+    dpy = event->xany.display;
+    dpy_watch = _XmXlibreDpiFindOptInDisplay(dpy);
+    if (dpy_watch == NULL) {
+        (void)XtSetEventDispatcher(dpy, PropertyNotify, NULL);
+        return XtDispatchEvent(event);
+    }
+
+    _XmXlibreDpiOptInDisplayRetain(dpy_watch);
+    if (event->type == PropertyNotify &&
+        event->xproperty.window == dpy_watch->root &&
+        event->xproperty.state == PropertyNewValue &&
+        dpy_watch->opt_in_atom != None &&
+        event->xproperty.atom == dpy_watch->opt_in_atom &&
+        !dpy_watch->work_pending) {
+        _XmXlibreDpiPendingShell *pending;
+        for (pending = pending_shells; pending != NULL; pending = pending->next) {
+            if (pending->display == dpy && pending->shell != NULL) {
+                dpy_watch->work_pending = True;
+                dpy_watch->work_id = XtAppAddWorkProc(
+                    XtWidgetToApplicationContext(pending->shell),
+                    _XmXlibreDpiOptInWork, (XtPointer)dpy_watch);
+                break;
+            }
+        }
+    }
+
+    prev = dpy_watch->prev_dispatcher;
+    (void)XtSetEventDispatcher(dpy, PropertyNotify, prev);
+    dispatched = XtDispatchEvent(event);
+    if (!dpy_watch->retired && dpy_watch->dispatcher_installed &&
+        _XmXlibreDpiFindOptInDisplay(dpy) == dpy_watch)
+        (void)XtSetEventDispatcher(dpy, PropertyNotify,
+                                   _XmXlibreDpiDispatchPropertyNotify);
+    _XmXlibreDpiOptInDisplayRelease(dpy_watch);
+    return dispatched;
+}
+
+static _XmXlibreDpiOptInDisplay *
+_XmXlibreDpiEnsureOptInDisplay(Display *display)
+{
+    _XmXlibreDpiOptInDisplay *dpy_watch;
+    XWindowAttributes wa;
+    Window root;
+
+    dpy_watch = _XmXlibreDpiFindOptInDisplay(display);
+    if (dpy_watch != NULL)
+        return dpy_watch;
+    dpy_watch = (_XmXlibreDpiOptInDisplay *)calloc(1, sizeof(*dpy_watch));
+    if (dpy_watch == NULL)
+        return NULL;
+    root = DefaultRootWindow(display);
+    dpy_watch->display = display;
+    dpy_watch->root = root;
+    dpy_watch->opt_in_atom = XInternAtom(display, "_MOTIF_RANDR_OUTPUT_DPI",
+                                         False);
+    dpy_watch->references = 1;
+    memset(&wa, 0, sizeof(wa));
+    if (XGetWindowAttributes(display, root, &wa) &&
+        !(wa.your_event_mask & PropertyChangeMask))
+        XSelectInput(display, root, wa.your_event_mask | PropertyChangeMask);
+    dpy_watch->prev_dispatcher = XtSetEventDispatcher(
+        display, PropertyNotify, _XmXlibreDpiDispatchPropertyNotify);
+    dpy_watch->dispatcher_installed = True;
+    dpy_watch->next = opt_in_displays;
+    opt_in_displays = dpy_watch;
+    return dpy_watch;
+}
+
+static void
+_XmXlibreDpiWatchPendingShell(Widget shell,
+                              _XmXlibreDpiChangeProc change_proc,
+                              XtPointer closure)
+{
+    _XmXlibreDpiPendingShell *pending;
+    Display *display;
+
+    pending = _XmXlibreDpiFindPendingShell(shell);
+    if (pending != NULL) {
+        pending->change_proc = change_proc;
+        pending->closure = closure;
+        return;
+    }
+    display = XtDisplay(shell);
+    pending = (_XmXlibreDpiPendingShell *)calloc(1, sizeof(*pending));
+    if (pending == NULL)
+        return;
+    if (_XmXlibreDpiEnsureOptInDisplay(display) == NULL) {
+        free(pending);
+        return;
+    }
+    pending->shell = shell;
+    pending->display = display;
+    pending->change_proc = change_proc;
+    pending->closure = closure;
+    pending->references = 1;
+    XtAddCallback(shell, XtNdestroyCallback, _XmXlibreDpiPendingDestroy,
+                  (XtPointer)pending);
+    pending->next = pending_shells;
+    pending_shells = pending;
+}
+
+static Boolean
+_XmXlibreDpiInstallActiveShell(Widget shell,
+                               _XmXlibreDpiChangeProc change_proc,
+                               XtPointer closure,
+                               Boolean notify_change_proc)
 {
     _XmXlibreDpiShellState *state;
     int event_base;
-    int error_base;
     RROutput output = None;
     double initial_scale = 1.0;
     double scale = 1.0;
@@ -348,41 +688,35 @@ _XmXlibreDpiInstallShell(Widget shell,
     Display *display;
     XtAppContext app_context;
 
-    if (shell == NULL || !XtIsShell(shell) || !XtIsRealized(shell))
-        return False;
     display = XtDisplay(shell);
-    if (!_XmXlibreDpiServerSupported(display) ||
-        !XRRQueryExtension(display, &event_base, &error_base))
-        return False;
     state = _XmXlibreDpiFindShell(shell);
     if (state != NULL) {
         state->change_proc = change_proc;
         state->closure = closure;
         return True;
     }
+    if (!_XmXlibreDpiHasRandR(display, &event_base))
+        return False;
     state = (_XmXlibreDpiShellState *)calloc(1, sizeof(*state));
     if (state == NULL)
         return False;
     state->shell = shell;
     state->display = display;
     state->root = RootWindowOfScreen(XtScreen(shell));
-    if (!XRRQueryExtension(display, &state->event_base, &error_base)) {
-        free(state);
-        return False;
-    }
+    state->event_base = event_base;
     initial_scale = _XmGetGlobalDpiScale(display, &scale) ? scale : 1.0;
     state->output = None;
     state->scale = initial_scale;
-    if (_XmXlibreDpiResolve(state, &output, &scale)) {
-        state->output = output;
-        state->scale = scale;
-    }
     state->change_proc = change_proc;
     state->closure = closure;
     state->references = 1; /* registry ownership */
     root = state->root;
     XRRSelectInput(display, root, RRScreenChangeNotifyMask |
                    RROutputChangeNotifyMask | RROutputPropertyNotifyMask);
+    if (_XmXlibreDpiResolve(state, &output, &scale)) {
+        state->output = output;
+        state->scale = scale;
+    }
     (void)XtSetEventDispatcher(display,
                                state->event_base + RRScreenChangeNotify,
                                _XmXlibreDpiDispatchExtensionEvent);
@@ -401,18 +735,50 @@ _XmXlibreDpiInstallShell(Widget shell,
     shell_states = state;
     if (fabs(state->scale - initial_scale) >= 0.000001) {
         _XmXlibreDpiRetain(state);
-        if (!_XmApplyScaleChangeForWidget(shell, initial_scale, state->scale))
+        if (!_XmApplyScaleChangeForWidget(shell, initial_scale, state->scale)) {
             state->scale = initial_scale;
+        } else if (notify_change_proc && !state->retired &&
+                   state->change_proc != NULL) {
+            state->change_proc(state->shell, initial_scale, state->scale,
+                               None, state->output, state->closure);
+        }
         _XmXlibreDpiRelease(state);
     }
     return True;
+}
+
+Boolean
+_XmXlibreDpiInstallShell(Widget shell,
+                         _XmXlibreDpiChangeProc change_proc,
+                         XtPointer closure)
+{
+    Display *display;
+    _XmXlibreDpiPendingShell *pending;
+
+    if (shell == NULL || !XtIsShell(shell) || !XtIsRealized(shell))
+        return False;
+    display = XtDisplay(shell);
+    if (!_XmXlibreDpiHasRandR(display, NULL))
+        return False;
+    if (!_XmXlibreDpiServerSupported(display)) {
+        _XmXlibreDpiWatchPendingShell(shell, change_proc, closure);
+        return False;
+    }
+    pending = _XmXlibreDpiFindPendingShell(shell);
+    if (pending != NULL)
+        _XmXlibreDpiRemovePendingShell(pending, True);
+    return _XmXlibreDpiInstallActiveShell(shell, change_proc, closure, False);
 }
 
 void
 _XmXlibreDpiUninstallShell(Widget shell)
 {
     _XmXlibreDpiShellState *state;
+    _XmXlibreDpiPendingShell *pending;
 
+    pending = _XmXlibreDpiFindPendingShell(shell);
+    if (pending != NULL)
+        _XmXlibreDpiRemovePendingShell(pending, True);
     state = _XmXlibreDpiFindShell(shell);
     if (state == NULL)
         return;
