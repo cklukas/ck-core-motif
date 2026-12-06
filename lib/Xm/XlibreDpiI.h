@@ -70,6 +70,7 @@ Boolean _XmXlibreDpiInstallShell(Widget shell,
                                  _XmXlibreDpiChangeProc change_proc,
                                  XtPointer closure);
 void _XmXlibreDpiUninstallShell(Widget shell);
+void _XmXlibreDpiDetachDisplay(Display *display);
 Boolean _XmXlibreDpiGetWidgetScale(Widget widget, double *scale_return);
 
 #ifdef __cplusplus

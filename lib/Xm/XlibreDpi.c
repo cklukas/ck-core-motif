@@ -340,6 +340,7 @@ struct _XmXlibreDpiOptInDisplay {
     Atom opt_in_atom;
     XtEventDispatchProc prev_dispatcher;
     Boolean dispatcher_installed;
+    Boolean watching;
     XtWorkProcId work_id;
     Boolean work_pending;
     unsigned int references;
@@ -442,18 +443,14 @@ _XmXlibreDpiInstallActiveShell(Widget shell,
                                Boolean notify_change_proc);
 
 static void
-_XmXlibreDpiRetireOptInDisplay(_XmXlibreDpiOptInDisplay *dpy_watch)
+_XmXlibreDpiRetireOptInDisplay(_XmXlibreDpiOptInDisplay *dpy_watch,
+                               Boolean force_detach)
 {
     _XmXlibreDpiOptInDisplay **link = &opt_in_displays;
 
     if (dpy_watch == NULL)
         return;
-    while (*link != NULL && *link != dpy_watch)
-        link = &(*link)->next;
-    if (*link == NULL)
-        return;
-    *link = dpy_watch->next;
-    dpy_watch->retired = True;
+    dpy_watch->watching = False;
     if (dpy_watch->work_pending && dpy_watch->work_id != (XtWorkProcId)0) {
         XtRemoveWorkProc(dpy_watch->work_id);
         dpy_watch->work_pending = False;
@@ -462,11 +459,29 @@ _XmXlibreDpiRetireOptInDisplay(_XmXlibreDpiOptInDisplay *dpy_watch)
     if (dpy_watch->dispatcher_installed && dpy_watch->display != NULL) {
         XtEventDispatchProc current = XtSetEventDispatcher(
             dpy_watch->display, PropertyNotify, dpy_watch->prev_dispatcher);
-        if (current != _XmXlibreDpiDispatchPropertyNotify)
+        if (current == _XmXlibreDpiDispatchPropertyNotify) {
+            dpy_watch->dispatcher_installed = False;
+        } else {
+            /* Another dispatcher (such as live appearance sync) is chained
+             * above us and still delegates to _XmXlibreDpiDispatchPropertyNotify.
+             * Restore it and keep dpy_watch dormant in opt_in_displays until
+             * display teardown so (1) any dispatcher below us continues to
+             * receive PropertyNotify events and (2) re-arming late opt-in on
+             * the same display never re-installs us above the upper dispatcher
+             * (which would form a recursion cycle). */
             (void)XtSetEventDispatcher(dpy_watch->display, PropertyNotify,
                                        current);
-        dpy_watch->dispatcher_installed = False;
+            if (!force_detach)
+                return;
+            dpy_watch->dispatcher_installed = False;
+        }
     }
+    while (*link != NULL && *link != dpy_watch)
+        link = &(*link)->next;
+    if (*link == NULL)
+        return;
+    *link = dpy_watch->next;
+    dpy_watch->retired = True;
     _XmXlibreDpiOptInDisplayRelease(dpy_watch);
 }
 
@@ -501,7 +516,8 @@ _XmXlibreDpiRemovePendingShell(_XmXlibreDpiPendingShell *pending,
         }
     }
     if (!has_display_peer)
-        _XmXlibreDpiRetireOptInDisplay(_XmXlibreDpiFindOptInDisplay(display));
+        _XmXlibreDpiRetireOptInDisplay(_XmXlibreDpiFindOptInDisplay(display),
+                                       False);
     _XmXlibreDpiPendingRelease(pending);
 }
 
@@ -580,7 +596,8 @@ _XmXlibreDpiDispatchPropertyNotify(XEvent *event)
     }
 
     _XmXlibreDpiOptInDisplayRetain(dpy_watch);
-    if (event->type == PropertyNotify &&
+    if (dpy_watch->watching &&
+        event->type == PropertyNotify &&
         event->xproperty.window == dpy_watch->root &&
         event->xproperty.state == PropertyNewValue &&
         dpy_watch->opt_in_atom != None &&
@@ -617,8 +634,15 @@ _XmXlibreDpiEnsureOptInDisplay(Display *display)
     Window root;
 
     dpy_watch = _XmXlibreDpiFindOptInDisplay(display);
-    if (dpy_watch != NULL)
+    if (dpy_watch != NULL) {
+        dpy_watch->watching = True;
+        memset(&wa, 0, sizeof(wa));
+        if (XGetWindowAttributes(display, dpy_watch->root, &wa) &&
+            !(wa.your_event_mask & PropertyChangeMask))
+            XSelectInput(display, dpy_watch->root,
+                         wa.your_event_mask | PropertyChangeMask);
         return dpy_watch;
+    }
     dpy_watch = (_XmXlibreDpiOptInDisplay *)calloc(1, sizeof(*dpy_watch));
     if (dpy_watch == NULL)
         return NULL;
@@ -628,6 +652,7 @@ _XmXlibreDpiEnsureOptInDisplay(Display *display)
     dpy_watch->opt_in_atom = XInternAtom(display, "_MOTIF_RANDR_OUTPUT_DPI",
                                          False);
     dpy_watch->references = 1;
+    dpy_watch->watching = True;
     memset(&wa, 0, sizeof(wa));
     if (XGetWindowAttributes(display, root, &wa) &&
         !(wa.your_event_mask & PropertyChangeMask))
@@ -762,7 +787,10 @@ _XmXlibreDpiInstallShell(Widget shell,
         return False;
     if (!_XmXlibreDpiServerSupported(display)) {
         _XmXlibreDpiWatchPendingShell(shell, change_proc, closure);
-        return False;
+        /* Re-check after PropertyChangeMask is selected on root so an opt-in
+         * published between the initial query and XSelectInput is not missed. */
+        if (!_XmXlibreDpiServerSupported(display))
+            return False;
     }
     pending = _XmXlibreDpiFindPendingShell(shell);
     if (pending != NULL)
@@ -783,6 +811,32 @@ _XmXlibreDpiUninstallShell(Widget shell)
     if (state == NULL)
         return;
     _XmXlibreDpiUninstallState(state, True);
+}
+
+void
+_XmXlibreDpiDetachDisplay(Display *display)
+{
+    _XmXlibreDpiOptInDisplay *dpy_watch;
+
+    if (display == NULL)
+        return;
+    for (;;) {
+        _XmXlibreDpiPendingShell *pending = NULL;
+        _XmXlibreDpiPendingShell *cursor;
+
+        for (cursor = pending_shells; cursor != NULL; cursor = cursor->next) {
+            if (cursor->display == display) {
+                pending = cursor;
+                break;
+            }
+        }
+        if (pending == NULL)
+            break;
+        _XmXlibreDpiRemovePendingShell(pending, True);
+    }
+    dpy_watch = _XmXlibreDpiFindOptInDisplay(display);
+    if (dpy_watch != NULL)
+        _XmXlibreDpiRetireOptInDisplay(dpy_watch, True);
 }
 
 static void

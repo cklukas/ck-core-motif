@@ -1,4 +1,5 @@
-- `lib/Xm/XlibreDpi.c`, `tests/automated/check-xlibre-late-optin.c`,
+- `lib/Xm/XlibreDpi.c`, `lib/Xm/XlibreDpiI.h`, `lib/Xm/Display.c`, `Makefile.am`,
+  `tests/automated/check-xlibre-late-optin.c`,
   `tests/automated/run-xlibre-late-optin.py`:
   - Support late `_MOTIF_RANDR_OUTPUT_DPI = 1` opt-in on XRandR >= 1.2 servers
     that do not advertise `"XLibre"` and have not yet published
@@ -9,14 +10,22 @@
     `_MOTIF_RANDR_OUTPUT_DPI` transitions to `CARDINAL 32 = 1`, then
     automatically attaches the RandR `XRRSelectInput` observer and immediately
     resolves and applies any output `DPI` scale change via
-    `_XmApplyScaleChangeForWidget` and `change_proc`. Pending watchers retire
-    cleanly on shell destruction or explicit `_XmXlibreDpiUninstallShell` and
-    chain `PropertyNotify` dispatch safely with live appearance sync.
+    `_XmApplyScaleChangeForWidget` and `change_proc`. Pending watchers re-check
+    `_XmXlibreDpiServerSupported` after selecting `PropertyChangeMask` to close
+    the registration TOCTOU window, keep dormant `PropertyNotify` chain nodes
+    when another dispatcher (such as live appearance sync) is chained above
+    them so lower dispatchers are preserved and re-arming never forms a
+    recursion cycle, and detach cleanly on shell destruction,
+    `_XmXlibreDpiUninstallShell`, or `XmDisplay` teardown
+    (`_XmXlibreDpiDetachDisplay`).
   - Added automated regression `tests/automated/run-xlibre-late-optin.py`
-    (`check-xlibre-late-optin.c`) covering pending shell destruction, non-1
-    property rejection, automatic `VendorShell` and explicit-callback late
-    opt-in to 2.0x on Xvfb, and subsequent live `RROutputPropertyNotify`
-    transitions (1.5x and 1.0x).
+    (`check-xlibre-late-optin.c`, packaged in `Makefile.am` `EXTRA_DIST`)
+    covering pending shell destruction, non-1 property rejection, automatic
+    `VendorShell` and explicit-callback late opt-in to 2.0x on Xvfb, subsequent
+    live `RROutputPropertyNotify` transitions (1.5x and 1.0x), third-party
+    `PropertyNotify` dispatcher preservation after retirement, cycle-free
+    re-arming after retirement, and reverse-order opt-in followed by output
+    `DPI` publication.
 - `lib/Xm/Label.c`, `lib/Xm/LabelG.c`, `lib/Xm/ToggleB.c`, `lib/Xm/ToggleBG.c`,
   `lib/Xm/CascadeBG.c`, `lib/Xm/Separator.c`, `lib/Xm/SeparatoG.c`:
   - Even out menu pane layout. A cascade item's arrow no longer exceeds the

@@ -1357,6 +1357,9 @@ DisplayDestroy(
 
     scale_display_destroyed(XtDisplay(w));
     _XmDestroyAppearanceDisplay(XtDisplay(w));
+#ifdef HAVE_XLIBRE_DPI
+    _XmXlibreDpiDetachDisplay(XtDisplay(w));
+#endif
     _XmXi2DetachDisplay(XtDisplay(w));
 #ifdef HAVE_WAYLAND_BACKEND
     _XmWaylandDetachDisplay(w);
