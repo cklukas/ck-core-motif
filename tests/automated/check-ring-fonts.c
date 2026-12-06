@@ -72,14 +72,18 @@ int main(int argc,char **argv){
   CHECK(table(fixed[i])==old_table);
   CHECK(XtWidth(fixed[i])==113&&XtHeight(fixed[i])==57);
   XmRenderTableFree(candidate);++cases;
-  /* Both aliases copy caller storage, including replacement and clearing. */
+  /* Both aliases copy caller storage, including replacement and clearing.
+   * Explicit Xft render tables rescale with live display DPI while retaining
+   * their caller-chosen face/size, and restore when scale returns to 1x. */
   XmRenderTable copy=XmRenderTableCopy(table(reference),NULL,0);CHECK(copy);
   XtVaSetValues(custom[i],XmNrenderTable,copy,NULL);XmRenderTableFree(copy);samefont(custom[i],reference);
   Dimension override_w,override_h;metrics(custom[i],&override_w,&override_h);
   CHECK(XmSetDisplayScaleOverride(d,1.5));drain(app,d);
-  Dimension cw,ch;metrics(custom[i],&cw,&ch);CHECK(cw==override_w&&ch==override_h);
+  Dimension cw,ch;metrics(custom[i],&cw,&ch);CHECK(cw>override_w&&ch>override_h);samefont(custom[i],reference);
+  CHECK(XmSetDisplayScaleOverride(d,1));drain(app,d);
+  metrics(custom[i],&cw,&ch);CHECK(cw==override_w&&ch==override_h);
   XtVaSetValues(custom[i],XmNfontList,NULL,NULL);CHECK(table(custom[i]));
-  CHECK(XmSetDisplayScaleOverride(d,1));drain(app,d);++cases;
+  ++cases;
  }
  CHECK(XmApplyAppearanceProfile(d,XmAPPEARANCE_CLASSIC));drain(app,d);
  for(unsigned i=0;i<2;++i){Dimension cw,ch;metrics(labelled[i],&cw,&ch);CHECK(cw==classic_w[i]&&ch==classic_h[i]);}

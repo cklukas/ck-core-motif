@@ -1,3 +1,10 @@
+- `tests/automated/check-ring-fonts.c`, `tests/automated/check-xlibre-late-optin.c`:
+  - Update `check-ring-fonts.c` to expect explicit Xft `XmNrenderTable` copies
+    on `ProgressRing`/`Spinner` to rescale with live `XmSetDisplayScaleOverride`
+    while retaining their caller-selected face/size and restoring at 1× scale.
+  - Cancel unfired 25 ms `noop_timer` timeouts in `check-xlibre-late-optin.c`
+    `pump_until()` so expired timer backlogs cannot starve `_XmXlibreDpiWork`
+    WorkProcs on slower CI runners.
 - `tests/automated/check-textfield-c-locale-xft.c`:
   - Allow shell resize, use `XmNoverrideRedirect`, and wait for `IsViewable`
     before `XGetImage()` so the C/C.UTF-8 Xft `XmTextField` regression test

@@ -97,8 +97,10 @@ find_connected_output(Display *dpy)
 static void
 noop_timer(XtPointer closure, XtIntervalId *id)
 {
-    (void)closure;
+    Boolean *fired = (Boolean *)closure;
     (void)id;
+    if (fired)
+        *fired = True;
 }
 
 static void
@@ -107,11 +109,21 @@ pump_until(XtAppContext app, Display *dpy, const int *counter, int target, int t
     struct timespec start, now, step = {0, 10000000L};
     clock_gettime(CLOCK_MONOTONIC, &start);
     for (;;) {
+        Boolean fired = False;
+        XtIntervalId tid;
+
         XFlush(dpy);
-        (void)XtAppAddTimeOut(app, 25, noop_timer, NULL);
+        while (XtAppPending(app))
+            XtAppProcessEvent(app, XtIMAll);
+
+        /* Run at least one WorkProc (or wait briefly for server events) without
+         * accumulating expired noop timers that could starve WorkProcs on
+         * slower CI runners. */
+        tid = XtAppAddTimeOut(app, 25, noop_timer, (XtPointer)&fired);
         XtAppProcessEvent(app, XtIMAll);
-        (void)XtAppAddTimeOut(app, 25, noop_timer, NULL);
-        XtAppProcessEvent(app, XtIMAll);
+        if (!fired)
+            XtRemoveTimeOut(tid);
+
         while (XtAppPending(app))
             XtAppProcessEvent(app, XtIMAll);
         if (counter && *counter >= target)
