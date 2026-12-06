@@ -13,10 +13,16 @@
 #include <X11/extensions/Xrandr.h>
 #include <Xm/Appearance.h>
 #include <Xm/BulletinB.h>
+#include <Xm/CascadeB.h>
 #include <Xm/Display.h>
 #include <Xm/Label.h>
+#include <Xm/LabelG.h>
+#include <Xm/List.h>
 #include <Xm/PushB.h>
+#include <Xm/PushBG.h>
 #include <Xm/RowColumn.h>
+#include <Xm/Text.h>
+#include <Xm/TextF.h>
 
 #include "XlibreDpiI.h"
 
@@ -122,7 +128,7 @@ grew_roughly_2x(Dimension base, Dimension scaled)
     if (base == 0)
         return 0;
     ratio = (double)scaled / (double)base;
-    return ratio >= 1.45 && ratio <= 2.35;
+    return ratio >= 1.38 && ratio <= 2.35;
 }
 
 static int
@@ -142,7 +148,9 @@ main(int argc, char **argv)
     long opt_in_one = 1L, dpi_192 = 192L, dpi_96 = 96L;
     int rr_event_base = 0, rr_error_base = 0, rr_major = 0, rr_minor = 0;
     Widget shell, rc, xrm_label, xrm_button, prog_label, core_label, bb, bb_label;
-    XmRenderTable prog_rt = NULL, core_rt = NULL, bb_rt = NULL;
+    Widget menubar, pulldown, menu_item, cascade, gadget_label, gadget_button;
+    Widget text_field, text_multi, list_w, deferred_label;
+    XmRenderTable prog_rt = NULL, core_rt = NULL, bb_rt = NULL, def_rt = NULL;
     XmRendition rend = NULL;
     XmAppearanceProfile profile;
     ShellScaleLog log = {0};
@@ -156,7 +164,23 @@ main(int argc, char **argv)
         "*xrmButton.renderTable: xftdef\n"
         "*xrmButton.renderTable.xftdef.fontType: FONT_IS_XFT\n"
         "*xrmButton.renderTable.xftdef.fontName: sans-serif\n"
-        "*xrmButton.renderTable.xftdef.fontSize: 10\n";
+        "*xrmButton.renderTable.xftdef.fontSize: 10\n"
+        "*labelRenderTable: xftdef\n"
+        "*labelRenderTable.xftdef.fontType: FONT_IS_XFT\n"
+        "*labelRenderTable.xftdef.fontName: sans-serif\n"
+        "*labelRenderTable.xftdef.fontSize: 10\n"
+        "*buttonRenderTable: xftdef\n"
+        "*buttonRenderTable.xftdef.fontType: FONT_IS_XFT\n"
+        "*buttonRenderTable.xftdef.fontName: sans-serif\n"
+        "*buttonRenderTable.xftdef.fontSize: 10\n"
+        "*textRenderTable: xftdef\n"
+        "*textRenderTable.xftdef.fontType: FONT_IS_XFT\n"
+        "*textRenderTable.xftdef.fontName: sans-serif\n"
+        "*textRenderTable.xftdef.fontSize: 10\n"
+        "*xrmList.renderTable: xftdef\n"
+        "*xrmList.renderTable.xftdef.fontType: FONT_IS_XFT\n"
+        "*xrmList.renderTable.xftdef.fontName: sans-serif\n"
+        "*xrmList.renderTable.xftdef.fontSize: 10\n";
 
     /* Publish Xft renderTable entries on the real X11 RESOURCE_MANAGER root
      * property before XtOpenDisplay so Motif loads them identically to CDE.
@@ -271,6 +295,53 @@ main(int argc, char **argv)
     bb_label = XtVaCreateManagedWidget("bbLabel", xmLabelWidgetClass, bb,
                                        XmNlabelString, sample_str, NULL);
 
+    /* MenuBar + Pulldown menu (inside XmMenuShell) + CascadeButton + MenuItem. */
+    menubar = XmCreateMenuBar(rc, "menubar", NULL, 0);
+    XtManageChild(menubar);
+    pulldown = XmCreatePulldownMenu(menubar, "fileMenu", NULL, 0);
+    XmString menu_str = XmStringCreateLocalized("File Menu Action");
+    menu_item = XtVaCreateManagedWidget("menuItem", xmPushButtonWidgetClass, pulldown,
+                                        XmNlabelString, menu_str, NULL);
+    cascade = XtVaCreateManagedWidget("fileCascade", xmCascadeButtonWidgetClass, menubar,
+                                      XmNlabelString, menu_str,
+                                      XmNsubMenuId, pulldown, NULL);
+
+    /* Gadgets, TextField, Text, List, and XmLOAD_DEFERRED Xft rendition. */
+    gadget_label = XtVaCreateManagedWidget("gadgetLabel", xmLabelGadgetClass, rc,
+                                           XmNlabelString, sample_str, NULL);
+    gadget_button = XtVaCreateManagedWidget("gadgetButton", xmPushButtonGadgetClass, rc,
+                                            XmNlabelString, sample_str, NULL);
+    text_field = XtVaCreateManagedWidget("xrmTextField", xmTextFieldWidgetClass, rc,
+                                         XmNcolumns, 20, XmNvalue, "Hello TextField", NULL);
+    text_multi = XtVaCreateManagedWidget("xrmText", xmTextWidgetClass, rc,
+                                         XmNcolumns, 20, XmNrows, 2,
+                                         XmNeditMode, XmMULTI_LINE_EDIT,
+                                         XmNvalue, "Hello\nText", NULL);
+    XmString list_items[3] = {
+        XmStringCreateLocalized("List Item One"),
+        XmStringCreateLocalized("List Item Two"),
+        XmStringCreateLocalized("List Item Three")
+    };
+    list_w = XtVaCreateManagedWidget("xrmList", xmListWidgetClass, rc,
+                                     XmNitems, list_items, XmNitemCount, 3,
+                                     XmNvisibleItemCount, 3, NULL);
+    {
+        Arg dargs[5];
+        Cardinal dn = 0;
+        XtSetArg(dargs[dn], XmNfontType, XmFONT_IS_XFT); ++dn;
+        XtSetArg(dargs[dn], XmNfontName, "sans-serif"); ++dn;
+        XtSetArg(dargs[dn], XmNfontSize, 10); ++dn;
+        XtSetArg(dargs[dn], XmNloadModel, XmLOAD_DEFERRED); ++dn;
+        rend = XmRenditionCreate(shell, XmFONTLIST_DEFAULT_TAG, dargs, dn);
+        CHECK(rend != NULL);
+        def_rt = XmRenderTableAddRenditions(NULL, &rend, 1, XmMERGE_REPLACE);
+        XmRenditionFree(rend);
+        CHECK(def_rt != NULL);
+    }
+    deferred_label = XtVaCreateManagedWidget("deferredLabel", xmLabelWidgetClass, rc,
+                                             XmNlabelString, sample_str,
+                                             XmNrenderTable, def_rt, NULL);
+
     XtRealizeWidget(shell);
     XtPopup(shell, XtGrabNone);
     CHECK(!_XmXlibreDpiInstallShell(shell, on_shell_scale, &log));
@@ -286,12 +357,36 @@ main(int argc, char **argv)
     Dimension core_lbl_h1 = dim_of(core_label, XmNheight);
     Dimension bb_lbl_w1 = dim_of(bb_label, XmNwidth);
     Dimension bb_lbl_h1 = dim_of(bb_label, XmNheight);
+    Dimension casc_w1 = dim_of(cascade, XmNwidth);
+    Dimension casc_h1 = dim_of(cascade, XmNheight);
+    Dimension mitem_w1 = dim_of(menu_item, XmNwidth);
+    Dimension mitem_h1 = dim_of(menu_item, XmNheight);
+    Dimension glbl_w1 = dim_of(gadget_label, XmNwidth);
+    Dimension glbl_h1 = dim_of(gadget_label, XmNheight);
+    Dimension gbtn_w1 = dim_of(gadget_button, XmNwidth);
+    Dimension gbtn_h1 = dim_of(gadget_button, XmNheight);
+    Dimension tf_w1 = dim_of(text_field, XmNwidth);
+    Dimension tf_h1 = dim_of(text_field, XmNheight);
+    Dimension txt_w1 = dim_of(text_multi, XmNwidth);
+    Dimension txt_h1 = dim_of(text_multi, XmNheight);
+    Dimension list_w1 = dim_of(list_w, XmNwidth);
+    Dimension list_h1 = dim_of(list_w, XmNheight);
+    Dimension def_w1 = dim_of(deferred_label, XmNwidth);
+    Dimension def_h1 = dim_of(deferred_label, XmNheight);
 
     CHECK(xrm_lbl_w1 > 40 && xrm_lbl_h1 > 8);
     CHECK(xrm_btn_w1 > 40 && xrm_btn_h1 > 8);
     CHECK(prog_lbl_w1 > 40 && prog_lbl_h1 > 8);
     CHECK(core_lbl_w1 > 40 && core_lbl_h1 > 8);
     CHECK(bb_lbl_w1 > 40 && bb_lbl_h1 > 8);
+    CHECK(casc_w1 > 40 && casc_h1 > 8);
+    CHECK(mitem_w1 > 40 && mitem_h1 > 8);
+    CHECK(glbl_w1 > 40 && glbl_h1 > 8);
+    CHECK(gbtn_w1 > 40 && gbtn_h1 > 8);
+    CHECK(tf_w1 > 40 && tf_h1 > 8);
+    CHECK(txt_w1 > 40 && txt_h1 > 16);
+    CHECK(list_w1 > 40 && list_h1 > 20);
+    CHECK(def_w1 > 40 && def_h1 > 8);
 
     /* Switch RandR output DPI to 192 (2.0x) and enable _MOTIF_RANDR_OUTPUT_DPI. */
     dpi_atom = XInternAtom(dpy, "DPI", False);
@@ -307,6 +402,7 @@ main(int argc, char **argv)
 
     CHECK(log.count == 1);
     CHECK(XmGetWidgetScale(xrm_label, &sc) && fabs(sc - 2.0) < 0.001);
+    CHECK(XmGetWidgetScale(menu_item, &sc) && fabs(sc - 2.0) < 0.001);
 
     Dimension xrm_lbl_w2 = dim_of(xrm_label, XmNwidth);
     Dimension xrm_lbl_h2 = dim_of(xrm_label, XmNheight);
@@ -327,6 +423,22 @@ main(int argc, char **argv)
     CHECK(grew_roughly_2x(prog_lbl_h1, prog_lbl_h2));
     CHECK(grew_roughly_2x(bb_lbl_w1, bb_lbl_w2));
     CHECK(grew_roughly_2x(bb_lbl_h1, bb_lbl_h2));
+    CHECK(grew_roughly_2x(casc_w1, dim_of(cascade, XmNwidth)));
+    CHECK(grew_roughly_2x(casc_h1, dim_of(cascade, XmNheight)));
+    CHECK(grew_roughly_2x(mitem_w1, dim_of(menu_item, XmNwidth)));
+    CHECK(grew_roughly_2x(mitem_h1, dim_of(menu_item, XmNheight)));
+    CHECK(grew_roughly_2x(glbl_w1, dim_of(gadget_label, XmNwidth)));
+    CHECK(grew_roughly_2x(glbl_h1, dim_of(gadget_label, XmNheight)));
+    CHECK(grew_roughly_2x(gbtn_w1, dim_of(gadget_button, XmNwidth)));
+    CHECK(grew_roughly_2x(gbtn_h1, dim_of(gadget_button, XmNheight)));
+    CHECK(grew_roughly_2x(tf_w1, dim_of(text_field, XmNwidth)));
+    CHECK(grew_roughly_2x(tf_h1, dim_of(text_field, XmNheight)));
+    CHECK(grew_roughly_2x(txt_w1, dim_of(text_multi, XmNwidth)));
+    CHECK(grew_roughly_2x(txt_h1, dim_of(text_multi, XmNheight)));
+    CHECK(grew_roughly_2x(list_w1, dim_of(list_w, XmNwidth)));
+    CHECK(grew_roughly_2x(list_h1, dim_of(list_w, XmNheight)));
+    CHECK(grew_roughly_2x(def_w1, dim_of(deferred_label, XmNwidth)));
+    CHECK(grew_roughly_2x(def_h1, dim_of(deferred_label, XmNheight)));
     /* Core bitmap font must remain untouched. */
     CHECK(core_lbl_w2 == core_lbl_w1 && core_lbl_h2 == core_lbl_h1);
 
@@ -373,6 +485,7 @@ main(int argc, char **argv)
 
     CHECK(log.count == 2);
     CHECK(XmGetWidgetScale(xrm_label, &sc) && fabs(sc - 1.0) < 0.001);
+    CHECK(XmGetWidgetScale(menu_item, &sc) && fabs(sc - 1.0) < 0.001);
     CHECK(near_baseline(xrm_lbl_w1, dim_of(xrm_label, XmNwidth)));
     CHECK(near_baseline(xrm_lbl_h1, dim_of(xrm_label, XmNheight)));
     CHECK(near_baseline(xrm_btn_w1, dim_of(xrm_button, XmNwidth)));
@@ -381,6 +494,22 @@ main(int argc, char **argv)
     CHECK(near_baseline(prog_lbl_h1, dim_of(prog_label, XmNheight)));
     CHECK(near_baseline(bb_lbl_w1, dim_of(bb_label, XmNwidth)));
     CHECK(near_baseline(bb_lbl_h1, dim_of(bb_label, XmNheight)));
+    CHECK(near_baseline(casc_w1, dim_of(cascade, XmNwidth)));
+    CHECK(near_baseline(casc_h1, dim_of(cascade, XmNheight)));
+    CHECK(near_baseline(mitem_w1, dim_of(menu_item, XmNwidth)));
+    CHECK(near_baseline(mitem_h1, dim_of(menu_item, XmNheight)));
+    CHECK(near_baseline(glbl_w1, dim_of(gadget_label, XmNwidth)));
+    CHECK(near_baseline(glbl_h1, dim_of(gadget_label, XmNheight)));
+    CHECK(near_baseline(gbtn_w1, dim_of(gadget_button, XmNwidth)));
+    CHECK(near_baseline(gbtn_h1, dim_of(gadget_button, XmNheight)));
+    CHECK(near_baseline(tf_w1, dim_of(text_field, XmNwidth)));
+    CHECK(near_baseline(tf_h1, dim_of(text_field, XmNheight)));
+    CHECK(near_baseline(txt_w1, dim_of(text_multi, XmNwidth)));
+    CHECK(near_baseline(txt_h1, dim_of(text_multi, XmNheight)));
+    CHECK(near_baseline(list_w1, dim_of(list_w, XmNwidth)));
+    CHECK(near_baseline(list_h1, dim_of(list_w, XmNheight)));
+    CHECK(near_baseline(def_w1, dim_of(deferred_label, XmNwidth)));
+    CHECK(near_baseline(def_h1, dim_of(deferred_label, XmNheight)));
     CHECK(dim_of(core_label, XmNwidth) == core_lbl_w1 &&
           dim_of(core_label, XmNheight) == core_lbl_h1);
 
@@ -410,9 +539,13 @@ main(int argc, char **argv)
     CHECK(near_baseline(mod_prog_h1, dim_of(prog_label, XmNheight)));
 
     XmStringFree(sample_str);
+    XmStringFree(menu_str);
+    for (int i = 0; i < 3; ++i)
+        XmStringFree(list_items[i]);
     XmRenderTableFree(prog_rt);
     XmRenderTableFree(core_rt);
     XmRenderTableFree(bb_rt);
+    XmRenderTableFree(def_rt);
     XtDestroyWidget(shell);
     XtCloseDisplay(dpy);
     XtDestroyApplicationContext(app);

@@ -1,3 +1,15 @@
+- `lib/Xm/XlibreDpi.c`, `tests/automated/check-xft-live-dpi-scale.c`:
+  - Resolve RandR DPI scale in `_XmXlibreDpiGetWidgetScale` by walking ancestor
+    shells (`_XmXlibreDpiFindTrackedShell`) when the nearest shell is untracked
+    (such as `XmMenuShell` pulldown/popup/option menus or unrealized child
+    `DialogShell`s), so menu items and popup descendants inherit their owning
+    shell's live DPI scale while tracked child shells still resolve to their own
+    monitor's scale first.
+  - Extended `tests/automated/check-xft-live-dpi-scale.c` to verify live
+    96 -> 192 -> 96 DPI Xft rescaling for `XmMenuShell` pulldown menu items,
+    `XmCascadeButton`, `XmLabelGadget`, `XmPushButtonGadget`, `XmTextField`,
+    `XmText`, `XmList`, top-level `VendorShell` provider render tables, and
+    `XmLOAD_DEFERRED` Xft renditions.
 - `lib/Xm/XmRenderTI.h`, `lib/Xm/XmRenderT.c`, `lib/Xm/Appearance.c`,
   `Makefile.am`, `docs/display-scale-override.md`,
   `tests/automated/check-xft-live-dpi-scale.c`,

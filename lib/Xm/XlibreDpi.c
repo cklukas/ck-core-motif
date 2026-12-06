@@ -333,6 +333,27 @@ _XmXlibreDpiFindShell(Widget widget)
     return NULL;
 }
 
+/* Walk ancestor shells so widgets inside untracked popup/override shells
+ * (such as XmMenuShell pulldown/popup menus or unrealized child DialogShells)
+ * inherit the nearest tracked owning shell's RandR DPI scale, while tracked
+ * child shells still resolve to their own monitor's scale first. */
+static _XmXlibreDpiShellState *
+_XmXlibreDpiFindTrackedShell(Widget widget)
+{
+    Widget current = widget;
+    _XmXlibreDpiShellState *state;
+
+    while (current != NULL) {
+        if (XtIsShell(current)) {
+            for (state = shell_states; state != NULL; state = state->next)
+                if (state->shell == current)
+                    return state;
+        }
+        current = XtParent(current);
+    }
+    return NULL;
+}
+
 typedef struct _XmXlibreDpiOptInDisplay _XmXlibreDpiOptInDisplay;
 struct _XmXlibreDpiOptInDisplay {
     Display *display;
@@ -885,7 +906,7 @@ _XmXlibreDpiGetWidgetScale(Widget widget, double *scale_return)
     _XmXlibreDpiShellState *state;
     if (scale_return == NULL)
         return False;
-    state = _XmXlibreDpiFindShell(widget);
+    state = _XmXlibreDpiFindTrackedShell(widget);
     if (state == NULL)
         return False;
     *scale_return = state->scale;
