@@ -1,3 +1,23 @@
+- `lib/Xm/Display.c`, `Makefile.am`, `docs/display-scale-override.md`,
+  `tests/automated/check-xlibre-shell-resize.c`,
+  `tests/automated/run-xlibre-shell-resize.py`:
+  - Resize realized `WMShell` windows (`TopLevelShell`, `ApplicationShell`,
+    popped-up `DialogShell`) and scale their finite `XmNminWidth` /
+    `XmNminHeight` / `XmNmaxWidth` / `XmNmaxHeight` WM size hints
+    proportionally during live per-shell DPI scale transactions
+    (`_XmApplyScaleChangeForWidget` / `apply_scale_change`), excluding
+    override-redirect shells, `XmMenuShell`, `XmDisplay`, and unmapped popup
+    shells. Snapshots pre-scale shell geometry before descendant callbacks run,
+    preserves exact child-negotiated sizes when `XmNallowShellResize` already
+    resized the shell, expands to the managed child's preferred geometry when
+    scaling up so newly enlarged Xft children are not clipped, clamps to screen
+    bounds, and ensures the managed child fills the resized shell.
+  - Added automated Xvfb regression `tests/automated/run-xlibre-shell-resize.py`
+    (`check-xlibre-shell-resize.c`, packaged in `Makefile.am` `EXTRA_DIST`)
+    verifying live 96 -> 192 -> 96 DPI resizing for `TopLevelShell` (with
+    default `XmNallowShellResize = False` and explicit WM min/max hints),
+    popped-up `DialogShell` (`XmFormDialog`), and untouched unmapped
+    `DialogShell`.
 - `lib/Xm/XlibreDpi.c`, `tests/automated/check-xft-live-dpi-scale.c`:
   - Resolve RandR DPI scale in `_XmXlibreDpiGetWidgetScale` by walking ancestor
     shells (`_XmXlibreDpiFindTrackedShell`) when the nearest shell is untracked

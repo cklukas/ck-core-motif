@@ -92,6 +92,16 @@ Classic and high-contrast profiles also scale the following control metrics:
   new DPI while preserving `fontName`, `fontSize`, `fontStyle`, foreground,
   background, and tags, leaving non-Xft core bitmap renditions untouched and
   reflowing enclosing layouts (`tests/automated/run-xft-live-dpi-scale.py`).
+- Live per-shell DPI transitions (`_XmApplyScaleChangeForWidget`) also resize
+  realized `WMShell` windows (`TopLevelShell`, `ApplicationShell`, and
+  popped-up `DialogShell`s, excluding override-redirect shells, `XmMenuShell`,
+  and unmapped popups) and scale finite `XmNminWidth` / `XmNminHeight` /
+  `XmNmaxWidth` / `XmNmaxHeight` hints proportionally, even when
+  `XmNallowShellResize` is `False`. Shells that already negotiated a size
+  change during descendant updates keep their negotiated fit; on scale-up,
+  the target size is expanded to at least the managed child's preferred
+  geometry (clamped to screen bounds) so scaled children are not clipped
+  (`tests/automated/run-xlibre-shell-resize.py`).
 
 The installed matrix checks both profiles on Xvfb, including the sash child
 geometry, cascade pixmap dimensions, rendered tear-off dashes, Notebook page

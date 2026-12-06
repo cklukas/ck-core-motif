@@ -501,6 +501,7 @@ EXTRA_DIST += tests/automated/check-xlibre-dpi-contract.c tests/automated/check-
 EXTRA_DIST += tests/automated/check-xlibre-live.c tests/automated/run-xlibre-live.py tests/automated/check-xlibre-live-source.py
 EXTRA_DIST += tests/automated/check-xlibre-late-optin.c tests/automated/run-xlibre-late-optin.py
 EXTRA_DIST += tests/automated/check-xft-live-dpi-scale.c tests/automated/run-xft-live-dpi-scale.py
+EXTRA_DIST += tests/automated/check-xlibre-shell-resize.c tests/automated/run-xlibre-shell-resize.py
 EXTRA_DIST += tests/automated/check-textdest-location-lifetime.py docs/motif-textdest-location-lifetime.md
 EXTRA_DIST += tests/automated/check-textsel-timestamp-allocation.py docs/motif-textsel-timestamp.md
 EXTRA_DIST += tests/automated/check-textdrop-record-allocation.py docs/motif-textdrop-record.md

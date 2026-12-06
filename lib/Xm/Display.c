@@ -44,7 +44,9 @@ static char rcsid[] = "$TOG: Display.c /main/23 1997/06/18 17:36:59 samborn $"
 #include <X11/Xatom.h>
 #include <Xm/AtomMgr.h>
 #include <Xm/DisplayP.h>
+#include <X11/ShellP.h>
 #include <Xm/DropTransP.h>
+#include <Xm/MenuShell.h>
 #include <Xm/ScreenP.h>
 #include <Xm/TransltnsP.h>
 #include "XmI.h"
@@ -398,6 +400,247 @@ scale_widget_depth(Widget widget)
   return depth;
 }
 
+typedef struct {
+  Boolean eligible;
+  Dimension shell_w;
+  Dimension shell_h;
+  int min_w;
+  int min_h;
+  int max_w;
+  int max_h;
+} XmScaleShellSnapshot;
+
+static Widget
+scale_find_shell_child(Widget shell)
+{
+  CompositeWidget cw;
+  Cardinal i;
+
+  if (shell == NULL || !XtIsComposite(shell))
+    return NULL;
+  cw = (CompositeWidget)shell;
+  for (i = 0; i < cw->composite.num_children; ++i) {
+    Widget child = cw->composite.children[i];
+    if (child != NULL && !child->core.being_destroyed &&
+        XtIsManaged(child) && XtIsRectObj(child) &&
+        child->core.widget_class != coreWidgetClass)
+      return child;
+  }
+  return NULL;
+}
+
+static long
+scale_clamp_long(long value, long lo, long hi)
+{
+  if (value < lo)
+    return lo;
+  if (value > hi)
+    return hi;
+  return value;
+}
+
+static void
+scale_snapshot_shell(Widget root, double old_scale, double new_scale,
+                     XmScaleShellSnapshot *snap)
+{
+  Boolean override_redirect = False;
+  Widget child;
+
+  memset(snap, 0, sizeof(*snap));
+  snap->min_w = XtUnspecifiedShellInt;
+  snap->min_h = XtUnspecifiedShellInt;
+  snap->max_w = XtUnspecifiedShellInt;
+  snap->max_h = XtUnspecifiedShellInt;
+
+  if (root == NULL || !XtIsShell(root) || !XtIsRealized(root) ||
+      root->core.being_destroyed || !XtIsWMShell(root) ||
+      XmIsDisplay(root) || XmIsMenuShell(root) ||
+      old_scale <= 0.0 || new_scale <= 0.0 ||
+      fabs(new_scale - old_scale) < 0.01)
+    return;
+
+  XtVaGetValues(root, XmNoverrideRedirect, &override_redirect, NULL);
+  if (override_redirect)
+    return;
+
+  /* Skip unmapped popup/dialog shells (popped down via XtPopdown or
+   * XtUnmanageChild). TopLevelShell and ApplicationShell windows are not
+   * popped up via XtPopup and may be unmapped on another workspace, so
+   * they remain eligible for live DPI resizing. */
+  if (XtIsTransientShell(root) && !((ShellWidget)root)->shell.popped_up)
+    return;
+
+  child = scale_find_shell_child(root);
+  if (child == NULL)
+    return;
+
+  XtVaGetValues(root,
+                XmNwidth, &snap->shell_w,
+                XmNheight, &snap->shell_h,
+                XmNminWidth, &snap->min_w,
+                XmNminHeight, &snap->min_h,
+                XmNmaxWidth, &snap->max_w,
+                XmNmaxHeight, &snap->max_h,
+                NULL);
+  if (snap->shell_w == 0 || snap->shell_h == 0)
+    return;
+
+  snap->eligible = True;
+}
+
+static void
+scale_resize_shell(Display *display, Widget root,
+                   double old_scale, double new_scale,
+                   const XmScaleShellSnapshot *snap)
+{
+  double ratio;
+  Screen *screen;
+  long screen_w, screen_h, max_screen_w, max_screen_h;
+  long target_w, target_h;
+  Widget child;
+  XtWidgetGeometry pref;
+  Arg args[6];
+  Cardinal n = 0;
+  long new_min_w = XtUnspecifiedShellInt;
+  long new_min_h = XtUnspecifiedShellInt;
+  long new_max_w = XtUnspecifiedShellInt;
+  long new_max_h = XtUnspecifiedShellInt;
+  Boolean update_min_w = False, update_min_h = False;
+  Boolean update_max_w = False, update_max_h = False;
+  Dimension cur_w = 0, cur_h = 0;
+
+  if (display == NULL || root == NULL || snap == NULL || !snap->eligible ||
+      !XtIsShell(root) || !XtIsRealized(root) || root->core.being_destroyed)
+    return;
+
+  ratio = new_scale / old_scale;
+  if (!isfinite(ratio) || ratio <= 0.0)
+    return;
+
+  screen = XtScreen(root);
+  screen_w = (screen != NULL) ? (long)WidthOfScreen(screen) : 1024L;
+  screen_h = (screen != NULL) ? (long)HeightOfScreen(screen) : 768L;
+  max_screen_w = (screen_w > 64L) ? (screen_w - 32L) : (screen_w > 1L ? screen_w : 1L);
+  max_screen_h = (screen_h > 128L) ? (screen_h - 64L) : (screen_h > 1L ? screen_h : 1L);
+  if (max_screen_w > 32766L)
+    max_screen_w = 32766L;
+  if (max_screen_h > 32766L)
+    max_screen_h = 32766L;
+
+  XtVaGetValues(root, XmNwidth, &cur_w, XmNheight, &cur_h, NULL);
+
+  /* If the shell already negotiated a resize during descendant scale updates
+   * (e.g. XmNallowShellResize == True), preserve its negotiated dimension
+   * rather than overriding an exact child-driven fit; otherwise scale
+   * proportionally from the pre-scale snapshot. */
+  if (ratio > 1.0) {
+    target_w = (cur_w > snap->shell_w) ? (long)cur_w
+                                       : lround((double)snap->shell_w * ratio);
+    target_h = (cur_h > snap->shell_h) ? (long)cur_h
+                                       : lround((double)snap->shell_h * ratio);
+  } else {
+    target_w = (cur_w < snap->shell_w) ? (long)cur_w
+                                       : lround((double)snap->shell_w * ratio);
+    target_h = (cur_h < snap->shell_h) ? (long)cur_h
+                                       : lround((double)snap->shell_h * ratio);
+  }
+  if (target_w < 1L)
+    target_w = 1L;
+  if (target_h < 1L)
+    target_h = 1L;
+
+  child = scale_find_shell_child(root);
+  if (child != NULL && ratio > 1.0) {
+    memset(&pref, 0, sizeof(pref));
+    (void)XtQueryGeometry(child, NULL, &pref);
+    if ((pref.request_mode & CWWidth) && pref.width > 0 &&
+        (long)pref.width > target_w)
+      target_w = (long)pref.width;
+    if ((pref.request_mode & CWHeight) && pref.height > 0 &&
+        (long)pref.height > target_h)
+      target_h = (long)pref.height;
+  }
+
+  /* Scale WM normal size hints proportionally so neither old 1x maxima nor
+   * old 2x minima trap the resized shell. */
+  if (snap->min_w > 0 && snap->min_w != XtUnspecifiedShellInt) {
+    new_min_w = scale_clamp_long(lround((double)snap->min_w * ratio),
+                                 1L, max_screen_w);
+    update_min_w = True;
+    if (target_w < new_min_w)
+      target_w = new_min_w;
+  }
+  if (snap->min_h > 0 && snap->min_h != XtUnspecifiedShellInt) {
+    new_min_h = scale_clamp_long(lround((double)snap->min_h * ratio),
+                                 1L, max_screen_h);
+    update_min_h = True;
+    if (target_h < new_min_h)
+      target_h = new_min_h;
+  }
+  if (snap->max_w > 0 && snap->max_w != XtUnspecifiedShellInt &&
+      snap->max_w < 32767) {
+    long lo = update_min_w ? new_min_w : 1L;
+    new_max_w = scale_clamp_long(lround((double)snap->max_w * ratio),
+                                 lo, 32766L);
+    update_max_w = True;
+  }
+  if (snap->max_h > 0 && snap->max_h != XtUnspecifiedShellInt &&
+      snap->max_h < 32767) {
+    long lo = update_min_h ? new_min_h : 1L;
+    new_max_h = scale_clamp_long(lround((double)snap->max_h * ratio),
+                                 lo, 32766L);
+    update_max_h = True;
+  }
+
+  target_w = scale_clamp_long(target_w, 1L, max_screen_w);
+  target_h = scale_clamp_long(target_h, 1L, max_screen_h);
+
+  if (update_max_w && new_max_w < target_w)
+    new_max_w = target_w;
+  if (update_max_h && new_max_h < target_h)
+    new_max_h = target_h;
+
+  if (update_min_w) {
+    XtSetArg(args[n], XmNminWidth, (int)new_min_w);
+    n++;
+  }
+  if (update_min_h) {
+    XtSetArg(args[n], XmNminHeight, (int)new_min_h);
+    n++;
+  }
+  if (update_max_w) {
+    XtSetArg(args[n], XmNmaxWidth, (int)new_max_w);
+    n++;
+  }
+  if (update_max_h) {
+    XtSetArg(args[n], XmNmaxHeight, (int)new_max_h);
+    n++;
+  }
+
+  if ((Dimension)target_w != cur_w) {
+    XtSetArg(args[n], XmNwidth, (Dimension)target_w);
+    n++;
+  }
+  if ((Dimension)target_h != cur_h) {
+    XtSetArg(args[n], XmNheight, (Dimension)target_h);
+    n++;
+  }
+
+  if (n > 0)
+    XtSetValues(root, args, n);
+
+  /* Ensure the managed child fills the shell and lays out its scaled
+   * descendants even if the shell geometry request was clamped or deferred. */
+  child = scale_find_shell_child(root);
+  if (child != NULL && XtIsWidget(child)) {
+    Dimension final_w = 0, final_h = 0;
+    XtVaGetValues(root, XmNwidth, &final_w, XmNheight, &final_h, NULL);
+    if (final_w > 0 && final_h > 0 &&
+        (XtWidth(child) != final_w || XtHeight(child) != final_h))
+      XtResizeWidget(child, final_w, final_h, child->core.border_width);
+  }
+}
+
 static Boolean
 apply_scale_change(Display *display, Widget root,
                    double old_scale, double new_scale)
@@ -408,6 +651,7 @@ apply_scale_change(Display *display, Widget root,
   size_t count = 0;
   size_t i = 0;
   Boolean success = True;
+  XmScaleShellSnapshot shell_snap;
 
   if (display == NULL || !isfinite(old_scale) || !isfinite(new_scale) ||
       old_scale <= 0.0 || new_scale <= 0.0)
@@ -419,6 +663,8 @@ apply_scale_change(Display *display, Widget root,
       scale_transaction_end(display);
       return True;
     }
+
+  scale_snapshot_shell(root, old_scale, new_scale, &shell_snap);
 
   _XmProcessLock();
   for (state = scaleWidgetStates; state != NULL; state = state->next)
@@ -489,6 +735,8 @@ apply_scale_change(Display *display, Widget root,
     _XmProcessUnlock();
   }
   free(callbacks);
+  if (success && shell_snap.eligible)
+    scale_resize_shell(display, root, old_scale, new_scale, &shell_snap);
   scale_transaction_end(display);
   return success;
 }
