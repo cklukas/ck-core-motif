@@ -595,6 +595,28 @@ scale_resize_shell(Display *display, Widget root,
   target_w = scale_clamp_long(target_w, 1L, max_screen_w);
   target_h = scale_clamp_long(target_h, 1L, max_screen_h);
 
+  /* Keep the resized window inside the screen's right and bottom edges so a
+   * window positioned away from (0, 0) (e.g. dtfile at +700+0) does not
+   * overflow past the monitor frame when scaled up. */
+  {
+    Position abs_x = 0, abs_y = 0;
+    long right_margin = 24L;
+    long bottom_margin = 64L;
+    XtTranslateCoords(root, 0, 0, &abs_x, &abs_y);
+    if (abs_x >= 0 && (long)abs_x + target_w > screen_w - right_margin) {
+      long avail_w = screen_w - (long)abs_x - right_margin;
+      long floor_w = update_min_w ? new_min_w : 1L;
+      if (avail_w >= floor_w && avail_w >= 200L)
+        target_w = avail_w;
+    }
+    if (abs_y >= 0 && (long)abs_y + target_h > screen_h - bottom_margin) {
+      long avail_h = screen_h - (long)abs_y - bottom_margin;
+      long floor_h = update_min_h ? new_min_h : 1L;
+      if (avail_h >= floor_h && avail_h >= 120L)
+        target_h = avail_h;
+    }
+  }
+
   if (update_max_w && new_max_w < target_w)
     new_max_w = target_w;
   if (update_max_h && new_max_h < target_h)

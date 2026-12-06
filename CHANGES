@@ -1,3 +1,8 @@
+- `lib/Xm/Display.c`:
+  - Clamp live DPI shell resize dimensions in `scale_resize_shell()` against
+    the shell's current screen-relative origin (`XtTranslateCoords`) so windows
+    positioned away from `(0, 0)` (e.g. `dtfile` at `+700+0`) stay inside the
+    screen's right and bottom edges instead of overflowing off-screen.
 - `lib/Xm/XmString.c`, `Makefile.am`,
   `tests/automated/check-xmstring-opt-xft-fallback.c`,
   `tests/automated/run-xmstring-opt-xft-fallback.py`:
