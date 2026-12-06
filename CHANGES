@@ -1,3 +1,12 @@
+- `lib/Xm/SpinB.c`, `lib/Xm/Appearance.c`, `tests/automated/`:
+  - Draw `XmSpinBox` arrows before its Modern frame in `Redisplay()` so arrow
+    fills do not erase the outer frame border, and keep `XmNotebook`'s
+    internal `XmPAGE_SCROLLER` `shadowThickness` at `0` in Modern profiles
+    (matching Classic `XmNotebook` and eliminating the broken half-border box
+    around the page scroller in `ck-about`).
+  - Add automated C/C.UTF-8 Xft `XmTextField` regression test
+    (`tests/automated/check-textfield-c-locale-xft.c`,
+    `tests/automated/run-textfield-c-locale-xft.py`).
 - `lib/Xm/TextF.c`:
   - Require `XmTextUnicodeLocaleAvailable()` in `TextFieldUsesUnicode()` and
     `FindPixelLength()` (falling through to `XftTextExtentsUtf8` when the

@@ -618,7 +618,12 @@ Redisplay(Widget w,
   if (XtIsRealized(w))
     {
       ClearArrows(w);
-      
+
+      _XmSetFocusFlag(w,XmFOCUS_IGNORE, False);
+
+      DrawSpinArrow(w, XmARROW_UP);
+      DrawSpinArrow(w, XmARROW_DOWN);
+
       if (spinW->manager.shadow_thickness > 0)
 	{
 	  int	width, height;
@@ -644,11 +649,6 @@ Redisplay(Widget w,
 			 XmSHADOW_OUT
 		        );
 	}
-      
-      _XmSetFocusFlag(w,XmFOCUS_IGNORE, False);
-      
-      DrawSpinArrow(w, XmARROW_UP);
-      DrawSpinArrow(w, XmARROW_DOWN);
     }
 
 }

@@ -1270,6 +1270,9 @@ profile_property_string(Widget widget, XmAppearanceProfile profile,
             widget->core.constraints != NULL) {
             XmNotebookConstraintPtr constraint =
                 (XmNotebookConstraintPtr)widget->core.constraints;
+            if (constraint->notebook.child_type == XmPAGE_SCROLLER &&
+                property == AP_SHADOW_THICKNESS)
+                return "0";
             if (constraint->notebook.child_type == XmMAJOR_TAB ||
                 constraint->notebook.child_type == XmMINOR_TAB) {
                 if (property == AP_BACKGROUND)
