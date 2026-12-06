@@ -1599,7 +1599,7 @@ GeometryManager(
     Boolean is_almost = FALSE ;
     register Widget *children;
     int i;
-    Dimension childMinor, childBorderWidth, new_major, old_dmajor, tmp;
+    Dimension childMinor, childBorderWidth, new_major, old_dmajor, tmp, req_major;
     int num_panes =0;
     register Widget *childP;
 
@@ -1713,22 +1713,35 @@ GeometryManager(
 		   break;
 
 	       case XtGeometryAlmost:
-		   if (MinorReq(pw, &geo_reply) > 
-		       2*(childBorderWidth + MinorMargin(pw)))
-		       tmp = MinorReq(pw, &geo_reply) - 
-			   2*(childBorderWidth + MinorMargin(pw));
-		   else tmp = 1;
-		   MinorAssign(pw, allowed, tmp);
-		   if (MinorReq(pw, &allowed) < childMinor) {
-		       MinorAssign(pw, allowed, childMinor) ;
+		   {
+		       Dimension reply_minor =
+			   (geo_reply.request_mode & Minor(pw, CWWidth, CWHeight))
+			   ? MinorReq(pw, &geo_reply)
+			   : MinorSize(pw);
+		       if (reply_minor >
+			   2*(childBorderWidth + MinorMargin(pw)))
+			   tmp = reply_minor -
+			       2*(childBorderWidth + MinorMargin(pw));
+		       else tmp = 1;
+		       if (tmp < childMinor) {
+			   return XtGeometryNo;
+		       }
+		       MinorAssign(pw, allowed, tmp);
+		       is_almost = TRUE ;
 		   }
-		   is_almost = TRUE ;
 		   break;
 
 	       case XtGeometryNo:
                default:
-		   MinorAssign(pw, allowed, MinorSize(pw) -
-                                  2*(childBorderWidth + MinorMargin(pw)));
+		   if (MinorSize(pw) >
+		       2*(childBorderWidth + MinorMargin(pw)))
+		       tmp = MinorSize(pw) -
+			   2*(childBorderWidth + MinorMargin(pw));
+		   else tmp = 1;
+		   if (tmp < childMinor) {
+		       return XtGeometryNo;
+		   }
+		   MinorAssign(pw, allowed, tmp);
 		   break;
 	       }
 	} else {
@@ -1751,17 +1764,18 @@ GeometryManager(
 	geo_desired.request_mode = XtCWQueryOnly;
 
     if (mask & Major(pw, CWWidth, CWHeight)) {
+	req_major = MajorReq(pw, request);
 	/* try to almost the sucker */
-	if (MajorReq(pw, request) < pane->min) {
+	if (req_major < pane->min) {
+	    req_major = pane->min;
 	    MajorAssign(pw, allowed, pane->min); 
-	    MajorAssign(pw, *request, pane->min); 
 	    is_almost = TRUE ;
 	    geo_desired.request_mode = XtCWQueryOnly;
 	}
 
-	if (MajorReq(pw, request) > pane->max)  {
+	if (req_major > pane->max)  {
+	    req_major = pane->max;
 	    MajorAssign(pw, allowed, pane->max); 
-	    MajorAssign(pw, *request, pane->max); 
 	    is_almost = TRUE ;
 	    geo_desired.request_mode = XtCWQueryOnly;
 	}
@@ -1769,7 +1783,7 @@ GeometryManager(
 	/* try out the new size */
 	ResetDMajors( pw );
 	old_dmajor = PaneDMajor(w);
-	PaneDMajor(w) = MajorReq(pw, request);
+	PaneDMajor(w) = req_major;
 
 	if ((new_major = NeedsAdjusting(pw)) != 0) {
 
@@ -1779,24 +1793,27 @@ GeometryManager(
 	    switch(XtMakeGeometryRequest((Widget) pw, &geo_desired, 
 					 &geo_reply)) {
 		case XtGeometryYes:           
-		    MajorAssign(pw, allowed, MajorReq(pw, request));
+		    MajorAssign(pw, allowed, req_major);
 		    break;
 
 		case XtGeometryAlmost:
-		    if ((new_major > MajorReq(pw, &geo_reply)) &&
-			MajorReq(pw, request) > (new_major - MajorReq(pw, &geo_reply)))
-			tmp = MajorReq(pw, request) - 
-			    (new_major - MajorReq(pw, &geo_reply));
-		    else 
-			tmp = 1 ;
-		    MajorAssign(pw, allowed, tmp); 
-		    if (MajorReq(pw, &allowed) < pane->min) {
-			MajorAssign(pw, allowed, pane->min);
+		    {
+			Dimension reply_major =
+			    (geo_reply.request_mode & Major(pw, CWWidth, CWHeight))
+			    ? MajorReq(pw, &geo_reply)
+			    : MajorSize(pw);
+			int delta = (int)reply_major - (int)new_major;
+			int proposed = (int)req_major + delta;
+			if (proposed < (int)pane->min ||
+			    proposed > (int)pane->max ||
+			    proposed < 1 ||
+			    proposed > 65535) {
+			    PaneDMajor(w) = old_dmajor;
+			    return XtGeometryNo;
+			}
+			MajorAssign(pw, allowed, (Dimension)proposed);
+			is_almost = TRUE ;
 		    }
-		    if (MajorReq(pw, &allowed) > pane->max) {
-			MajorAssign(pw, allowed, pane->max); 
-		    }
-		    is_almost = TRUE ;
 		    break;
 
 		case XtGeometryNo:
@@ -1806,7 +1823,7 @@ GeometryManager(
 		}
 	}
 	else /* ok */{
-	    MajorAssign(pw, allowed, MajorReq(pw, request));
+	    MajorAssign(pw, allowed, req_major);
 	}
     } else {
 	/* kid not interested by Height, take its current size */
@@ -1848,9 +1865,16 @@ GeometryManager(
     }
 	
     /* else we decide to reply Almost, so undo the change made
-       and reply allowed */
+       and reply allowed.  Never return XtGeometryAlmost with a
+       compromise identical to the caller's request (without dropping
+       a position change), as XtSetValues and compliant callers will
+       resubmit the same request in an infinite loop. */
 
     PaneDMajor(w) = old_dmajor;
+    if (!(mask & (CWX | CWY)) &&
+	(!(mask & CWWidth) || (allowed.width == request->width)) &&
+	(!(mask & CWHeight) || (allowed.height == request->height)))
+	return XtGeometryNo;
     allowed.request_mode = CWWidth|CWHeight ;
     *reply = allowed;
     return XtGeometryAlmost;

@@ -1,3 +1,23 @@
+- `lib/Xm/PanedW.c`, `Makefile.am`,
+  `tests/automated/check-panedw-geometry-loop.c`,
+  `tests/automated/run-panedw-geometry-loop.py`:
+  - Fix infinite `XtMakeGeometryRequest` / `XtGeometryAlmost` negotiation loops
+    in `XmPanedWindow`'s `GeometryManager` when hosted inside a parent (such as
+    a vertically-stretching or constrained `XmBulletinBoard` subclass like
+    `DtHelpDialog`) that replies `XtGeometryAlmost` or `XtGeometryNo`:
+    - When the parent's `XtGeometryAlmost` reply offers a major dimension
+      larger than `new_major` (for example a dialog stretching the paned window
+      to fill its available height), compute `proposed = req_major + (reply_major - new_major)`
+      instead of collapsing `tmp` to `1` and clamping to `pane->min`, which
+      caused `XtSetValues` to resubmit `pane->min` forever.
+    - Return `XtGeometryNo` when the parent's `XtGeometryAlmost` or
+      `XtGeometryNo` reply cannot satisfy `pane->min` / `pane->max` (major
+      axis) or `childMinor` (minor axis), and never mutate the caller's
+      `*request` or return `XtGeometryAlmost` with a compromise identical to
+      the caller's request.
+  - Added automated Xvfb regression
+    `tests/automated/run-panedw-geometry-loop.py`
+    (`check-panedw-geometry-loop.c`, packaged in `Makefile.am` `EXTRA_DIST`).
 - `lib/Xm/Display.c`:
   - Clamp live DPI shell resize dimensions in `scale_resize_shell()` against
     the shell's current screen-relative origin (`XtTranslateCoords`) so windows
