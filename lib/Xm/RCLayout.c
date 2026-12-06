@@ -583,6 +583,64 @@ FindLargestOption(
 
 
 
+static void
+FindLargestOptionText(
+        XmRowColumnWidget submenu,
+        Dimension *max_text_w,
+        Dimension *max_text_h)
+{
+    int i;
+    Widget *child;
+
+    if (!submenu)
+        return;
+
+    ForManagedChildren (submenu, i, child) {
+        if (XmIsCascadeButton(*child)) {
+            FindLargestOptionText((XmRowColumnWidget)CB_Submenu(*child),
+                                  max_text_w, max_text_h);
+        } else if (XmIsCascadeButtonGadget(*child)) {
+            FindLargestOptionText((XmRowColumnWidget)CBG_Submenu(*child),
+                                  max_text_w, max_text_h);
+        } else if (XmIsLabelGadget(*child)) {
+            ASSIGN_MAX(*max_text_w, LabG_TextRect_width(*child));
+            ASSIGN_MAX(*max_text_h, LabG_TextRect_height(*child));
+        } else if (XmIsLabel(*child)) {
+            ASSIGN_MAX(*max_text_w, ((XmLabelWidget)(*child))->label.TextRect.width);
+            ASSIGN_MAX(*max_text_h, ((XmLabelWidget)(*child))->label.TextRect.height);
+        }
+    }
+}
+
+static void
+EnsureOptionButtonMinSize(
+        XmRowColumnWidget submenu,
+        XmCascadeButtonGadget cb,
+        Dimension *width,
+        Dimension *height)
+{
+    Dimension max_text_w = LabG_TextRect_width(cb);
+    Dimension max_text_h = LabG_TextRect_height(cb);
+    Dimension min_w, min_h;
+
+    FindLargestOptionText(submenu, &max_text_w, &max_text_h);
+
+    min_w = max_text_w +
+            Double(G_HighlightThickness(cb) +
+                   G_ShadowThickness(cb) +
+                   LabG_MarginWidth(cb)) +
+            LabG_MarginLeft(cb) + LabG_MarginRight(cb);
+    min_h = max_text_h +
+            Double(G_HighlightThickness(cb) +
+                   G_ShadowThickness(cb) +
+                   LabG_MarginHeight(cb)) +
+            LabG_MarginTop(cb) + LabG_MarginBottom(cb);
+
+    ASSIGN_MAX(*width, min_w);
+    ASSIGN_MAX(*height, min_h);
+}
+
+
 void
 _XmRC_CheckAndSetOptionCascade(
       XmRowColumnWidget menu )
@@ -621,6 +679,10 @@ _XmRC_CheckAndSetOptionCascade(
 	     
 	   height += Double(G_HighlightThickness(cb)) + LabG_MarginTop(cb)
 	       + LabG_MarginBottom(cb);
+
+	   EnsureOptionButtonMinSize((XmRowColumnWidget)RC_OptionSubMenu(menu),
+	                             (XmCascadeButtonGadget)cb,
+	                             &width, &height);
 
 	   /* change cb if needed */
 	   if ((width != XtWidth(cb)) || (height != XtHeight(cb))) {
@@ -1467,6 +1529,8 @@ LayoutOptionAndSize (
 		   /* magic value */ 2;
       c_height += Double(G_HighlightThickness(cb)) + LabG_MarginTop(cb)
 		 + LabG_MarginBottom(cb);
+
+      EnsureOptionButtonMinSize(p, cb, &c_width, &c_height);
       
       /* allow settings in cbg to be honored if greater than best size */
       if (instigator == (Widget) cb)

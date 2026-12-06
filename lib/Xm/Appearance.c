@@ -77,6 +77,7 @@
 #include <Xm/CascadeBG.h>
 #include <Xm/DialogS.h>
 #include <Xm/MenuShell.h>
+extern void _XmRC_CheckAndSetOptionCascade(XmRowColumnWidget menu);
 #ifdef USE_XFT
 #include <X11/Xft/Xft.h>
 #endif
@@ -3530,6 +3531,8 @@ appearance_apply_subtree(Display *display, Widget root,
             if (!state->retired && state->widget != NULL &&
                 XmIsRowColumn(state->widget)) {
                 _XmRCDoMarginAdjustment((XmRowColumnWidget)state->widget);
+                if (RC_Type(state->widget) == XmMENU_OPTION)
+                    _XmRC_CheckAndSetOptionCascade((XmRowColumnWidget)state->widget);
                 _XmRCAdaptToSize((XmRowColumnWidget)state->widget, NULL, NULL);
             }
         }
@@ -5244,11 +5247,16 @@ appearance_dispatch_property_notify(XEvent *event)
         appearance_observe_property_notify(state, &event->xproperty);
 
     prev = state->prev_prop_dispatcher;
-    (void)XtSetEventDispatcher(dpy, PropertyNotify, prev);
-    dispatched = XtDispatchEvent(event);
-    if (find_display_state(dpy) == state && state->live_watch_installed)
-        (void)XtSetEventDispatcher(dpy, PropertyNotify,
-                                   appearance_dispatch_property_notify);
+    {
+        XtEventDispatchProc current =
+            XtSetEventDispatcher(dpy, PropertyNotify, prev);
+        dispatched = XtDispatchEvent(event);
+        if (find_display_state(dpy) == state && state->live_watch_installed)
+            (void)XtSetEventDispatcher(
+                dpy, PropertyNotify,
+                current != NULL ? current
+                                : appearance_dispatch_property_notify);
+    }
     return dispatched;
 }
 

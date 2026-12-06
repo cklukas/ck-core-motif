@@ -1,3 +1,15 @@
+- `lib/Xm/RCLayout.c`, `lib/Xm/Appearance.c`:
+  - Ensure `XmMENU_OPTION` `OptionButton` sizing (`LayoutOptionAndSize` and
+    `_XmRC_CheckAndSetOptionCascade`) accounts for `OptionButton`'s own
+    `marginWidth`, `marginHeight`, `marginLeft`, `marginRight`, and the widest
+    submenu label text so the Modern Motif dropdown chevron never overlaps
+    option text when submenu items use zero margins (as in `dtcalc`).
+  - Invoke `_XmRC_CheckAndSetOptionCascade()` during live appearance profile
+    relayout in `appearance_apply_subtree()` so existing `XmOptionMenu`
+    controls grow/shrink cleanly when switching between Classic and Modern.
+  - Preserve any application `PropertyNotify` event dispatcher installed on
+    top of `appearance_dispatch_property_notify()` instead of overwriting it
+    after the first `PropertyNotify` event.
 - `lib/Xm/ToggleB.c`:
   - Update `toggle.unselect_color` and rebuild `toggle.unselect_GC` in
     `SetValues` when `core.background_pixel` changes and `unselect_color` was
