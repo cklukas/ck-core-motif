@@ -1,3 +1,7 @@
+- `tests/automated/check-textfield-c-locale-xft.c`:
+  - Allow shell resize, use `XmNoverrideRedirect`, and wait for `IsViewable`
+    before `XGetImage()` so the C/C.UTF-8 Xft `XmTextField` regression test
+    passes reliably on live 192 DPI WM displays as well as 96 DPI Xvfb.
 - `lib/Xm/SpinB.c`, `lib/Xm/Appearance.c`, `tests/automated/`:
   - Draw `XmSpinBox` arrows before its Modern frame in `Redisplay()` so arrow
     fills do not erase the outer frame border, and keep `XmNotebook`'s

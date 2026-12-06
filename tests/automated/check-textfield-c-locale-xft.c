@@ -1,5 +1,6 @@
 /* Regression test: XmTextField with Xft must measure and render non-blank text
  * in C/POSIX locales (where XmTextUnicodeLocaleAvailable() is False). */
+#define _DEFAULT_SOURCE
 #include <Xm/Xm.h>
 #include <Xm/Form.h>
 #include <Xm/TextF.h>
@@ -8,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static void flush_events(XtAppContext app, Display *dpy)
 {
@@ -20,6 +22,20 @@ static void flush_events(XtAppContext app, Display *dpy)
     XSync(dpy, False);
 }
 
+static int wait_viewable(XtAppContext app, Display *dpy, Window win)
+{
+    for (int attempt = 0; attempt < 50; ++attempt) {
+        flush_events(app, dpy);
+        XWindowAttributes attr;
+        if (XGetWindowAttributes(dpy, win, &attr) &&
+            attr.map_state == IsViewable) {
+            return 1;
+        }
+        usleep(20000);
+    }
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     setlocale(LC_ALL, "");
@@ -27,8 +43,10 @@ int main(int argc, char **argv)
     XtAppContext app;
     Widget shell = XtVaAppInitialize(&app, "TextFieldCLocaleTest", NULL, 0,
                                      &argc, argv, NULL,
-                                     XmNwidth, 320,
-                                     XmNheight, 120,
+                                     XmNallowShellResize, True,
+                                     XmNx, 40,
+                                     XmNy, 40,
+                                     XmNoverrideRedirect, True,
                                      NULL);
 
     Display *dpy = XtDisplay(shell);
@@ -54,14 +72,22 @@ int main(int argc, char **argv)
                                         XmNcolumns, 20,
                                         XmNtopAttachment, XmATTACH_FORM,
                                         XmNleftAttachment, XmATTACH_FORM,
+                                        XmNrightAttachment, XmATTACH_FORM,
+                                        XmNbottomAttachment, XmATTACH_FORM,
                                         XmNtopOffset, 12,
                                         XmNleftOffset, 12,
+                                        XmNrightOffset, 12,
+                                        XmNbottomOffset, 12,
                                         NULL);
     XmRenderTableFree(rt);
 
     XtRealizeWidget(shell);
     XtMapWidget(shell);
-    flush_events(app, dpy);
+    XRaiseWindow(dpy, XtWindow(shell));
+    if (!wait_viewable(app, dpy, XtWindow(tf))) {
+        fprintf(stderr, "FAIL: XmTextField window never became viewable\n");
+        return 1;
+    }
 
     Position x0 = 0, y0 = 0, x_end = 0, y_end = 0;
     if (!XmTextFieldPosToXY(tf, 0, &x0, &y0) ||
