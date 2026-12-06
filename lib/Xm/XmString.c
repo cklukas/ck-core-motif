@@ -2748,6 +2748,16 @@ OptLineMetrics(XmRenderTable 	r,
           (_XmRendFont(rend) == NULL && _XmRendXftFont(rend) == NULL))
 	rend = _XmRenderTableFindRendition(r, _XmStrTagGet(opt), 
 					   TRUE, FALSE, TRUE, &rend_index);
+
+      /* Match the fallback order used by _XmRenditionMerge() (called when
+       * base_rend != NULL during _XmStringRender and by LineMetrics for
+       * multi-line strings) so XmStringExtent measures the same rendition
+       * that _XmStringRender draws (e.g., preferring an Xft rendition over
+       * a wildcard *Font bitmap fallback). */
+      if ((rend == NULL) ||
+          (_XmRendFont(rend) == NULL && _XmRendXftFont(rend) == NULL))
+	_XmRenderTableFindFallback(r, _XmStrTagGet(opt),
+				   TRUE, &rend_index, &rend);
     }
   else 
     {

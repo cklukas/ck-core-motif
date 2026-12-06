@@ -1,3 +1,19 @@
+- `lib/Xm/XmString.c`, `Makefile.am`,
+  `tests/automated/check-xmstring-opt-xft-fallback.c`,
+  `tests/automated/run-xmstring-opt-xft-fallback.py`:
+  - Align single-line optimized `OptLineMetrics` (`base_rend == NULL`, called by
+    `XmStringExtent`) with `_XmRenditionMerge` (called by `_XmStringRender` and
+    multi-line `LineMetrics`) by consulting `_XmRenderTableFindFallback` before
+    falling through to `_MOTIF_DEFAULT_LOCALE`. Previously, when an
+    `XmRenderTable` contained both a wildcard `*Font: fixed` default rendition
+    and an Xft rendition (as in CDE's `sys.resources`), `XmStringExtent` on a
+    single-line `XmStringCreateLtoR(..., XmFONTLIST_DEFAULT_TAG)` measured the
+    1x bitmap font while `_XmStringRender` drew the scaled Xft font, crushing
+    `XmList` rows at high DPI.
+  - Added automated Xvfb regression
+    `tests/automated/run-xmstring-opt-xft-fallback.py`
+    (`check-xmstring-opt-xft-fallback.c`, packaged in `Makefile.am`
+    `EXTRA_DIST`).
 - `lib/Xm/Display.c`, `Makefile.am`, `docs/display-scale-override.md`,
   `tests/automated/check-xlibre-shell-resize.c`,
   `tests/automated/run-xlibre-shell-resize.py`:
