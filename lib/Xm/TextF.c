@@ -2234,7 +2234,7 @@ FindPixelLength(XmTextFieldWidget tf,
 		int length)
 {
 #if USE_XFT
-  if (length >= 0 && TextF_UseXft(tf) && XmTextLayoutAvailable()) {
+  if (length >= 0 && TextFieldUsesUnicode(tf)) {
     const char *base = tf->text.max_char_size == 1 ? TextF_Value(tf) : (const char *)TextF_WcValue(tf);
     size_t unit = tf->text.max_char_size == 1 ? 1 : sizeof(wchar_t);
     uintptr_t address = (uintptr_t)string, origin = (uintptr_t)base;
@@ -2242,7 +2242,6 @@ FindPixelLength(XmTextFieldWidget tf,
         (address - origin) / unit <= (size_t)tf->text.string_length &&
         (size_t)length <= (size_t)tf->text.string_length - (address - origin) / unit) {
       XmTextLayout *layout = TextFieldLayout(tf);
-      if (!layout) return 0;
       if (layout) {
         size_t first = (address - origin) / unit, last = first + (size_t)length;
         double width;
@@ -2255,7 +2254,6 @@ FindPixelLength(XmTextFieldWidget tf,
           if (width >= 0 && width <= INT_MAX) return (int)lround(width);
         }
       }
-      return 0;
     }
   }
 #endif
@@ -3239,7 +3237,8 @@ InvalidateTextFieldLayout(XmTextFieldWidget tf)
 static Boolean
 TextFieldUsesUnicode(XmTextFieldWidget tf)
 {
-  return TextF_UseXft(tf) && XmTextLayoutAvailable();
+  return TextF_UseXft(tf) && XmTextLayoutAvailable() &&
+         XmTextUnicodeLocaleAvailable();
 }
 
 static XmTextLayout *

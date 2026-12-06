@@ -1,3 +1,9 @@
+- `lib/Xm/TextF.c`:
+  - Require `XmTextUnicodeLocaleAvailable()` in `TextFieldUsesUnicode()` and
+    `FindPixelLength()` (falling through to `XftTextExtentsUtf8` when the
+    Unicode layout path is inactive) so `XmTextField` and `XmComboBox` render
+    text in C/POSIX locales instead of measuring zero width and erasing the
+    drawn text.
 - `lib/Xm/RCLayout.c`, `lib/Xm/Appearance.c`:
   - Ensure `XmMENU_OPTION` `OptionButton` sizing (`LayoutOptionAndSize` and
     `_XmRC_CheckAndSetOptionCascade`) accounts for `OptionButton`'s own
