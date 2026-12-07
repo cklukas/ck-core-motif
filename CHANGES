@@ -1,3 +1,8 @@
+- `lib/Xm/Display.c`:
+  - Skip fullscreen shells (`shell_w >= WidthOfScreen && shell_h >= HeightOfScreen`)
+    in `scale_snapshot_shell()` so live DPI changes never shrink or clamp
+    fullscreen windows (such as `dtsession`'s lockscreen `coverDialog`) to
+    `(screen_w - 32) x (screen_h - 64)`.
 - `tests/automated/check-ring-fonts.c`, `tests/automated/check-xlibre-late-optin.c`:
   - Update `check-ring-fonts.c` to expect explicit Xft `XmNrenderTable` copies
     on `ProgressRing`/`Spinner` to rescale with live `XmSetDisplayScaleOverride`

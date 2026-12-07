@@ -485,6 +485,17 @@ scale_snapshot_shell(Widget root, double old_scale, double new_scale,
   if (snap->shell_w == 0 || snap->shell_h == 0)
     return;
 
+  /* Fullscreen shells (such as lockscreen covers or fullscreen viewers) must
+   * keep covering the entire screen rather than being scaled or clamped to
+   * (screen_w - 32) x (screen_h - 64). */
+  {
+    Screen *screen = XtScreen(root);
+    if (screen != NULL &&
+        (long)snap->shell_w >= (long)WidthOfScreen(screen) &&
+        (long)snap->shell_h >= (long)HeightOfScreen(screen))
+      return;
+  }
+
   snap->eligible = True;
 }
 
