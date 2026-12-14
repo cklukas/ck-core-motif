@@ -54,7 +54,7 @@ def main() -> int:
         if not xvfb_run:
             print("SKIP xft live DPI fixture requires xvfb-run or --display")
             return 77
-        run_cmd = [xvfb_run, "-a", "-s", "-screen 0 1024x768x24", str(binary)]
+        run_cmd = [xvfb_run, "-a", "-s", "-screen 0 1280x1440x24", str(binary)]
 
     res = subprocess.run(run_cmd, env=env, capture_output=True, text=True, timeout=30)
     (out / "run.log").write_text(res.stdout + res.stderr)

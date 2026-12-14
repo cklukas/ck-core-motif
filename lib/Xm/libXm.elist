@@ -37,6 +37,7 @@ public XmAccessibilityRoot
 public XmAccessibilitySelectedChild
 public XmAccessibilitySelectionCount
 public XmAccessibilitySetValue
+public XmAccessibilityTableCell
 public XmAccessibilityText
 public XmAccessibilityVisualLine
 public XmAccessibilityWidget

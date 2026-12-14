@@ -1,3 +1,13 @@
+- `lib/Xm/libXm.elist`, `demos/unsupported/Exm/Container.c`,
+  `tests/automated/run-xft-live-dpi-scale.py`:
+  - Export `public XmAccessibilityTableCell` in `lib/Xm/libXm.elist` alongside
+    the rest of the public `XmAccessibility*` API.
+  - Include `<stdint.h>` in `demos/unsupported/Exm/Container.c` so `SIZE_MAX`
+    compiles cleanly in default full-tree builds with Clang 19 / glibc.
+  - Size the Xvfb screen in `tests/automated/run-xft-live-dpi-scale.py` to
+    `1280x1440x24` so the 13-row vertical `XmRowColumn` fixture fits in a single
+    column at 2.0x DPI without triggering `scale_resize_shell()`'s screen-bounds
+    height clamp and wrapping `XmList` into a second column.
 - `lib/Xm/Accessible.h`, `lib/Xm/Accessible.c`, `lib/Xm/AccessibleDBus.c`,
   `tests/accessibility/lifecycle.c`, `tests/Toolkit/Im/service.py`,
   `docs/accessibility.md`:

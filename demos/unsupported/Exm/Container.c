@@ -42,6 +42,7 @@
 ******************************************************************************/
 
 /* Include appropriate files. */
+#include <stdint.h>
 #include <Xm/GadgetP.h> /* header file for gadget management functions */
 #include <Xm/TraitP.h>  /* header file for trait functions */
 #include <Xm/ContainerT.h>   /* container trait */
