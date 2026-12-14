@@ -106,10 +106,16 @@ static void CheckPushFeedback(XtAppContext context, XmAppearanceProfile profile)
     XtVaGetValues(button,XmNlabelString,&stopped,NULL);
     assert(!XmStringCompare(initial,stopped));
     if(profile == XmAPPEARANCE_MODERN_LIGHT || profile == XmAPPEARANCE_MODERN_DARK) {
+        /* Move pointer off the button so WP-49 hover fill clears back to background. */
+        XTestFakeMotionEvent(XtDisplay(button), DefaultScreen(XtDisplay(button)), 0, 0, 0);
+        DrainLayout(context);
         XImage *image=XGetImage(XtDisplay(button),XtWindow(button),0,0,
             XtWidth(button),XtHeight(button),AllPlanes,ZPixmap);
         assert(image && XGetPixel(image,XtWidth(button)/2,highlight+shadow+1)==background);
         XDestroyImage(image);
+        /* Restore pointer to the button so Xvfb PointerRoot delivers XK_space. */
+        XTestFakeMotionEvent(XtDisplay(button), DefaultScreen(XtDisplay(button)), rx, ry, 0);
+        DrainLayout(context);
     }
     KeyCode key = XKeysymToKeycode(XtDisplay(button), XK_space);
     assert(key);

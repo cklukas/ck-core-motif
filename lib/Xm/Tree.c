@@ -644,7 +644,12 @@ static void TreeDestroy (Widget widget)
 
     if (tree->tree.connector_work) XtRemoveWorkProc(tree->tree.connector_work);
     tree->tree.connector_work = (XtWorkProcId)0;
+    if (XmHierarchy_work_proc_id(tree) != (XtWorkProcId) NULL) {
+	XtRemoveWorkProc(XmHierarchy_work_proc_id(tree));
+	XmHierarchy_work_proc_id(tree) = (XtWorkProcId) NULL;
+    }
     _XmListFree(XmTree_child_op_list(tree)); 
+    XmTree_child_op_list(tree) = NULL;
 }
 
 
@@ -1853,6 +1858,10 @@ LayoutChildren(Widget w, Widget assign_child)
     }
 
     if (register_workproc) {
+	if (XmHierarchy_work_proc_id(tw) != (XtWorkProcId) NULL) {
+	    XtRemoveWorkProc(XmHierarchy_work_proc_id(tw));
+	    XmHierarchy_work_proc_id(tw) = (XtWorkProcId) NULL;
+	}
 	XmHierarchy_work_proc_id(tw) = 
 	    XtAppAddWorkProc(XtWidgetToApplicationContext(w), 
 			     MoveNodesTimer, (XtPointer) w);
@@ -2580,7 +2589,14 @@ static Boolean
 MoveNodesTimer(XtPointer data)
 {
     XmTreeWidget tw = (XmTreeWidget) data;
-    XmListElem *elem = XmListFirst(XmTree_child_op_list(tw));
+    XmListElem *elem;
+
+    if (tw == NULL || tw->core.being_destroyed || XmTree_child_op_list(tw) == NULL) {
+	if (tw != NULL)
+	    XmHierarchy_work_proc_id(tw) = (XtWorkProcId) NULL;
+	return( True );
+    }
+    elem = XmListFirst(XmTree_child_op_list(tw));
 
     if (elem != NULL) { 
 	TreeConstraints node = (TreeConstraints) XmListElemData(elem);

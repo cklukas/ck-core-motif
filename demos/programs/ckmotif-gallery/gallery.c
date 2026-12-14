@@ -488,6 +488,8 @@ static void create_welcome(GalleryState *state)
     layout_flow_page(flow);
 }
 
+static Boolean gallery_explicit_position = False;
+
 /* Ask the manager to position our client; its frame/base windows are private. */
 static void center_shell_frame(Widget shell)
 {
@@ -496,6 +498,8 @@ static void center_shell_frame(Widget shell)
     unsigned int child_count, width, height, border, depth;
     int x, y, screen = XScreenNumberOfScreen(XtScreen(shell));
     String geometry = NULL;
+    if (gallery_explicit_position)
+        return;
     XtVaGetValues(shell, XtNgeometry, &geometry, NULL);
     if (geometry && (XParseGeometry(geometry, &x, &y, &width, &height) & (XValue | YValue)))
         return;
@@ -1924,6 +1928,8 @@ static int verify_navigation_pixels(GalleryState *state)
         XWindowAttributes attributes;
         XSync(display, False);
         while (XtAppPending(app)) XtAppProcessEvent(app, XtIMAll);
+        if (state->sidebar && !XmSidebarGetExpanded(state->sidebar))
+            return 0;
         XtVaGetValues(state->tree, XmNwidth, &width, XmNheight, &height,
             XmNtreeViewRowHeight, &row, XmNforeground, &foreground,
             XmNbackground, &background, NULL);
@@ -2546,6 +2552,8 @@ static void configure_startup_geometry(Widget shell)
                   XmNheight, &resource_height, NULL);
     if (geometry) specified = XParseGeometry(geometry, &geometry_x, &geometry_y,
                                              &geometry_width, &geometry_height);
+    if (specified & (XValue | YValue))
+        gallery_explicit_position = True;
     /* Leave five percent for decorations; do not assume a particular WM. */
     int available_width = width - width / 20;
     int available_height = height - height / 20;
@@ -2556,11 +2564,22 @@ static void configure_startup_geometry(Widget shell)
     if (specified & WidthValue) target_width = (int)geometry_width;
     if (specified & HeightValue) target_height = (int)geometry_height;
     XtVaSetValues(shell, XmNwidth, target_width, XmNheight, target_height, NULL);
-    /* Xt applies explicit positions, including negative offsets, at realize. */
-    if (!(specified & XValue))
+    if (specified & XValue) {
+        int pos_x = (specified & XNegative)
+            ? (WidthOfScreen(screen) - target_width + geometry_x)
+            : geometry_x;
+        XtVaSetValues(shell, XmNx, (Position)pos_x, NULL);
+    } else {
         XtVaSetValues(shell, XmNx, left + (width > target_width ? (width-target_width)/2 : 0), NULL);
-    if (!(specified & YValue))
+    }
+    if (specified & YValue) {
+        int pos_y = (specified & YNegative)
+            ? (HeightOfScreen(screen) - target_height + geometry_y)
+            : geometry_y;
+        XtVaSetValues(shell, XmNy, (Position)pos_y, NULL);
+    } else {
         XtVaSetValues(shell, XmNy, top + (height > target_height ? (height-target_height)/2 : 0), NULL);
+    }
 }
 
 #include "gallery_audit.h"

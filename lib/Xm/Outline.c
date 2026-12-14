@@ -359,7 +359,13 @@ Destroy(Widget widget)
   }
   _XmProcessUnlock();
 
+  if (XmHierarchy_work_proc_id(ow) != (XtWorkProcId) NULL) {
+      XtRemoveWorkProc(XmHierarchy_work_proc_id(ow));
+      XmHierarchy_work_proc_id(ow) = (XtWorkProcId) NULL;
+  }
+
   _XmListFree(XmOutline_child_op_list(ow)); 
+  XmOutline_child_op_list(ow) = NULL;
   XtReleaseGC(widget,XmOutline_draw_gc(ow));
 }
 
@@ -1251,6 +1257,10 @@ LayoutChildren(Widget w, Widget assign_child)
     }
 
     if (register_workproc) {
+	if (XmHierarchy_work_proc_id(ow) != (XtWorkProcId) NULL) {
+	    XtRemoveWorkProc(XmHierarchy_work_proc_id(ow));
+	    XmHierarchy_work_proc_id(ow) = (XtWorkProcId) NULL;
+	}
 	XmHierarchy_work_proc_id(ow) = 
 	    XtAppAddWorkProc(XtWidgetToApplicationContext(w),
 			     MoveNodesTimer, (XtPointer) w);
@@ -1631,7 +1641,14 @@ static Boolean
 MoveNodesTimer(XtPointer data)
 {
     XmOutlineWidget ow = (XmOutlineWidget) data;
-    XmListElem *elem = XmListFirst(XmOutline_child_op_list(ow));
+    XmListElem *elem;
+
+    if (ow == NULL || ow->core.being_destroyed || XmOutline_child_op_list(ow) == NULL) {
+	if (ow != NULL)
+	    XmHierarchy_work_proc_id(ow) = (XtWorkProcId) NULL;
+	return (True);
+    }
+    elem = XmListFirst(XmOutline_child_op_list(ow));
 
     if (elem != NULL) { 
 	OutlineConstraints node = (OutlineConstraints) XmListElemData(elem);

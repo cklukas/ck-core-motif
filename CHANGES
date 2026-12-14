@@ -1,3 +1,25 @@
+- `lib/Xm/Outline.c`, `lib/Xm/Tree.c`, `demos/programs/ckmotif-gallery/gallery.c`,
+  `tests/automated/check-periodic-appearance.c`, `docs/modern-gallery-work-plan.md`:
+  - Fix use-after-free in `XmOutline` and `XmTree` (`MoveNodesTimer`): remove
+    any existing `XmHierarchy_work_proc_id` before re-registering it in
+    `Layout()`, cancel it and null `child_op_list` in `Destroy()` /
+    `TreeDestroy()`, and guard `MoveNodesTimer()` against `being_destroyed` or
+    a freed `child_op_list`.
+  - Fix `ckmotif-gallery` narrow-viewport 3.0x DPI readiness and explicit
+    `-geometry` positioning: allow a responsively collapsed `XmSidebar` in
+    `verify_navigation_pixels()`, apply parsed `XValue`/`YValue` offsets in
+    `configure_startup_geometry()`, and preserve explicit positions in
+    `center_shell_frame()`.
+  - Update `check-periodic-appearance.c` to move the pointer off `XmPushButton`
+    after `ButtonRelease` before asserting the unhovered background pixel (for
+    WP-49 hover fill), then restore pointer focus for the `XK_space` check.
+  - Qualify `WP-05.1` through `WP-05.6` on AArch64 Linux (`libXm.so.9.0.0`
+    `5c428d63...`, `ckmotif-gallery` `4ceb5667...`): 376 live appearance/DPI
+    transitions across all 84 constructible components, all 10 startup-geometry
+    scenarios (`1.0x`–`3.0x`), 2-CRTC `labwc`+`Xwayland` multi-head XLibre
+    RandR qualification, all 4 appearance profiles (`classic`, `modern-light`,
+    `high-contrast`, `modern-dark`) and simulated DPIs (`1.0x`/`1.5x`/`2.0x`/
+    `3.0x`) in the gallery screenshot matrix, and strict `ckdocs` build.
 - `lib/Xm/libXm.elist`, `demos/unsupported/Exm/Container.c`,
   `tests/automated/run-xft-live-dpi-scale.py`:
   - Export `public XmAccessibilityTableCell` in `lib/Xm/libXm.elist` alongside

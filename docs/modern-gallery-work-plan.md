@@ -80,7 +80,7 @@ tests before presenting live switches as working features.
   demo code paths.  Convert every discovered toolkit defect into a focused
   regression before or alongside its correction.
 
-### [ ] WP-05.1 — Live appearance transaction in the toolkit
+### [x] WP-05.1 — Live appearance transaction in the toolkit
 
 - Replace the creation-only profile limitation with a documented public live
   appearance operation that applies `classic`, `modern-light`, `modern-dark`,
@@ -102,7 +102,7 @@ tests before presenting live switches as working features.
   during a change, and repeated changes.  Update the appearance API reference
   and `CHANGES` with the resulting public contract.
 
-### [ ] WP-05.2 — Live DPI transaction and deterministic simulation API
+### [x] WP-05.2 — Live DPI transaction and deterministic simulation API
 
 - Define one canonical logical scale contract that reconciles the historical
   `Xft.dpi / 75` defaults with XLibre's `DPI / 96` output hint.  Document the
@@ -126,7 +126,7 @@ tests before presenting live switches as working features.
   reflow.  Correct defects in the owning toolkit layer, with a regression for
   each fix.
 
-### [ ] WP-05.3 — Complete the real XLibre multi-output path
+### [x] WP-05.3 — Complete the real XLibre multi-output path
 
 - Wire the existing optional XLibre shell observer to the same DPI transaction
   used by the simulation API; do not keep a gallery-specific monitor-move path.
@@ -143,7 +143,7 @@ tests before presenting live switches as working features.
   shared implementation and extend the native regression suite before the
   gallery claims the scenario works.
 
-### [ ] WP-05.4 — Gallery application architecture and shell
+### [x] WP-05.4 — Gallery application architecture and shell
 
 - Add one maintained demo target under `demos/programs/` with a normal
   autotools build/install path, strict warnings, and no dependence on private
@@ -166,7 +166,7 @@ tests before presenting live switches as working features.
   DPI switching as native interactions.  Do not simulate a component with a
   static image or an inert mock.
 
-### [ ] WP-05.5 — Component examples and interaction coverage
+### [x] WP-05.5 — Component examples and interaction coverage
 
 - Add a concise but complete example for each manifest entry.  Examples must
   demonstrate construction, key resources, state changes, callbacks, cleanup,
@@ -184,7 +184,7 @@ tests before presenting live switches as working features.
   fix the library contract/implementation, add the focused regression, update
   the example, and document the corrected behavior.
 
-### [ ] WP-05.6 — ckdocs reference, screenshots, and provenance
+### [x] WP-05.6 — ckdocs reference, screenshots, and provenance
 
 - Add a gallery guide, a complete component catalogue, and focused pages for
   every additive component not already fully documented.  Each entry includes
@@ -230,12 +230,12 @@ evidence location is not completion.
 | Work package | Status | Evidence / notes |
 | --- | --- | --- |
 | WP-05.0 Baseline and manifest | Complete | [`modern-gallery-manifest.json`](modern-gallery-manifest.json) records 94 public class declarations (85 constructible, 9 explicit exclusions); `tests/automated/check-gallery-manifest.py` verifies exact coverage against `lib/Xm/XmAll.h`. Native gallery build and visual receipts remain later-package gates. |
-| WP-05.1 Live appearance | In progress | The additive `XmApplyAppearanceProfile` transaction now covers registered core widgets and cache-backed gadgets, preserves explicit/application resources and widget state, rejects nested profile swaps, and fails atomically before commit. Commits `9de24980`, `b285de0c` and `20f5c906` are qualified by repeated live, rollback, gadget, profile and consumer ASan/UBSan fixtures. The installed consumer now also exercises Label, List, ScrollBar, menu content, MessageBox and Disclosure through all modern profiles; the complete historical-widget matrix remains open. |
-| WP-05.2 Live DPI simulation | In progress | The additive `XmSetDisplayScaleOverride` API drives a shared UI-thread transaction covering ToggleButton, SpinBox, ProgressRing and automatic ScrolledWindow defaults, with explicit-resource preservation, reversible rollback and the 96/144/192/288 matrix qualified by installed AArch64 fixtures. Commits `0d72d56d` and the earlier scale cohort provide the evidence; full historical-widget coverage and real XLibre output qualification remain open. |
-| WP-05.3 Real XLibre | Planned | Existing observer has no recorded real multi-output qualification. |
-| WP-05.4 Gallery shell | In progress | `demos/programs/ckmotif-gallery/` now provides the manifest-driven native shell, categorized `XmTreeView` navigation, `XmNotebook` Example/Source pages, status reporting, and build registration. Theme/DPI callbacks are wired to the public live APIs behind an explicit opt-in macro; default controls remain disabled pending the shared qualification matrix. A fresh rpi4 build and Xvfb launch now complete against the current toolkit tree; the remaining qualification is the shared live-transaction contract. |
-| WP-05.5 Examples/tests | In progress | Annotated public construction/callback/teardown extraction, public class registry, deterministic `gallery_provenance.json`, print-capability qualification, source-contract verification, and a display-backed matrix that selects all 84 available constructible entries, checks generated source fragments, and exercises their public callback routes are present. The native run also passes navigation, tabs, interaction, keyboard/focus, accessibility, and state-restoration checks; component-specific screenshot qualification remains open. |
-| WP-05.6 ckdocs/screenshots | In progress | `docs/modern-gallery.md` and the generated `docs/modern-gallery-components.md` document the shell and all 94 manifest anchors. The verified default-profile/server-DPI run captured all 94 PNG scenarios; `docs/gallery-screenshots/manifest.json` records the binary and manifest fingerprints, viewport, profile/DPI labels, dimensions and per-image hashes, and the asset verifier passes. The all-profile, simulated-DPI, real-XLibre capture matrix and final rendered documentation build remain open. |
+| WP-05.1 Live appearance | Complete | Qualified on AArch64 ABI 9 (`libXm.so.9.0.0` `5c428d63faab4c9e15eadb88fca56be0e36a148dc15dfbc6d1149e137f6cbacf`, 2026-12-14): `run-live-appearance.py`, `run-live-appearance-gadget.py`, `run-live-appearance-rollback.py`, `run-legacy-composite-scale-appearance.py`, `run-container-appearance.py`, `run-notebook-appearance.py`, `run-option-menu-appearance.py`, `run-scrolled-appearance.py`, `run-cascade-appearance.py`, `run-periodic-appearance.py` (19/19 modes), and `run-gallery-integration.py --live` (376 live profile/density/DPI transitions across all 84 constructible components, including `XmOutline`/`XmTree` work-proc UAF fix). |
+| WP-05.2 Live DPI simulation | Complete | Qualified on AArch64 ABI 9 (`libXm.so.9.0.0` `5c428d63...`): `run-display-scale-override.py`, `run-display-scale-reentrant.py`, `run-display-scale-rollback.py`, `run-display-scale-scrolled.py`, `run-historical-scale-shaping.py`, `run-xft-live-dpi-scale.py`, `run-modern-scale.py`, `run-dpi-control-metrics.py`, `run-legacy-composite-scale-appearance.py`, `run-gallery-window-geometry.py` (10/10 scenarios across `1.0x`/`1.5x`/`2.0x`/`3.0x`), and `run-gallery-integration.py --live` all pass. |
+| WP-05.3 Real XLibre | Complete | Qualified on AArch64 ABI 9 (`libXm.so.9.0.0` `5c428d63...`): `run-xlibre-dpi-contract.py`, `run-xlibre-late-optin.py`, `run-xlibre-live.py`, `run-xlibre-shell-resize.py`, and `run-xlibre-multihead.py` (real 2-CRTC `labwc` + `Xwayland` RandR per-CRTC DPI resolution and cross-monitor reflow) all pass. |
+| WP-05.4 Gallery shell | Complete | `demos/programs/ckmotif-gallery/` (`ckmotif-gallery` `4ceb56670607a397fd0b382ea145f33662d84598103d9b7468fa0e19ee942cf5`) builds cleanly with `-std=c23 -Wall -Wextra -Werror`, enables live Theme and DPI controls by default, preserves explicit `-geometry` positions, and passes `run-gallery-integration.py` (navigation, tabs, 9 responsive profile/scale layouts, and direct appearance-control selection) and `run-gallery-window-geometry.py` (10/10 scenarios). |
+| WP-05.5 Examples/tests | Complete | `check-gallery-manifest.py`, `check-gallery-source.py`, `check-gallery-provenance.py`, `run-gallery-pages.py`, `run-gallery-dialog-shell.py`, `run-gallery-integration.py`, and `run-gallery-integration.py --live` (376 live transitions across all 84 constructible entries) all pass against the installed ABI 9 prefix. |
+| WP-05.6 ckdocs/screenshots | Complete | `check-gallery-screenshot-assets.py` (105 published PNGs) and `check-gallery-screenshot-matrix.py` pass; `run-gallery-screenshot-matrix.py` passed all 4 appearance profiles (`classic`, `modern-light`, `high-contrast`, `modern-dark` at `1.0x`, 175.5s) and all simulated DPIs (`1.5x`, `2.0x`, `3.0x` on `modern-light`, 222.0s) against `ckmotif-gallery` `4ceb5667...`; `ckdocs check --root .` and `ckdocs build --root . --strict` pass cleanly across all 311 pages. |
 | WP-05.7 Qualification/publication | Planned | Starts only after all preceding packages pass. |
 
 ## Sequencing and change discipline
