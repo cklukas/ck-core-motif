@@ -160,6 +160,11 @@ char *XmAccessibilityActionName(XmAccessibility *, XmAccessibleId,
    quantization/validation and must call Changed when their state changes. */
 Boolean XmAccessibilitySetValue(XmAccessibility *, XmAccessibleId, double);
 Boolean XmAccessibilityFocus(XmAccessibility *, XmAccessibleId);
+/* Table cell lookup validates row/column bounds against the provider's query
+   dimensions, rejects stale or nonexistent cell IDs, and fails closed if the
+   provider retires the table node or destroys the bridge reentrantly. */
+XmAccessibleId XmAccessibilityTableCell(XmAccessibility *, XmAccessibleId,
+                                        int row, int column);
 /* Selection indexes enumerate selected direct children; -1/0/False denote
  * unsupported, stale or invalid queries. Mutations reject insensitive owners.
  * Providers must admit changes atomically and return False without side effects

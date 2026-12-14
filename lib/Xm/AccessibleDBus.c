@@ -251,6 +251,10 @@ static int cache_item(Build *b, DBusMessageIter *out, Transport *t,
   dbus_uint32_t role;
   if (!node || !XmAccessibilityQuery(t->owner, id, &info))
     return 0;
+  if (_XmAccessibilityNode(t->owner, id) != node || t->owner->destroy_requested) {
+    XmAccessibleInfoClear(&info);
+    return 0;
+  }
   if (!dbus_validate_utf8(text(info.name), NULL) ||
       !dbus_validate_utf8(text(info.description), NULL)) {
     XmAccessibleInfoClear(&info);
@@ -787,6 +791,12 @@ static DBusHandlerResult dispatch_inner(DBusConnection *connection,
                 "Accessible object is gone");
     return DBUS_HANDLER_RESULT_HANDLED;
   }
+  if (_XmAccessibilityNode(a, id) != node || a->destroy_requested) {
+    XmAccessibleInfoClear(&info);
+    error_reply(t, call, "org.freedesktop.DBus.Error.UnknownObject",
+                "Accessible object is gone");
+    return DBUS_HANDLER_RESULT_HANDLED;
+  }
   if (!dbus_validate_utf8(text(info.name), NULL) ||
       !dbus_validate_utf8(text(info.description), NULL) ||
       !dbus_validate_utf8(text(info.value_text), NULL)) {
@@ -1206,11 +1216,20 @@ static DBusHandlerResult dispatch_inner(DBusConnection *connection,
   }
   if (!strcmp(iface, TABLE) && node->provider.cell &&
       !strcmp(method, "GetAccessibleAt")) {
+    XmAccessibleId cell_id;
     if (!dbus_message_get_args(call, NULL, DBUS_TYPE_INT32, &index,
                                DBUS_TYPE_INT32, &end, DBUS_TYPE_INVALID) ||
         index < 0 || end < 0 || index >= info.rows || end >= info.columns)
       goto invalid;
-    reference(b, &out, t, node->provider.cell(node->data, index, end));
+    cell_id = XmAccessibilityTableCell(a, id, index, end);
+    if (_XmAccessibilityNode(a, id) != node || a->destroy_requested) {
+      dbus_message_unref(reply);
+      XmAccessibleInfoClear(&info);
+      error_reply(t, call, "org.freedesktop.DBus.Error.UnknownObject",
+                  "Accessible object is gone");
+      return DBUS_HANDLER_RESULT_HANDLED;
+    }
+    reference(b, &out, t, cell_id);
     goto done;
   }
 unsupported:

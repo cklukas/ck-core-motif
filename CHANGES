@@ -1,3 +1,24 @@
+- `lib/Xm/Accessible.h`, `lib/Xm/Accessible.c`, `lib/Xm/AccessibleDBus.c`,
+  `tests/accessibility/lifecycle.c`, `tests/Toolkit/Im/service.py`,
+  `docs/accessibility.md`:
+  - Add public checked `XmAccessibilityTableCell()` and route AT-SPI
+    `org.a11y.atspi.Table.GetAccessibleAt` through it so table-cell provider
+    callbacks run under `dispatch_depth` pinning, validate row/column bounds
+    against the provider's queried dimensions, reject stale or nonexistent
+    `XmAccessibleId` return values (emitting the null AT-SPI reference instead
+    of a dangling object path), and fail closed if the callback retires the
+    table node or requests bridge destruction.
+  - Reject malformed custom provider `query` projections with negative
+    `text_length` or half-configured/invalid table dimensions, fail closed when
+    a provider `query` callback calls `XmAccessibilityDestroy()`, and re-check
+    live node identity and `destroy_requested` after `XmAccessibilityQuery()`
+    in `AccessibleDBus.c` (`cache_item()` and `dispatch_inner()`).
+  - Guard `stop()` in `tests/Toolkit/Im/service.py` against signaling process
+    groups of already-reaped child processes (`p.poll() is not None`).
+  - Expand `tests/accessibility/lifecycle.c` with native and ASan/UBSan
+    regression coverage for `XmAccessibilityTableCell` bounds, stale cell IDs,
+    reentrant self-removal, malformed provider projections, and reentrant
+    bridge destruction during `query`.
 - `lib/Xm/Display.c`:
   - Skip fullscreen shells (`shell_w >= WidthOfScreen && shell_h >= HeightOfScreen`)
     in `scale_snapshot_shell()` so live DPI changes never shrink or clamp

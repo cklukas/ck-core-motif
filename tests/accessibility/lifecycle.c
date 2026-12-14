@@ -118,6 +118,47 @@ struct Reentrant {
   XtAppContext app;
   int calls;
 };
+struct TableFixture {
+  XmAccessibility *bridge;
+  XmAccessibleId table_id;
+  XmAccessibleId cell_id;
+  int rows;
+  int columns;
+  int remove_self;
+  int calls;
+};
+static Boolean table_fixture_query(XtPointer data, XmAccessibleInfo *info) {
+  struct TableFixture *tf = data;
+  info->role = XmACCESSIBLE_TABLE;
+  info->name = XtNewString("Contract table");
+  info->rows = tf->rows;
+  info->columns = tf->columns;
+  return True;
+}
+static XmAccessibleId table_fixture_cell(XtPointer data, int row, int col) {
+  struct TableFixture *tf = data;
+  ++tf->calls;
+  if (tf->remove_self) {
+    XmAccessibilityRemove(tf->bridge, tf->table_id);
+    return tf->cell_id;
+  }
+  return (row == 0 && col == 0) ? tf->cell_id : XmACCESSIBLE_NONE;
+}
+static Boolean bad_text_query(XtPointer data, XmAccessibleInfo *info) {
+  (void)data;
+  info->role = XmACCESSIBLE_TEXT;
+  info->name = XtNewString("Malformed text");
+  info->has_text = True;
+  info->text_length = -1;
+  return True;
+}
+static Boolean destroy_query(XtPointer data, XmAccessibleInfo *info) {
+  struct Reentrant *value = data;
+  ++value->calls;
+  info->name = XtNewString("Destroy during query");
+  XmAccessibilityDestroy(value->bridge);
+  return True;
+}
 static Boolean remove_query(XtPointer data, XmAccessibleInfo *info) {
   struct Reentrant *value = data;
   ++value->calls;
@@ -186,6 +227,50 @@ int main(int argc, char **argv) {
   require(!XmAccessibilityQuery(bridge, chain, &info) &&
               bridge->id_capacity == 64 && allocated(bridge) == native_bytes,
           "iterative deep-tree teardown retained nodes/index/child allocations");
+  /* Table cell & provider projection validation contracts. */
+  {
+    struct TableFixture tf = {bridge, 0, 0, 1, 1, 0, 0};
+    XmAccessibleProvider tp = {0}, bad_tp = {0}, bad_text = {0};
+    XmAccessibleId live_cell, stale_cell, bad_id;
+    tp.query = table_fixture_query;
+    tp.cell = table_fixture_cell;
+    tf.table_id = XmAccessibilityAdd(bridge, canvas_id, &tp, &tf);
+    live_cell = XmAccessibilityAdd(bridge, tf.table_id, &provider, &alive);
+    tf.cell_id = live_cell;
+    require(tf.table_id && live_cell, "table contract nodes");
+    require(XmAccessibilityTableCell(bridge, tf.table_id, 0, 0) == live_cell,
+            "valid table cell lookup failed");
+    require(XmAccessibilityTableCell(bridge, tf.table_id, -1, 0) == XmACCESSIBLE_NONE &&
+            XmAccessibilityTableCell(bridge, tf.table_id, 0, -1) == XmACCESSIBLE_NONE &&
+            XmAccessibilityTableCell(bridge, tf.table_id, 1, 0) == XmACCESSIBLE_NONE &&
+            XmAccessibilityTableCell(bridge, tf.table_id, 0, 1) == XmACCESSIBLE_NONE,
+            "out-of-bounds table cell lookup must fail closed");
+    /* Stale/removed cell ID returned by provider must be rejected. */
+    stale_cell = live_cell;
+    XmAccessibilityRemove(bridge, live_cell);
+    tf.cell_id = stale_cell;
+    require(XmAccessibilityTableCell(bridge, tf.table_id, 0, 0) == XmACCESSIBLE_NONE,
+            "stale cell ID escaped XmAccessibilityTableCell");
+    /* Reentrant self-removal during cell() must fail closed without leaking. */
+    tf.cell_id = canvas_id;
+    tf.remove_self = 1;
+    require(XmAccessibilityTableCell(bridge, tf.table_id, 0, 0) == XmACCESSIBLE_NONE,
+            "self-removing table cell lookup falsely succeeded");
+    require(!_XmAccessibilityNode(bridge, tf.table_id) && !bridge->retired_nodes,
+            "self-removing table cell leaked retired node");
+    /* Malformed half-table and negative text-length queries must fail closed. */
+    tf.rows = 2; tf.columns = -1; tf.remove_self = 0;
+    bad_tp.query = table_fixture_query;
+    bad_id = XmAccessibilityAdd(bridge, canvas_id, &bad_tp, &tf);
+    require(bad_id && !XmAccessibilityQuery(bridge, bad_id, &info),
+            "half-configured table projection was not rejected");
+    XmAccessibilityRemove(bridge, bad_id);
+    bad_text.query = bad_text_query;
+    bad_id = XmAccessibilityAdd(bridge, canvas_id, &bad_text, &alive);
+    require(bad_id && !XmAccessibilityQuery(bridge, bad_id, &info),
+            "negative text_length projection was not rejected");
+    XmAccessibilityRemove(bridge, bad_id);
+  }
   value.bridge = bridge; value.app = app; value.calls = 0;
   reentrant.query = remove_query;
   /* Set ID after registration while disconnected: no premature provider query. */
@@ -193,6 +278,20 @@ int main(int argc, char **argv) {
   require(value.id && !XmAccessibilityQuery(bridge, value.id, &info),
           "self-removing query falsely succeeded");
   require(value.calls == 1 && !bridge->retired_nodes, "retired callback node leaked");
+  /* Reentrant bridge destruction inside query() must fail closed and defer teardown. */
+  {
+    XmAccessibility *qbridge = XmAccessibilityCreate(shell, "Reentrant query destroy");
+    XmAccessibleId qcanvas = XmAccessibilityWidget(qbridge, canvas);
+    XmAccessibleProvider dq = {0};
+    struct Reentrant qval = {qbridge, 0, app, 0};
+    dq.query = destroy_query;
+    qval.id = XmAccessibilityAdd(qbridge, qcanvas, &dq, &qval);
+    require(qval.id && !XmAccessibilityQuery(qbridge, qval.id, &info),
+            "bridge-destroying query falsely succeeded");
+    require(qval.calls == 1 && qbridge->destroy_requested && qbridge->deferred_destroy,
+            "bridge-destroying query did not schedule deferred teardown");
+    XtAppProcessEvent(app, XtIMTimer);
+  }
   reentrant.query = action_query; reentrant.action = destroy_action;
   value.id = XmAccessibilityAdd(bridge, canvas_id, &reentrant, &value);
   require(XmAccessibilityAction(bridge, value.id, 0), "destroy action failed");

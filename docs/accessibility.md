@@ -103,7 +103,13 @@ contract; deferred internal storage is not ownership of application payloads.
 `XmAccessibleProvider` supplies query, bounded text range, action, action-name,
 focus, table-cell and value-setting callbacks. Query results contain role/state, names,
 optional screen extents, scalar text length/caret, action count and optional
-table dimensions. Screen extents are screen-pixel coordinates. Component
+table dimensions. Provider queries that report negative `text_length`, half-configured
+table dimensions (`(rows >= 0) != (columns >= 0)` or dimensions below `-1`), or
+that retire their node or destroy the bridge reentrantly fail closed and clear
+their output structure. `XmAccessibilityTableCell` validates row and column bounds
+against the queried table dimensions, pins dispatch storage across the provider
+callback, rejects stale or nonexistent cell IDs by returning `XmACCESSIBLE_NONE`,
+and is used by the AT-SPI `Table.GetAccessibleAt` handler. Screen extents are screen-pixel coordinates. Component
 `GetExtents` and `GetPosition` convert these to the requested AT-SPI origin:
 SCREEN uses the root screen, WINDOW uses the containing native shell through
 any number of semantic ancestors, and PARENT uses the immediate accessible

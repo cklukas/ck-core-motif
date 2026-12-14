@@ -53,14 +53,19 @@ def launch(args, name, **kw):
     return p
 
 def stop(p):
+    if p.poll() is not None:
+        return
     try:
         os.killpg(p.pid, signal.SIGTERM)
     except ProcessLookupError:
-        pass
+        return
     try:
         p.wait(timeout=4)
     except subprocess.TimeoutExpired:
-        os.killpg(p.pid, signal.SIGKILL)
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
         p.wait(timeout=4)
 
 def read(p):

@@ -1424,6 +1424,9 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
     Boolean result = n->provider.query(n->data, i);
     if (result && i->has_selection && (!n->provider.selection_count ||
         !n->provider.selected_child || !n->provider.child_selected)) result = False;
+    if (result && i->has_text && i->text_length < 0) result = False;
+    if (result && ((i->rows >= 0) != (i->columns >= 0) ||
+        i->rows < -1 || i->columns < -1)) result = False;
     if (result && i->has_value &&
         (!isfinite(i->minimum_value) || !isfinite(i->maximum_value) ||
          !isfinite(i->current_value) || !isfinite(i->minimum_increment) ||
@@ -1431,7 +1434,7 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
          i->current_value < i->minimum_value ||
          i->current_value > i->maximum_value))
       result = False;
-    if (_XmAccessibilityNode(a, id) != n) result = False;
+    if (_XmAccessibilityNode(a, id) != n || a->destroy_requested) result = False;
     if (!result)
       XmAccessibleInfoClear(i);
     return result;
@@ -2518,6 +2521,34 @@ Boolean XmAccessibilityFocus(XmAccessibility *a, XmAccessibleId id) {
   --a->dispatch_depth;
   _XmAccessibilityDispatchDone(a);
   return result;
+}
+
+XmAccessibleId XmAccessibilityTableCell(XmAccessibility *a, XmAccessibleId id,
+                                        int row, int column) {
+  XmAccessibleNode *n;
+  XmAccessibleInfo info;
+  XmAccessibleId cell = XmACCESSIBLE_NONE;
+  if (!a || row < 0 || column < 0) return XmACCESSIBLE_NONE;
+  ++a->dispatch_depth;
+  if (a->destroy_requested || !XmAccessibilityQuery(a, id, &info)) goto done;
+  if (info.rows < 0 || info.columns < 0 || row >= info.rows || column >= info.columns) {
+    XmAccessibleInfoClear(&info);
+    goto done;
+  }
+  XmAccessibleInfoClear(&info);
+  n = _XmAccessibilityNode(a, id);
+  if (!n || a->destroy_requested || !n->provider.cell) goto done;
+  cell = n->provider.cell(n->data, row, column);
+  if (a->destroy_requested || _XmAccessibilityNode(a, id) != n) {
+    cell = XmACCESSIBLE_NONE;
+    goto done;
+  }
+  if (cell != XmACCESSIBLE_NONE && !_XmAccessibilityNode(a, cell))
+    cell = XmACCESSIBLE_NONE;
+done:
+  --a->dispatch_depth;
+  _XmAccessibilityDispatchDone(a);
+  return cell;
 }
 
 XmAccessibleId XmAccessibilityAdd(XmAccessibility *a, XmAccessibleId parent, const XmAccessibleProvider *provider, XtPointer data) {
