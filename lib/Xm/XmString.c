@@ -4018,8 +4018,8 @@ SubStringPosition(
 #ifdef USE_XFT
 	    else {
 	      XGlyphInfo ext;
-	      XftTextExtentsUtf8(_XmRendDisplay(entry), _XmRendXftFont(entry),
-	                      (FcChar8*)a, begin, &ext);
+	      _XmXftTextExtentsUtf8(_XmRendDisplay(entry), _XmRendXftFont(entry),
+	                      (const FcChar8*)a, begin, &ext);
 	      *under_begin = x + ext.xOff;
 	    }
 #endif
@@ -4032,8 +4032,8 @@ SubStringPosition(
 #ifdef USE_XFT
 	    else {
 	      XGlyphInfo ext;
-	      XftTextExtentsUtf8(_XmRendDisplay(entry), _XmRendXftFont(entry),
-	                      (FcChar8*)b, under_seg_len, &ext);
+	      _XmXftTextExtentsUtf8(_XmRendDisplay(entry), _XmRendXftFont(entry),
+	                      (const FcChar8*)b, under_seg_len, &ext);
 	      width = ext.xOff;
 	    }
 #endif
@@ -7097,9 +7097,9 @@ ComputeMetrics(XmRendition rend,
 	     * ascent+descent clips fonts with leading and makes mixed-font compound
 	     * strings vertically inconsistent with the Xft text renderer. */
 	    hi = _XmRendXftFont(rend)->height;
-	    XftTextExtentsUtf8(_XmRendDisplay(rend),
+	    _XmXftTextExtentsUtf8(_XmRendDisplay(rend),
 		    _XmRendXftFont(rend),
-		    text, byte_count,
+		    (const FcChar8 *)text, byte_count,
 		    &info);
 	    wid = info.xOff;
 	  }

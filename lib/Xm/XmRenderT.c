@@ -3927,6 +3927,428 @@ _XmXftDrawEvict(Display *display, Window window)
 	}
 }
 
+#define XFT_FALLBACK_CACHE_SIZE 32
+
+typedef struct _XftFallbackEntry {
+  double pixel_size;
+  double dpi;
+  int weight;
+  int slant;
+  XftFont *font;
+  unsigned long lru;
+} XftFallbackEntry;
+
+typedef struct _XftFallbackTable {
+  struct _XftFallbackTable *next;
+  Display *display;
+  unsigned long lru_clock;
+  XftFallbackEntry entries[XFT_FALLBACK_CACHE_SIZE];
+} XftFallbackTable;
+
+static XftFallbackTable *xft_fallback_tables = NULL; /* process lock */
+
+static Boolean
+XftDoubleNear(double a, double b)
+{
+  double diff = a - b;
+  return diff >= -0.01 && diff <= 0.01;
+}
+
+static int
+XftFallbackTableClose(Display *display, XExtCodes *codes)
+{
+  XftFallbackTable **link, *table = NULL;
+  int i;
+
+  (void) codes;
+  _XmProcessLock();
+  for (link = &xft_fallback_tables; (table = *link) != NULL; link = &table->next)
+    if (table->display == display)
+      {
+	*link = table->next;
+	break;
+      }
+  _XmProcessUnlock();
+
+  if (table != NULL)
+    {
+      for (i = 0; i < XFT_FALLBACK_CACHE_SIZE; ++i)
+	if (table->entries[i].font != NULL)
+	  XftFontClose(display, table->entries[i].font);
+      XtFree((char *) table);
+    }
+  return 0;
+}
+
+/* The caller holds the process lock. */
+static XftFallbackTable *
+XftFallbackTableFor(Display *display, Boolean create)
+{
+  XftFallbackTable *table;
+  XExtCodes *codes;
+
+  for (table = xft_fallback_tables; table != NULL; table = table->next)
+    if (table->display == display)
+      return table;
+  if (!create)
+    return NULL;
+
+  codes = XAddExtension(display);
+  if (codes == NULL)
+    return NULL;
+  table = (XftFallbackTable *) XtCalloc(1, sizeof(XftFallbackTable));
+  if (table == NULL)
+    return NULL;
+  table->display = display;
+  (void) XESetCloseDisplay(display, codes->extension, XftFallbackTableClose);
+  table->next = xft_fallback_tables;
+  xft_fallback_tables = table;
+  return table;
+}
+
+static void
+XftPrimaryStyleKey(XftFont *primary, double *pixel_size, double *dpi,
+		   int *weight, int *slant)
+{
+  *pixel_size = 12.0;
+  *dpi = 96.0;
+  *weight = FC_WEIGHT_REGULAR;
+  *slant = FC_SLANT_ROMAN;
+  if (primary == NULL || primary->pattern == NULL)
+    return;
+  (void) FcPatternGetDouble(primary->pattern, FC_PIXEL_SIZE, 0, pixel_size);
+  (void) FcPatternGetDouble(primary->pattern, FC_DPI, 0, dpi);
+  (void) FcPatternGetInteger(primary->pattern, FC_WEIGHT, 0, weight);
+  (void) FcPatternGetInteger(primary->pattern, FC_SLANT, 0, slant);
+}
+
+static XftFont *
+XftFindFallbackFont(Display *display, XftFont *primary, FcChar32 ucs4)
+{
+  double pixel_size, dpi, size_val;
+  int weight, slant, int_val;
+  FcBool bool_val;
+  XftFallbackTable *table;
+  XftFont *found = NULL;
+  XftFont *evicted = NULL;
+  FcPattern *pat = NULL;
+  FcPattern *match = NULL;
+  FcCharSet *cs = NULL;
+  FcResult result;
+  int i, slot;
+  unsigned long oldest;
+
+  if (display == NULL || primary == NULL || primary->pattern == NULL)
+    return primary;
+
+  XftPrimaryStyleKey(primary, &pixel_size, &dpi, &weight, &slant);
+
+  /* Fast lookup in per-display fallback cache. */
+  _XmProcessLock();
+  table = XftFallbackTableFor(display, False);
+  if (table != NULL)
+    {
+      for (i = 0; i < XFT_FALLBACK_CACHE_SIZE; ++i)
+	{
+	  XftFallbackEntry *e = &table->entries[i];
+	  if (e->font != NULL &&
+	      e->weight == weight &&
+	      e->slant == slant &&
+	      XftDoubleNear(e->pixel_size, pixel_size) &&
+	      XftDoubleNear(e->dpi, dpi) &&
+	      XftCharExists(display, e->font, ucs4))
+	    {
+	      e->lru = ++table->lru_clock;
+	      found = e->font;
+	      break;
+	    }
+	}
+    }
+  _XmProcessUnlock();
+  if (found != NULL)
+    return found;
+
+  /* Resolve via Fontconfig outside the process lock. */
+  pat = FcPatternCreate();
+  cs = FcCharSetCreate();
+  if (pat == NULL || cs == NULL)
+    {
+      if (cs != NULL) FcCharSetDestroy(cs);
+      if (pat != NULL) FcPatternDestroy(pat);
+      return primary;
+    }
+
+  FcCharSetAddChar(cs, ucs4);
+  FcPatternAddCharSet(pat, FC_CHARSET, cs);
+  if (FcPatternGetDouble(primary->pattern, FC_PIXEL_SIZE, 0, &size_val) == FcResultMatch)
+    FcPatternAddDouble(pat, FC_PIXEL_SIZE, size_val);
+  else if (FcPatternGetDouble(primary->pattern, FC_SIZE, 0, &size_val) == FcResultMatch)
+    FcPatternAddDouble(pat, FC_SIZE, size_val);
+  if (FcPatternGetDouble(primary->pattern, FC_DPI, 0, &size_val) == FcResultMatch)
+    FcPatternAddDouble(pat, FC_DPI, size_val);
+  FcPatternAddInteger(pat, FC_WEIGHT, weight);
+  FcPatternAddInteger(pat, FC_SLANT, slant);
+  if (FcPatternGetBool(primary->pattern, FC_ANTIALIAS, 0, &bool_val) == FcResultMatch)
+    FcPatternAddBool(pat, FC_ANTIALIAS, bool_val);
+  if (FcPatternGetBool(primary->pattern, FC_HINTING, 0, &bool_val) == FcResultMatch)
+    FcPatternAddBool(pat, FC_HINTING, bool_val);
+  if (FcPatternGetInteger(primary->pattern, FC_HINT_STYLE, 0, &int_val) == FcResultMatch)
+    FcPatternAddInteger(pat, FC_HINT_STYLE, int_val);
+  if (FcPatternGetInteger(primary->pattern, FC_RGBA, 0, &int_val) == FcResultMatch)
+    FcPatternAddInteger(pat, FC_RGBA, int_val);
+
+  FcConfigSubstitute(NULL, pat, FcMatchPattern);
+  FcDefaultSubstitute(pat);
+  match = FcFontMatch(NULL, pat, &result);
+  FcCharSetDestroy(cs);
+  FcPatternDestroy(pat);
+
+  if (match == NULL)
+    return primary;
+
+  found = XftFontOpenPattern(display, match);
+  if (found == NULL)
+    {
+      FcPatternDestroy(match);
+      return primary;
+    }
+
+  if (!XftCharExists(display, found, ucs4))
+    {
+      XftFontClose(display, found);
+      return primary;
+    }
+
+  _XmProcessLock();
+  table = XftFallbackTableFor(display, True);
+  if (table != NULL)
+    {
+      /* Avoid duplicate cache slots if another thread just inserted one. */
+      for (i = 0; i < XFT_FALLBACK_CACHE_SIZE; ++i)
+	{
+	  XftFallbackEntry *e = &table->entries[i];
+	  if (e->font != NULL &&
+	      e->weight == weight &&
+	      e->slant == slant &&
+	      XftDoubleNear(e->pixel_size, pixel_size) &&
+	      XftDoubleNear(e->dpi, dpi) &&
+	      XftCharExists(display, e->font, ucs4))
+	    {
+	      e->lru = ++table->lru_clock;
+	      evicted = found;
+	      found = e->font;
+	      goto done_insert;
+	    }
+	}
+
+      slot = 0;
+      oldest = ULONG_MAX;
+      for (i = 0; i < XFT_FALLBACK_CACHE_SIZE; ++i)
+	{
+	  if (table->entries[i].font == NULL)
+	    {
+	      slot = i;
+	      break;
+	    }
+	  if (table->entries[i].lru < oldest)
+	    {
+	      oldest = table->entries[i].lru;
+	      slot = i;
+	    }
+	}
+      evicted = table->entries[slot].font;
+      table->entries[slot].pixel_size = pixel_size;
+      table->entries[slot].dpi = dpi;
+      table->entries[slot].weight = weight;
+      table->entries[slot].slant = slant;
+      table->entries[slot].font = found;
+      table->entries[slot].lru = ++table->lru_clock;
+    }
+  else
+    {
+      evicted = found;
+      found = primary;
+    }
+done_insert:
+  _XmProcessUnlock();
+
+  if (evicted != NULL)
+    XftFontClose(display, evicted);
+  return found;
+}
+
+static Boolean
+XftUtf8NeedsFallback(Display *display, XftFont *font, const FcChar8 *s, int len)
+{
+  int i, n;
+  FcChar32 ucs4;
+  Boolean non_ascii = False;
+
+  if (display == NULL || font == NULL || s == NULL || len <= 0)
+    return False;
+  for (i = 0; i < len; ++i)
+    if (s[i] >= 0x80)
+      {
+	non_ascii = True;
+	break;
+      }
+  if (!non_ascii)
+    return False;
+
+  for (i = 0; i < len; )
+    {
+      n = FcUtf8ToUcs4(s + i, &ucs4, len - i);
+      if (n <= 0)
+	{
+	  i += 1;
+	  continue;
+	}
+      if (ucs4 >= 0x80 && !XftCharExists(display, font, ucs4))
+	return True;
+      i += n;
+    }
+  return False;
+}
+
+void
+_XmXftTextExtentsUtf8(Display *display, XftFont *font,
+		      const FcChar8 *s, int len, XGlyphInfo *extents)
+{
+  int off = 0;
+  int total_xOff = 0;
+  int min_x = 0, max_x = 0, min_y = 0, max_y = 0;
+  Boolean have_box = False;
+
+  if (extents == NULL)
+    return;
+  memset(extents, 0, sizeof(*extents));
+  if (display == NULL || font == NULL || s == NULL || len <= 0)
+    return;
+
+  if (!XftUtf8NeedsFallback(display, font, s, len))
+    {
+      XftTextExtentsUtf8(display, font, s, len, extents);
+      return;
+    }
+
+  while (off < len)
+    {
+      FcChar32 ucs4 = 0;
+      int n = FcUtf8ToUcs4(s + off, &ucs4, len - off);
+      int step = (n > 0) ? n : 1;
+      XftFont *run_font = (n > 0 && ucs4 >= 0x80 && !XftCharExists(display, font, ucs4))
+			    ? XftFindFallbackFont(display, font, ucs4)
+			    : font;
+      int run_start = off;
+      int run_end = off + step;
+
+      while (run_end < len)
+	{
+	  FcChar32 next_u = 0;
+	  int next_n = FcUtf8ToUcs4(s + run_end, &next_u, len - run_end);
+	  int next_step = (next_n > 0) ? next_n : 1;
+	  XftFont *next_font = (next_n > 0 && next_u >= 0x80 && !XftCharExists(display, font, next_u))
+				 ? XftFindFallbackFont(display, font, next_u)
+				 : font;
+	  if (next_font != run_font)
+	    break;
+	  run_end += next_step;
+	}
+
+      {
+	XGlyphInfo run_ext;
+	int bx0, bx1, by0, by1;
+
+	XftTextExtentsUtf8(display, run_font, s + run_start, run_end - run_start, &run_ext);
+	bx0 = total_xOff - run_ext.x;
+	bx1 = bx0 + run_ext.width;
+	by0 = -run_ext.y;
+	by1 = by0 + run_ext.height;
+	if (!have_box)
+	  {
+	    min_x = bx0; max_x = bx1;
+	    min_y = by0; max_y = by1;
+	    have_box = True;
+	  }
+	else
+	  {
+	    if (bx0 < min_x) min_x = bx0;
+	    if (bx1 > max_x) max_x = bx1;
+	    if (by0 < min_y) min_y = by0;
+	    if (by1 > max_y) max_y = by1;
+	  }
+	total_xOff += run_ext.xOff;
+      }
+
+      off = run_end;
+    }
+
+  if (have_box)
+    {
+      extents->x = (short)(-min_x);
+      extents->y = (short)(-min_y);
+      extents->width = (unsigned short)(max_x > min_x ? max_x - min_x : 0);
+      extents->height = (unsigned short)(max_y > min_y ? max_y - min_y : 0);
+    }
+  extents->xOff = (short)total_xOff;
+  extents->yOff = 0;
+}
+
+void
+_XmXftDrawStringUtf8(Display *display, XftDraw *draw, const XftColor *color,
+		     XftFont *font, int x, int y,
+		     const FcChar8 *s, int len)
+{
+  int off = 0;
+  int cur_x = x;
+
+  if (display == NULL || draw == NULL || color == NULL || font == NULL ||
+      s == NULL || len <= 0)
+    return;
+
+  if (!XftUtf8NeedsFallback(display, font, s, len))
+    {
+      XftDrawStringUtf8(draw, color, font, x, y, (const XftChar8 *)s, len);
+      return;
+    }
+
+  while (off < len)
+    {
+      FcChar32 ucs4 = 0;
+      int n = FcUtf8ToUcs4(s + off, &ucs4, len - off);
+      int step = (n > 0) ? n : 1;
+      XftFont *run_font = (n > 0 && ucs4 >= 0x80 && !XftCharExists(display, font, ucs4))
+			    ? XftFindFallbackFont(display, font, ucs4)
+			    : font;
+      int run_start = off;
+      int run_end = off + step;
+
+      while (run_end < len)
+	{
+	  FcChar32 next_u = 0;
+	  int next_n = FcUtf8ToUcs4(s + run_end, &next_u, len - run_end);
+	  int next_step = (next_n > 0) ? next_n : 1;
+	  XftFont *next_font = (next_n > 0 && next_u >= 0x80 && !XftCharExists(display, font, next_u))
+				 ? XftFindFallbackFont(display, font, next_u)
+				 : font;
+	  if (next_font != run_font)
+	    break;
+	  run_end += next_step;
+	}
+
+      XftDrawStringUtf8(draw, color, run_font, cur_x, y,
+			(const XftChar8 *)(s + run_start), run_end - run_start);
+      if (run_end < len)
+	{
+	  XGlyphInfo run_ext;
+	  XftTextExtentsUtf8(display, run_font, s + run_start, run_end - run_start, &run_ext);
+	  cur_x += run_ext.xOff;
+	}
+
+      off = run_end;
+    }
+}
+
 void
 _XmXftDrawString2(Display *display, Window window, GC gc, XftFont *font, int bpc,
 #if NeedWidePrototypes
@@ -3952,8 +4374,8 @@ _XmXftDrawString2(Display *display, Window window, GC gc, XftFont *font, int bpc
     switch (bpc)
     {
 	case 1:
-		XftDrawStringUtf8(draw, &xftcol, font,
-			x, y, (XftChar8 *)s, len);
+		_XmXftDrawStringUtf8(display, draw, &xftcol, font,
+			x, y, (const FcChar8 *)s, len);
 		break;
 	case 2:
 		XftDrawString16(draw, &xftcol, font,
@@ -3998,8 +4420,8 @@ _XmXftDrawString(Display *display, Window window, XmRendition rend, int bpc,
 	switch (bpc)
 	{
 	    case 1:
-	        XftTextExtentsUtf8(display, _XmRendXftFont(rend),
-		                (FcChar8*)s, len, &ext);
+	        _XmXftTextExtentsUtf8(display, _XmRendXftFont(rend),
+		                (const FcChar8*)s, len, &ext);
 		break;
 	    case 2:
 	        XftTextExtents16(display, _XmRendXftFont(rend),
@@ -4057,8 +4479,8 @@ _XmXftDrawString(Display *display, Window window, XmRendition rend, int bpc,
     switch (bpc)
     {
 	case 1:
-		XftDrawStringUtf8(draw, &fg_color, _XmRendXftFont(rend),
-			x, y, (XftChar8 *)s, len);
+		_XmXftDrawStringUtf8(display, draw, &fg_color, _XmRendXftFont(rend),
+			x, y, (const FcChar8 *)s, len);
 		break;
 	case 2:
 		XftDrawString16(draw, &fg_color, _XmRendXftFont(rend),

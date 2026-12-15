@@ -284,6 +284,12 @@ void _XmXftDrawString2(Display *display, Window window, GC gc, XftFont *font, in
 
 void _XmXftSetClipRectangles(Display *display, Window window, Position x, Position y, XRectangle *rects, int n);
 
+void _XmXftTextExtentsUtf8(Display *display, XftFont *font,
+			   const FcChar8 *s, int len, XGlyphInfo *extents);
+void _XmXftDrawStringUtf8(Display *display, XftDraw *draw, const XftColor *color,
+			  XftFont *font, int x, int y,
+			  const FcChar8 *s, int len);
+
 XftColor _XmXftGetXftColor(Display *display, Colormap colormap, Pixel color);
 unsigned int _XmXftColorCacheCount(Display *display);
 

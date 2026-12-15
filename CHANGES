@@ -1,3 +1,15 @@
+- `lib/Xm/XmRenderT.c`, `lib/Xm/XmRenderTI.h`, `lib/Xm/XmString.c`,
+  `tests/automated/check-xft-utf8-fallback.c`:
+  - Add per-glyph Fontconfig fallback with a bounded per-display LRU cache
+    (cleaned up on `XCloseDisplay`) to `_XmXftTextExtentsUtf8()` and
+    `_XmXftDrawStringUtf8()`, and route `XmString` Xft UTF-8 measurement,
+    underline extent calculation, and drawing through them. Non-Latin glyphs
+    (such as CJK) missing from the primary Xft font now render and measure
+    using matching installed fallback fonts instead of `.notdef` boxes across
+    all `XmString`-based widgets (`XmTabStack`, `XmLabel`, `XmPushButton`,
+    `XmList`, menus), while preserving existing `XftDraw` clip regions and
+    keeping a zero-overhead ASCII fast path.
+  - Add `tests/automated/check-xft-utf8-fallback.c` regression test.
 - `lib/Xm/Outline.c`, `lib/Xm/Tree.c`, `demos/programs/ckmotif-gallery/gallery.c`,
   `tests/automated/check-periodic-appearance.c`, `docs/modern-gallery-work-plan.md`:
   - Fix use-after-free in `XmOutline` and `XmTree` (`MoveNodesTimer`): remove
