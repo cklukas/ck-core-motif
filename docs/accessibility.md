@@ -58,6 +58,13 @@ widgets can query `XmAccessibilityGetDefault(widget)` to obtain the active
 `XtAppContext` bridge (or `NULL` when session accessibility is disabled) and
 attach semantic child providers transparently.
 
+Popup `XmDialogShell` windows attach directly under the application root with
+role `XmACCESSIBLE_DIALOG` (`16`, `ATSPI_ROLE_DIALOG`), derive their accessible
+name from `XtNtitle` (populated by `XmNdialogTitle` on managed
+`XmBulletinBoard` dialogs), expose `STATE_MODAL` when a managed modal
+`XmBulletinBoard` child is present, and emit AT-SPI `Window:Activate` /
+`Window:Deactivate` notifications alongside top-level frames.
+
 All calls, provider queries, callbacks and event dispatch run on the owning Xt
 UI thread. The transport does not make background calls into Xt. Do not free
 provider closures while their nodes remain registered.

@@ -21,17 +21,31 @@ concurrency:
 
 jobs:
   build-test:
-    name: Build and test (${{ matrix.compiler }})
-    runs-on: ubuntu-24.04-arm
+    name: Build and test (${{ matrix.arch }}, ${{ matrix.compiler }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
         include:
-          - compiler: GCC
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            compiler: GCC
             cc: gcc-14
             cxx: g++-14
-          - compiler: Clang
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            compiler: Clang
+            cc: clang-19
+            cxx: clang++-19
+          - arch: x86_64
+            runner: ubuntu-24.04
+            compiler: GCC
+            cc: gcc-14
+            cxx: g++-14
+          - arch: x86_64
+            runner: ubuntu-24.04
+            compiler: Clang
             cc: clang-19
             cxx: clang++-19
     steps:
@@ -40,14 +54,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            at-spi2-core autoconf automake bison build-essential clang-19 dbus dbus-daemon flex \
-            fonts-dejavu-core fonts-wqy-microhei gcc-14 g++-14 imagemagick labwc libatspi2.0-dev \
-            libclang-rt-19-dev libdbus-1-dev libfontconfig-dev libfreetype-dev libharfbuzz-dev \
-            libicu-dev libjpeg-dev libpixman-1-dev libpng-dev librsvg2-dev libtool libwayland-dev \
+            at-spi2-core autoconf automake bison build-essential clang-19 dbus dbus-daemon \
+            espeak-ng flex fonts-dejavu-core fonts-lohit-deva fonts-noto-color-emoji \
+            fonts-wqy-microhei gcc-14 g++-14 gir1.2-atspi-2.0 gir1.2-glib-2.0 gir1.2-ibus-1.0 \
+            ibus ibus-m17n imagemagick labwc libatspi2.0-dev libclang-rt-19-dev libdbus-1-dev \
+            libfontconfig-dev libfreetype-dev libglib2.0-bin libharfbuzz-dev libicu-dev \
+            libjpeg-dev libpixman-1-dev libpng-dev librsvg2-dev libtool libwayland-dev \
             libx11-dev libxcursor-dev libxext-dev libxfixes-dev libxft-dev libxinerama-dev \
             libxkbcommon-dev libxmu-dev libxpm-dev libxrandr-dev libxrender-dev libxt-dev \
-            m4 netpbm pkg-config python3 wayland-protocols wlr-randr x11-apps x11-utils xauth xbitmaps \
-            xfonts-100dpi xfonts-75dpi xfonts-base xfonts-utils xvfb xwayland
+            libxtst-dev m17n-db m4 netpbm openbox orca pkg-config python3 python3-gi \
+            speech-dispatcher speech-dispatcher-espeak-ng wayland-protocols wlr-randr \
+            x11-apps x11-utils xauth xbitmaps xdotool xfonts-100dpi xfonts-75dpi xfonts-base \
+            xfonts-utils xvfb xwayland
       - name: Build and install CK Core Motif with hardening
         run: |
           set -eu
@@ -83,6 +101,14 @@ jobs:
           export TMPDIR="$RUNNER_TEMP/suite-tmp"
           export CC='${{ matrix.cc }}'
           python3 tests/automated/run-suite.py "$RUNNER_TEMP/motif" "$RUNNER_TEMP/suite"
+      - name: Run sanitized C++ support-library check (WP-09)
+        run: |
+          set -eu
+          export TMPDIR="$RUNNER_TEMP/suite-tmp"
+          python3 tests/automated/run-cpp-support-prototype.py \
+            --prefix "$RUNNER_TEMP/motif" \
+            --out "$RUNNER_TEMP/suite/cpp-support-sanitize" \
+            --cxx '${{ matrix.cxx }}' --sanitize
       - name: Run component gallery checks
         run: |
           set -eu
@@ -110,7 +136,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: logs-${{ matrix.cc }}
+          name: logs-${{ matrix.arch }}-${{ matrix.cc }}
           path: |
             ${{ runner.temp }}/motif-logs
             ${{ runner.temp }}/suite
@@ -119,8 +145,16 @@ jobs:
           retention-days: 14
 
   fuzz-replay:
-    name: Fuzz corpus replay
-    runs-on: ubuntu-24.04-arm
+    name: Fuzz corpus replay (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - arch: x86_64
+            runner: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - name: Install clang with libFuzzer support
@@ -139,7 +173,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: fuzz-replay-logs
+          name: fuzz-replay-logs-${{ matrix.arch }}
           path: ${{ runner.temp }}/fuzz-replay/logs
           if-no-files-found: warn
           retention-days: 14

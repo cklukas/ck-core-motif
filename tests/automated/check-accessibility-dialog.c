@@ -44,19 +44,30 @@ int main(int argc, char **argv)
     CHECK(accessibility != NULL);
     CHECK(XmAccessibilityAttachShell(accessibility, shell));
     for (i = 0; i < XtNumber(dialog_cases); ++i) {
+        XmString title = XmStringCreateLocalized((char *)dialog_cases[i].name);
         XmString value = XmStringCreateLocalized((char *)dialog_cases[i].message);
+        XmAccessibleId dialog_shell_id;
         dialog = dialog_cases[i].construct(shell, (char *)dialog_cases[i].name, NULL, 0);
-        XtVaSetValues(dialog, XmNmessageString, value, NULL);
+        XtVaSetValues(dialog, XmNdialogTitle, title, XmNmessageString, value,
+                      XmNdialogStyle, XmDIALOG_PRIMARY_APPLICATION_MODAL, NULL);
+        XmStringFree(title);
         XmStringFree(value);
         XtManageChild(dialog);
         XmAccessibilityRefresh(accessibility);
+        dialog_shell_id = XmAccessibilityWidget(accessibility, XtParent(dialog));
         dialog_id = XmAccessibilityWidget(accessibility, dialog);
         message = XmMessageBoxGetChild(dialog, XmDIALOG_MESSAGE_LABEL);
         ok = XmMessageBoxGetChild(dialog, XmDIALOG_OK_BUTTON);
         message_id = XmAccessibilityWidget(accessibility, message);
         ok_id = XmAccessibilityWidget(accessibility, ok);
-        CHECK(dialog_id != XmACCESSIBLE_NONE && message_id != XmACCESSIBLE_NONE &&
+        CHECK(dialog_shell_id != XmACCESSIBLE_NONE &&
+              dialog_id != XmACCESSIBLE_NONE && message_id != XmACCESSIBLE_NONE &&
               ok_id != XmACCESSIBLE_NONE);
+        CHECK(XmAccessibilityQuery(accessibility, dialog_shell_id, &info));
+        CHECK(info.role == XmACCESSIBLE_DIALOG &&
+              (info.states & XmACCESSIBLE_STATE(16)) != 0 &&
+              info.name != NULL && strcmp(info.name, dialog_cases[i].name) == 0);
+        XmAccessibleInfoClear(&info);
         CHECK(XmAccessibilityQuery(accessibility, dialog_id, &info));
         CHECK(info.role == XmACCESSIBLE_PANEL);
         XmAccessibleInfoClear(&info);

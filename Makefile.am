@@ -1689,4 +1689,11 @@ EXTRA_DIST += tests/automated/check-mrm-value-bounds.c \
               tests/automated/run-elevated-button-label-bg.py \
               docs/wayland-backend.md \
               tests/automated/check-wayland-backend.c \
-              tests/automated/run-wayland-backend.py
+              tests/automated/run-wayland-backend.py \
+              tests/Toolkit/Im/ibus_engine.py \
+              tests/Toolkit/Im/local_compose.Compose \
+              tests/Toolkit/Im/local_compose.c \
+              tests/Toolkit/Im/local_compose.py \
+              tests/automated/run-ime-local-compose.py \
+              tests/automated/run-ime-ibus-service.py \
+              tests/automated/run-accessibility-orca-journey.py

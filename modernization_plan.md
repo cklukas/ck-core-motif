@@ -562,14 +562,22 @@ highest-risk remaining boundaries into explicit tested contracts.
 new native failures have regressions or explicit limits, and the status page
 does not overstate external-IME or sanitizer acceptance.
 
-**Status (2026-10-24):** phase 1 is implemented and documented for the
-qualified AArch64 Linux cohort. The installed native fixtures cover scalar and
-grapheme movement, the maintained mixed-script/fallback corpus, local Compose,
-real IBus XIM commit/cancellation and focused provider restart/loss behavior,
-plus UTF-8 clipboard round trips. `docs/native-text-ime-matrix.md` records
-the exact evidence boundary and keeps x86_64, broader provider/engine
-interoperability, candidate panels and sanitizer exit ownership as explicit
-open gates. The matrix does not treat unavailable services or interposed
+**Status (2026-12-19):** automated headless qualification expanded on ABI 9 and
+wired into `.github/workflows/build.yml` for both `arm64` (`ubuntu-24.04-arm`)
+and `x86_64` (`ubuntu-24.04`). The installed native fixtures (`run-ime-local-compose.py`
+and `run-ime-ibus-service.py`, discovered directly by `run-suite.py`) cover
+scalar and grapheme movement, the maintained mixed-script/fallback corpus,
+local Compose/dead keys and standalone `U+0301` combining-mark commits
+(`local_compose.py`), real IBus/m17n XIM commit/cancellation/restart/loss and
+standalone `U+0308` combining-mark commits (`service.py`), plus UTF-8 clipboard
+round trips. On Debian 13 AArch64 (`ckdev`, `libXm.so.9.0.0`
+`bcd6cc45c39daf143d005f1037997a8292420d4dace4cef3e9ef9d2382043ee9`), both GCC
+and Clang consumer runs pass; `ibus-x11` 1.5.32 returning `XLookupNone` for
+`m17n:t:unicode` `0300`/`0301` is recorded as an upstream provider boundary
+rather than substituted. Live `x86_64` runner execution happens in GitHub
+Actions CI (`ubuntu-24.04`); broader non-IBus provider interoperability,
+candidate panels and matrix-wide sanitizer exit ownership remain explicit
+boundaries. The matrix never treats unavailable services or interposed
 callbacks as provider passes.
 
 ### WP-07: Screen-reader usability and semantic completion
@@ -597,14 +605,22 @@ fixtures alone cannot establish.
 **Complete when:** the selected journeys and native semantic tests pass from an
 installed prefix and the documentation names their real scope and limitations.
 
-**Status (2026-10-24):** phase 1 is implemented and qualified on the native
-AArch64 installed cohort. Native/provider fixtures cover roles, names, states,
-actions, selection, text events, modality and destruction/reentrancy for the
-listed surfaces, with focused AT-SPI observers and a bounded Orca/eSpeak
-baseline. `docs/accessibility-journey-matrix.md` records the distinction
-between those protocol results and real-client usability. Complete x86_64,
-all desktop screen-readers, application journeys and clean sanitizer exit
-ownership remain explicit gates.
+**Status (2026-12-19):** expanded ABI 9 native semantics and headless
+Orca/eSpeak-NG qualification are implemented, verified on Debian 13 AArch64
+(`ckdev`), and wired into `.github/workflows/build.yml` for both `arm64`
+(`ubuntu-24.04-arm`) and `x86_64` (`ubuntu-24.04`). `XmDialogShell` now exposes
+`XmACCESSIBLE_DIALOG` (`16`), `XtNtitle`-backed accessible names
+(`XmNdialogTitle`), `STATE_MODAL`, and `Window:Activate`/`Deactivate` D-Bus
+events. `run-suite.py` discovers and runs `run-accessibility-orca-journey.py`
+alongside the native semantic suites, exercising MenuBar pulldowns, right-click
+PopupMenus, modal Dialog announcements, List selection, Disclosure toggles,
+ScrollBar `Value` updates and `PropertyChange:accessible-value` signals, and
+per-edit `TextChanged`/`TextCaretMoved` notifications on both `XmTextField` and
+`XmText` (23/23 required Orca utterances and 5,342,694 bytes synthesized PCM on
+AArch64 with both GCC and Clang). `docs/accessibility-journey-matrix.md`
+records the verified receipts and explicit boundaries (live `x86_64` runner
+receipts produced in CI, other screen readers, full desktop applications and
+matrix-wide sanitizer exit ownership).
 
 ### WP-08: Optional C++ support-library design
 
@@ -658,18 +674,17 @@ optional SDK component.
 passes installed-prefix tests, and the library never requires ownership of an
 arbitrary raw `Widget` to be useful.
 
-**Status (2026-10-24):** no-go.  WP-08 has a reviewed consumer-only design,
-but its callback exception-barrier, destruction-order and mixed ownership
-fixture has not yet passed against a fresh installed prefix.  No partial C++
-SDK is installed or required by `libXm`; see
-`docs/cpp-support-library-release-decision.md` for the release gate and reopen
-criteria.
-
-**Implementation progress (2026-10-25):** the optional release install path is
-now implemented behind `--enable-cxx-support`. It installs the header-only
-`ckmotif++-9` package metadata and leaves the default C-only build unchanged.
-Fresh installed-prefix consumer and sanitizer qualification remain the release
-evidence gate; this package does not claim completion until those runs pass.
+**Status (2026-12-19):** **GO / released** as the optional header-only
+`ckmotif++-9` SDK component behind `--enable-cxx-support`, leaving the default
+C-only `libXm` build unaffected. `tests/automated/run-cpp-support-prototype.py`
+(covering `XmString` RAII, argument builders, callback exception barriers,
+widget-destruction ordering and mixed C/C++ ownership against an installed
+prefix) passes unsanitized under `run-suite.py` and with `--sanitize`
+(AddressSanitizer + UndefinedBehaviorSanitizer + LeakSanitizer) using both
+`g++` and `clang++` on Debian 13 AArch64 (`ckdev`), and is wired into
+`.github/workflows/build.yml` for both `arm64` (`ubuntu-24.04-arm`) and
+`x86_64` (`ubuntu-24.04`). See the archived decision record in
+`docs/bugfix-notes-archive-09.md` for the original WP-08/WP-09 release gate.
 
 ### WP-10: Form and hierarchy diagnostic corpus
 

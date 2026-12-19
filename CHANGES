@@ -1,3 +1,30 @@
+- `lib/Xm/Accessible.h`, `lib/Xm/Accessible.c`, `lib/Xm/AccessibleDBus.c`,
+  `.github/workflows/build.yml`, `Makefile.am`, `tests/Toolkit/Im/`,
+  `tests/accessibility/`, `tests/automated/`, `docs/`, `modernization_plan.md`:
+  - Expose `XmACCESSIBLE_DIALOG` (`16`, `ATSPI_ROLE_DIALOG`) and `XtNtitle`-backed
+    accessible names for `XmDialogShell` (with `STATE_MODAL` when a managed
+    modal `XmBulletinBoard` child is present), attach popup `XmDialogShell`
+    instances directly under the application root in the accessibility tree, and
+    emit AT-SPI `Window:Activate`/`Window:Deactivate` notifications for dialogs
+    as well as top-level frames.
+  - Extend `WP-06` headless IME tests (`local_compose.py`, `service.py`) to
+    cover standalone combining-mark commits (`U+0301` via local Compose and
+    `U+0308` via IBus/m17n) alongside dead keys and IBus commit/cancel/restart/
+    loss, and add `run-suite.py`-discoverable wrappers
+    (`run-ime-local-compose.py`, `run-ime-ibus-service.py`).
+  - Extend `WP-07` headless AT-SPI/Orca+eSpeak-NG tests (`native_controls.c`,
+    `observe_orca.py`, `check-accessibility-dialog.c`,
+    `check-accessible-protocol-roles.c`) to cover right-click `XmPopupMenu`,
+    modal `XmDialogShell` announcements and `Window:Activate`, `XmScrollBar`
+    `Value`/`PropertyChange:accessible-value` adjustments, and per-edit
+    `TextChanged`/`TextCaretMoved` signals on both `XmTextField` and `XmText`,
+    and add `run-accessibility-orca-journey.py` for `run-suite.py`.
+  - Add `ubuntu-24.04` (`x86_64`) matrix legs alongside `ubuntu-24.04-arm`
+    (`arm64`) in `.github/workflows/build.yml` for both `build-test` and
+    `fuzz-replay`, add `run-cpp-support-prototype.py --sanitize` (`WP-09`) to
+    `build-test`, add the new IME/Orca test files to `Makefile.am` `EXTRA_DIST`,
+    and update `docs/accessibility-journey-matrix.md`, `docs/status.md`,
+    `docs/ci.md`, and `modernization_plan.md`.
 - `lib/Xm/Appearance.c`, `demos/programs/ckmotif-gallery/Makefile.am`,
   `Makefile.am`, `.github/workflows/build.yml`, `tests/automated/`, `docs/`:
   - Fix use-after-free in `apply_appearance_settings()` (`lib/Xm/Appearance.c`):

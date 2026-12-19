@@ -12,6 +12,7 @@
 #include <Xm/TextF.h>
 #include <Xm/ScrollBar.h>
 #include <Xm/Disclosure.h>
+#include <Xm/MessageB.h>
 #include <locale.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,13 +20,39 @@
 #include <unistd.h>
 
 static Widget shell, button, toggle, title, editor, readonly_text, list, disclosure, scrollbar;
+static Widget popup_trigger, popup_menu, popup_copy, popup_rename;
+static Widget dialog_trigger, archive_dialog, archive_ok;
 static XmAccessibility *accessibility;
-static unsigned int activations;
+static unsigned int activations, popup_activations, dialog_confirmations;
 
 static void activated(Widget widget, XtPointer closure, XtPointer data)
 {
     (void)widget; (void)closure; (void)data;
     ++activations;
+}
+static void popup_activated(Widget widget, XtPointer closure, XtPointer data)
+{
+    (void)widget; (void)closure; (void)data;
+    ++popup_activations;
+}
+static void dialog_confirmed(Widget widget, XtPointer closure, XtPointer data)
+{
+    (void)widget; (void)closure; (void)data;
+    ++dialog_confirmations;
+}
+static void open_archive_dialog(Widget widget, XtPointer closure, XtPointer data)
+{
+    (void)widget; (void)closure; (void)data;
+    XtManageChild(archive_dialog);
+    XmAccessibilityRefresh(accessibility);
+}
+static void post_popup_menu(Widget widget, XtPointer closure, XEvent *event, Boolean *cont)
+{
+    (void)widget; (void)closure; (void)cont;
+    if (event->type == ButtonPress && event->xbutton.button == Button3) {
+        XmMenuPosition(popup_menu, &event->xbutton);
+        XtManageChild(popup_menu);
+    }
 }
 static void print_hex(const char *text)
 {
@@ -41,9 +68,11 @@ static void snapshot(void)
         selection = positions[0];
     XtFree((char *)positions);
     XmScrollBarGetValues(scrollbar, &value, &slider, &increment, &page);
-    printf("{\"connected\":%s,\"activations\":%u,\"checked\":%s,\"expanded\":%s,\"scroll\":%d,\"text\":\"",
+    printf("{\"connected\":%s,\"activations\":%u,\"popup_activations\":%u,\"dialog_confirmations\":%u,\"dialog_managed\":%s,\"checked\":%s,\"expanded\":%s,\"scroll\":%d,\"text\":\"",
         XmAccessibilityGetStatus(accessibility) == XmACCESSIBILITY_CONNECTED ? "true" : "false",
-        activations, XmToggleButtonGetState(toggle) ? "true" : "false",
+        activations, popup_activations, dialog_confirmations,
+        XtIsManaged(archive_dialog) ? "true" : "false",
+        XmToggleButtonGetState(toggle) ? "true" : "false",
         XmDisclosureGetExpanded(disclosure) ? "true" : "false", value);
     print_hex(content);
     printf("\",\"title\":\"");
@@ -130,6 +159,28 @@ int main(int argc, char **argv)
                                        XmNorientation, XmHORIZONTAL, XmNminimum, 0, XmNmaximum, 100,
                                        XmNsliderSize, 10, XmNvalue, 20, XmNheight, 28, XmNtraversalOn, True,
                                        XmNnavigationType, XmTAB_GROUP, NULL);
+    popup_trigger = XtVaCreateManagedWidget("Context actions", xmPushButtonWidgetClass, column,
+                                           XmNnavigationType, XmTAB_GROUP, NULL);
+    popup_menu = XmCreatePopupMenu(popup_trigger, "contextMenu", NULL, 0);
+    popup_copy = XtVaCreateManagedWidget("Copy item", xmPushButtonWidgetClass, popup_menu, NULL);
+    popup_rename = XtVaCreateManagedWidget("Rename item", xmPushButtonWidgetClass, popup_menu, NULL);
+    XtAddCallback(popup_copy, XmNactivateCallback, popup_activated, NULL);
+    XtAddCallback(popup_rename, XmNactivateCallback, popup_activated, NULL);
+    XtAddEventHandler(popup_trigger, ButtonPressMask, False, post_popup_menu, NULL);
+    dialog_trigger = XtVaCreateManagedWidget("Open dialog", xmPushButtonWidgetClass, column,
+                                            XmNnavigationType, XmTAB_GROUP, NULL);
+    {
+        XmString dtitle = XmStringCreateLocalized("Confirm archive");
+        XmString dmsg = XmStringCreateLocalized("Archive the current document?");
+        archive_dialog = XmCreateInformationDialog(shell, "archiveDialog", NULL, 0);
+        XtVaSetValues(archive_dialog, XmNdialogTitle, dtitle, XmNmessageString, dmsg,
+                      XmNdialogStyle, XmDIALOG_PRIMARY_APPLICATION_MODAL, NULL);
+        XmStringFree(dtitle);
+        XmStringFree(dmsg);
+        archive_ok = XmMessageBoxGetChild(archive_dialog, XmDIALOG_OK_BUTTON);
+        XtAddCallback(archive_dialog, XmNokCallback, dialog_confirmed, NULL);
+    }
+    XtAddCallback(dialog_trigger, XmNactivateCallback, open_archive_dialog, NULL);
     XmFontListFree(fonts); XtRealizeWidget(shell);
     accessibility = XmAccessibilityCreate(shell, "Native Motif Controls");
     if (!accessibility || !XmAccessibilityConnect(accessibility)) return 4;
@@ -138,6 +189,13 @@ int main(int argc, char **argv)
     identity("editor", editor); identity("readonly", readonly_text); identity("list", list);
     identity("disclosure", XmDisclosureGetHeader(disclosure)); identity("details", details);
     identity("scrollbar", scrollbar); identity("file", file); identity("menuitem", item);
+    identity("popup_trigger", popup_trigger);
+    printf(",\"popup_menu\":{\"accessible\":%u}", XmAccessibilityWidget(accessibility, popup_menu));
+    printf(",\"popup_copy\":{\"accessible\":%u}", XmAccessibilityWidget(accessibility, popup_copy));
+    printf(",\"popup_rename\":{\"accessible\":%u}", XmAccessibilityWidget(accessibility, popup_rename));
+    identity("dialog_trigger", dialog_trigger);
+    printf(",\"dialog_shell\":{\"accessible\":%u}", XmAccessibilityWidget(accessibility, XtParent(archive_dialog)));
+    printf(",\"dialog_ok\":{\"accessible\":%u}", XmAccessibilityWidget(accessibility, archive_ok));
     printf("}\n"); fflush(stdout);
     XtAppAddInput(app, STDIN_FILENO, (XtPointer)XtInputReadMask, input, NULL);
     XtAppMainLoop(app);

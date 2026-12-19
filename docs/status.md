@@ -4,6 +4,27 @@ The current ABI 9 appearance cohort is documented in
 [modern integration qualification](modern-integration-qualification.md).
 The dated ABI 8 results below are historical and do not qualify ABI 9 binaries.
 
+The WP-06/WP-07/WP-09 automated qualification and `x86_64` CI matrix increment
+(2026-12-19) adds `XmACCESSIBLE_DIALOG` (`16`), `XtNtitle`-backed shell naming,
+and `Window:Activate`/`Deactivate` notifications for `XmDialogShell` in
+`lib/Xm/Accessible.h`, `lib/Xm/Accessible.c`, and `lib/Xm/AccessibleDBus.c`;
+extends headless `run-suite.py` coverage with `run-ime-local-compose.py`
+(local Compose/dead keys and standalone `U+0301` combining marks),
+`run-ime-ibus-service.py` (IBus/m17n Vietnamese Telex, Hindi ITRANS, Unicode
+`U+0308` combining marks, commit/cancel/restart/loss — noting `ibus-x11` 1.5.32
+returns `XLookupNone` for `m17n:t:unicode` `0300`/`0301`), and
+`run-accessibility-orca-journey.py` (PopupMenu, modal Dialog announcements,
+ScrollBar adjustments, and per-edit `TextChanged`/`TextCaretMoved` signals on
+`XmTextField` and `XmText`); and adds `ubuntu-24.04` (`x86_64`) matrix legs
+plus `run-cpp-support-prototype.py --sanitize` to `.github/workflows/build.yml`
+for both `build-test` and `fuzz-replay`. Verified locally on Debian 13 AArch64
+(`ckdev`, `libXm.so.9.0.0`
+`bcd6cc45c39daf143d005f1037997a8292420d4dace4cef3e9ef9d2382043ee9`) across both
+GCC and Clang, including `run-cpp-support-prototype.py --sanitize` (`g++` and
+`clang++`), all 11 `libFuzzer` corpus replays (70 inputs), and
+`check-native-features.py` accessibility/IME suites; live `x86_64` runner
+receipts are produced on GitHub Actions `ubuntu-24.04`.
+
 The legacy-composite scale and appearance parity increment (2026-11-29) extends
 `lib/Xm/Appearance.c` and adds live geometry refreshers (`_XmIconBoxRefreshGeometry`,
 `_XmButtonBoxRefreshGeometry`, `_XmColorSelectorRefreshGeometry`,

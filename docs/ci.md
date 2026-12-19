@@ -8,18 +8,28 @@ workflow](build.md#hosted-documentation-workflow) handles those. The rpi4
 
 ## Build and test
 
-The `build-test` job runs once with GCC 14 and once with Clang 19, on an ARM64
-Ubuntu 24.04 runner. Each run
+The `build-test` job runs a four-leg matrix combining `arm64`
+(`ubuntu-24.04-arm`) and `x86_64` (`ubuntu-24.04`) Ubuntu 24.04 runners with
+GCC 14 and Clang 19. Each run
 
 1. configures an out-of-tree build with `--enable-hardening` at `-O2` and
    `-std=c23` (the [hardening baseline](hardening.md) describes the switch),
-   with Xft, Unicode text, AT-SPI and SVG support and without the demos;
+   with Xft, Unicode text, AT-SPI, SVG, XLibre DPI, and optional C++ support
+   (`--enable-cxx-support`) and without the demos;
 2. builds and installs the components `bindings`, `bitmaps`, `config`,
    `localized`, `lib`, `include`, `tools/wml`, `clients/xmbind`, `clients/uil`,
-   `clients/mwm` and `demos/programs/ckmotif-gallery` into a private prefix,
-   with at most six parallel jobs;
-3. runs `tests/automated/run-suite.py` against that prefix;
-4. runs the component gallery qualification checks (`make check` in
+   `clients/mwm` and `demos/programs/ckmotif-gallery` (plus the `ckmotif++`
+   headers and pkg-config metadata) into a private prefix, with at most six
+   parallel jobs;
+3. runs `tests/automated/run-suite.py` against that prefix, including headless
+   `WP-06` IME qualification (`run-ime-local-compose.py`,
+   `run-ime-ibus-service.py`), `WP-07` AT-SPI/Orca+eSpeak-NG native journeys
+   (`run-accessibility-orca-journey.py`), and `WP-09` C++ lifecycle checks
+   (`run-cpp-support-prototype.py`);
+4. runs `tests/automated/run-cpp-support-prototype.py --cxx <compiler>
+   --sanitize` (`WP-09` AddressSanitizer and UndefinedBehaviorSanitizer with
+   leak detection enabled);
+5. runs the component gallery qualification checks (`make check` in
    `demos/programs/ckmotif-gallery`, screenshot asset/matrix contract checks,
    `run-gallery-integration.py`, `run-gallery-integration.py --live`,
    `run-gallery-window-geometry.py`, `run-gallery-pages.py` and
@@ -41,11 +51,12 @@ python3 tests/automated/run-suite.py PREFIX RESULTS --only action-icons
 `--only` limits the run to the named tests and `--resume` continues a run that
 stopped. `RESULTS/summary.tsv` has one line per script (name, status, seconds)
 and `RESULTS/NAME.log` holds its output. A failed job uploads these files and the
-configure and build logs as the artifact `logs-<compiler>`.
+configure and build logs as the artifact `logs-<arch>-<compiler>`.
 
 ## Fuzz corpus replay
 
-The `fuzz-replay` job installs Clang 19 with libFuzzer and runs
+The `fuzz-replay` job runs on both `arm64` (`ubuntu-24.04-arm`) and `x86_64`
+(`ubuntu-24.04`), installing Clang 19 with libFuzzer and running
 
 ```sh
 python3 tests/fuzz/run-fuzz.py --all --replay

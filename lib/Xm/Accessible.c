@@ -10,8 +10,10 @@
 #include <X11/StringDefs.h>
 #include <X11/Xutil.h>
 #include <Xm/ArrowB.h>
+#include <Xm/BulletinB.h>
 #include <Xm/CascadeB.h>
 #include <Xm/CascadeBG.h>
+#include <Xm/DialogS.h>
 #include <Xm/GadgetP.h>
 #include <Xm/MenuShell.h>
 #include <Xm/PrimitiveP.h>
@@ -920,7 +922,8 @@ static void add_widgets(XmAccessibility *a, Widget w, XmAccessibleId parent) {
   if (XtIsWidget(w)) {
     CoreWidget core = (CoreWidget)w;
     for (i = 0; i < core->core.num_popups; i++)
-      add_widgets(a, core->core.popup_list[i], id);
+      add_widgets(a, core->core.popup_list[i],
+                  XmIsDialogShell(core->core.popup_list[i]) ? 1 : id);
   }
   if (XtIsComposite(w)) {
     XtVaGetValues(w, XtNchildren, &children, XtNnumChildren, &count, NULL);
@@ -1460,7 +1463,33 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
     i->height = height;
     i->has_extents = True;
   }
-  i->role = XtIsShell(w) ? XmACCESSIBLE_FRAME : XmACCESSIBLE_PANEL;
+  i->role = XmIsDialogShell(w)
+                ? XmACCESSIBLE_DIALOG
+                : (XtIsShell(w) ? XmACCESSIBLE_FRAME : XmACCESSIBLE_PANEL);
+  if (XtIsWMShell(w)) {
+    String title = NULL;
+    XtVaGetValues(w, XtNtitle, &title, NULL);
+    if (title && *title)
+      local = XtNewString(title);
+  }
+  if (XmIsDialogShell(w)) {
+    WidgetList children = NULL;
+    Cardinal count = 0, k;
+    XtVaGetValues(w, XtNchildren, &children, XtNnumChildren, &count, NULL);
+    for (k = 0; k < count; ++k) {
+      if (children[k] && XtIsManaged(children[k]) &&
+          XmIsBulletinBoard(children[k])) {
+        unsigned char style = XmDIALOG_MODELESS;
+        XtVaGetValues(children[k], XmNdialogStyle, &style, NULL);
+        if (style == XmDIALOG_PRIMARY_APPLICATION_MODAL ||
+            style == XmDIALOG_FULL_APPLICATION_MODAL ||
+            style == XmDIALOG_SYSTEM_MODAL) {
+          i->states |= XmACCESSIBLE_STATE(16); /* modal */
+          break;
+        }
+      }
+    }
+  }
   if (XtIsShell(w) && active_shell(a) == w)
     i->states |= XmACCESSIBLE_STATE(1); /* active: actual WM/input ownership */
   i->states |= XmACCESSIBLE_STATE(30);
@@ -2314,6 +2343,8 @@ const char *_XmAccessibilityRoleName(unsigned int role) {
   switch (role) {
   case XmACCESSIBLE_APPLICATION:
     return "application";
+  case XmACCESSIBLE_DIALOG:
+    return "dialog";
   case XmACCESSIBLE_FRAME:
     return "frame";
   case XmACCESSIBLE_PANEL:

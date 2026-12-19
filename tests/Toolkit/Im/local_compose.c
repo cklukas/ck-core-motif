@@ -134,7 +134,9 @@ int main(int argc, char **argv) {
   require(display_widget != NULL, "native display owner missing");
   XtAddCallback(display_widget,XmNdestroyCallback,retired,NULL);
   XtRealizeWidget(shell);
-  require(XmProcessTraversal(field,XmTRAVERSE_CURRENT), "initial field traversal refused");
+  XSync(display, False);
+  while (XtAppPending(app) & XtIMXEvent) XtAppProcessEvent(app, XtIMXEvent);
+  require(XmProcessTraversal(field, XmTRAVERSE_CURRENT), "initial field traversal refused");
   im = XmImGetXIM(field);
   require(im && XmImSetXIC(field,NULL) && XmImSetXIC(text,NULL), "local XIM/XIC absent; fallback is not composition proof");
   printf("{\"pid\":%ld,\"shell\":%lu,\"field_window\":%lu,\"text_window\":%lu,"

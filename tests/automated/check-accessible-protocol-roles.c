@@ -11,7 +11,7 @@ int main(int argc,char **argv) {
     XtAppContext app;Widget shell,board;XmAccessibility *bridge;
     const unsigned expected[]={42,65,5};
     WidgetClass classes[]={xmProgressBarWidgetClass,xmTreeViewWidgetClass,xmCalendarWidgetClass};
-    CHECK(XmACCESSIBLE_PROGRESS_BAR==42 && XmACCESSIBLE_TREE==65 && XmACCESSIBLE_CALENDAR==5);
+    CHECK(XmACCESSIBLE_DIALOG==16 && XmACCESSIBLE_PROGRESS_BAR==42 && XmACCESSIBLE_TREE==65 && XmACCESSIBLE_CALENDAR==5);
     shell=XtVaAppInitialize(&app,"ProtocolRoles",NULL,0,&argc,argv,NULL,NULL);
     board=XtVaCreateManagedWidget("board",xmRowColumnWidgetClass,shell,NULL);
     for(unsigned i=0;i<XtNumber(classes);++i){

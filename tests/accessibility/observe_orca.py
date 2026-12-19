@@ -35,7 +35,7 @@ if '--inside' not in sys.argv:
  command=['xvfb-run','-a','-s','-screen 0 1280x1000x24','--','dbus-run-session','--',sys.executable,str(pathlib.Path(__file__).resolve()),'--inside']
  process=subprocess.Popen(command,env=env,start_new_session=True)
  try:
-  result=process.wait(timeout=90)
+  result=process.wait(timeout=180)
  except subprocess.TimeoutExpired:
   os.killpg(process.pid,signal.SIGTERM)
   try:process.wait(timeout=12)
@@ -78,8 +78,9 @@ for key in ('CONFIG_HOME','DATA_HOME','CACHE_HOME','STATE_HOME'):
 env.update(SPEECHD_ADDRESS='unix_socket:'+str(root/'spd.sock'),ALSA_CONFIG_PATH=str(root/'alsa.conf'),PULSE_SERVER='unix:'+str(root/'unavailable-pulse'),PIPEWIRE_REMOTE=str(root/'unavailable-pipewire'))
 (root/'config/modules/espeak-ng.conf').write_text(pathlib.Path('/etc/speech-dispatcher/modules/espeak-ng.conf').read_text().replace('Debug 0','Debug 1',1))
 (root/'alsa.conf').write_text('pcm.capture { type file slave.pcm { type null } file "'+str(root/'speech.raw')+'" format "raw" }\n')
-(root/'config/speechd.conf').write_text('LogLevel 5\nLogDir "'+str(root/'logs')+'"\nAddModule "espeak-ng" "/usr/lib/speech-dispatcher-modules/sd_espeak-ng" "'+str(root/'config/modules/espeak-ng.conf')+'"\nDefaultModule "espeak-ng"\nDefaultLanguage "en-US"\nAudioOutputMethod "alsa"\nAudioALSADevice "capture"\nDisableAutoSpawn\n')
-record={'started_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'display':env['DISPLAY'],'session_bus':env['DBUS_SESSION_BUS_ADDRESS'],'processes_before':users,'steps':[],'orchestration_completed':False,'scope':'Orca and eSpeak-NG with native Motif menu, list, and text editing on an isolated X11 display.'}
+sd_module=next((p for p in ('/usr/lib/speech-dispatcher-modules/sd_espeak-ng','/usr/libexec/speech-dispatcher-modules/sd_espeak-ng') if pathlib.Path(p).is_file()),'/usr/lib/speech-dispatcher-modules/sd_espeak-ng')
+(root/'config/speechd.conf').write_text('LogLevel 5\nLogDir "'+str(root/'logs')+'"\nAddModule "espeak-ng" "'+sd_module+'" "'+str(root/'config/modules/espeak-ng.conf')+'"\nDefaultModule "espeak-ng"\nDefaultLanguage "en-US"\nAudioOutputMethod "alsa"\nAudioALSADevice "capture"\nDisableAutoSpawn\n')
+record={'started_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'display':env['DISPLAY'],'session_bus':env['DBUS_SESSION_BUS_ADDRESS'],'processes_before':users,'steps':[],'orchestration_completed':False,'scope':'Orca and eSpeak-NG with native Motif menu bar, popup menu, modal dialog, list, disclosure, scrollbar adjustments, and per-edit text notifications on an isolated X11 display.'}
 processes=[]
 def launch(args,name,**kw):
  p=subprocess.Popen(args,env=env,stdout=kw.pop('stdout',(root/(name+'.stdout')).open('w')),stderr=(root/(name+'.stderr')).open('w'),start_new_session=True,**kw)
@@ -130,15 +131,19 @@ try:
  if env['XDG_RUNTIME_DIR'] not in address or ('/run/user/'+str(os.getuid())+'/at-spi') in address:raise RuntimeError('Accessibility bus not in private runtime: '+address)
  env['AT_SPI_BUS_ADDRESS']=address;record['accessibility_bus']=address
  run(['gdbus','introspect','--address',address,'--dest','org.a11y.atspi.Registry','--object-path','/org/a11y/atspi/accessible/root'],'private-registry')
- launch(['openbox','--sm-disable','--config-file','/usr/share/openbox/rc.xml'],'openbox');time.sleep(.4)
+ openbox_cmd=['openbox','--sm-disable']
+ rc_xml=next((p for p in ('/etc/xdg/openbox/rc.xml','/usr/share/openbox/rc.xml') if pathlib.Path(p).is_file()),None)
+ if rc_xml:openbox_cmd.extend(['--config-file',rc_xml])
+ launch(openbox_cmd,'openbox');time.sleep(.4)
  speech=launch(['speech-dispatcher','--run-single','--socket-path',str(root/'spd.sock'),'--config-dir',str(root/'config'),'--log-dir',str(root/'logs'),'--pid-file',str(root/'speechd.pid'),'--timeout','0','--log-level','5'],'speechd')
  for _ in range(100):
   if (root/'spd.sock').exists():break
   if speech.poll() is not None:raise RuntimeError('Speech server exited')
   time.sleep(.05)
  orca_help=run(['orca','--help'],'orca-help')
- orca_command=['orca','--debug-file',str(root/'orca.debug'),
-               '--speech-system','speechdispatcherfactory']
+ orca_command=['orca','--debug-file',str(root/'orca.debug')]
+ if '--speech-system' in orca_help:
+  orca_command.extend(['--speech-system','speechdispatcherfactory'])
  if '--user-prefs' in orca_help:
   orca_command.extend(['--user-prefs',str(root/'orca-prefs'),
                        '--enable','speech','--disable','braille,sound'])
@@ -182,28 +187,69 @@ try:
   record.setdefault('protocol',[]).append({'node':node,'method':method,'args':args,'result':result})
   return result
  text_events=[]
+ caret_events=[]
+ value_events=[]
+ window_events=[]
  def text_changed(_connection,_sender,path,_interface,_member,parameters,_data):
   detail,offset,length,payload,_properties=parameters.unpack()
   text_events.append((path,detail,offset,length,payload))
+ def caret_moved(_connection,_sender,path,_interface,_member,parameters,_data):
+  _detail,offset,_second,_payload,_properties=parameters.unpack()
+  caret_events.append((path,offset))
+ def prop_changed(_connection,_sender,path,_interface,_member,parameters,_data):
+  detail,_first,_second,payload,_properties=parameters.unpack()
+  if detail=='accessible-value':
+   value_events.append((path,payload))
+ def win_activated(_connection,_sender,path,_interface,_member,parameters,_data):
+  _detail,_first,_second,payload,_properties=parameters.unpack()
+  window_events.append((path,_member,payload))
  subscription=connection.signal_subscribe(ids['bus'],'org.a11y.atspi.Event.Object',
      'TextChanged',None,None,Gio.DBusSignalFlags.NONE,text_changed,None)
+ caret_sub=connection.signal_subscribe(ids['bus'],'org.a11y.atspi.Event.Object',
+     'TextCaretMoved',None,None,Gio.DBusSignalFlags.NONE,caret_moved,None)
+ prop_sub=connection.signal_subscribe(ids['bus'],'org.a11y.atspi.Event.Object',
+     'PropertyChange',None,None,Gio.DBusSignalFlags.NONE,prop_changed,None)
+ win_sub=connection.signal_subscribe(ids['bus'],'org.a11y.atspi.Event.Window',
+     'Activate',None,None,Gio.DBusSignalFlags.NONE,win_activated,None)
  context=GLib.MainContext.default()
- def take_text_events(node):
+ def drain_dbus():
   while context.pending():
    context.iteration(False)
+ def take_text_events(node):
+  drain_dbus()
   path=object_path(node)
   actual=[event[1:] for event in text_events if event[0]==path]
   record.setdefault('native_text_events',[]).append({'node':node,'events':actual})
   text_events.clear()
   return actual
+ def take_caret_events(node):
+  drain_dbus()
+  path=object_path(node)
+  actual=[event[1] for event in caret_events if event[0]==path]
+  record.setdefault('native_caret_events',[]).append({'node':node,'carets':actual})
+  caret_events.clear()
+  return actual
+ def take_value_events(node):
+  drain_dbus()
+  path=object_path(node)
+  actual=[event[1] for event in value_events if event[0]==path]
+  record.setdefault('native_value_events',[]).append({'node':node,'values':actual})
+  value_events.clear()
+  return actual
  def expect_text_events(node,expected):
   actual=take_text_events(node)
   assert actual==expected,(node,expected,actual)
+ def value_prop(node,prop_name):
+  return connection.call_sync(ids['bus'],object_path(node),'org.freedesktop.DBus.Properties',
+      'Get',GLib.Variant('(ss)',('org.a11y.atspi.Value',prop_name)),None,
+      Gio.DBusCallFlags.NONE,8000,None).unpack()[0]
  run(['xdotool','windowactivate','--sync',str(ids['shell'])]);time.sleep(2)
  offsets=[0]
  click('button');key('activate-button','space')
  key('tab-toggle','Tab');key('toggle-grid','space')
- click('title');key('title-end','End');step('type-title',['xdotool','type','--clearmodifiers',' report'])
+ click('title');key('title-end','End')
+ drain_dbus();text_events.clear();caret_events.clear()
+ step('type-title',['xdotool','type','--clearmodifiers',' report'])
  assert protocol('GetText','(ii)',(0,-1),node='title')==('Quarterly notes report',)
  assert bytes.fromhex(snapshot(fixture)['title']).decode()=='Quarterly notes report'
  title_events=take_text_events('title')
@@ -212,24 +258,52 @@ try:
   assert detail=='insert' and offset==title_offset and length==len(payload),title_events
   title_offset+=length
  assert ''.join(event[3] for event in title_events)==' report',title_events
+ title_carets=take_caret_events('title')
+ assert title_carets and title_carets[-1]==len('Quarterly notes report'),title_carets
+ # Per-edit notifications on TextField: BackSpace, Home + forward Delete, and re-insert.
+ key('title-backspace','BackSpace')
+ expect_text_events('title',[('delete',21,1,'t')])
+ assert take_caret_events('title')[-1]==21
+ key('title-retype-t','t')
+ expect_text_events('title',[('insert',21,1,'t')])
+ assert take_caret_events('title')[-1]==22
+ key('title-home','Home')
+ assert take_caret_events('title')[-1]==0
+ key('title-forward-delete','Delete')
+ expect_text_events('title',[('delete',0,1,'Q')])
+ key('title-reinsert-Q','shift+q')
+ expect_text_events('title',[('insert',0,1,'Q')])
+ assert protocol('GetText','(ii)',(0,-1),node='title')==('Quarterly notes report',)
  click('readonly')
  click('editor');key('editor-home','Home')
- while context.pending():
-  context.iteration(False)
- text_events.clear()
+ drain_dbus();text_events.clear();caret_events.clear()
  key('editor-select','shift+Right')
  assert protocol('GetNSelections','()',())==(1,)
  assert protocol('GetSelection','(i)',(0,))==(0,1)
  key('editor-replace','x')
  assert protocol('GetText','(ii)',(0,-1))==('xello é 中 🙂',)
  expect_text_events('editor',[('delete',0,1,'H'),('insert',0,1,'x')])
+ assert take_caret_events('editor')[-1]==1
  key('editor-delete','BackSpace')
  assert protocol('GetText','(ii)',(0,-1))==('ello é 中 🙂',)
  expect_text_events('editor',[('delete',0,1,'x')])
+ assert take_caret_events('editor')[-1]==0
  key('editor-insert','shift+h')
  assert protocol('GetText','(ii)',(0,-1))==('Hello é 中 🙂',)
  expect_text_events('editor',[('insert',0,1,'H')])
- connection.signal_unsubscribe(subscription)
+ assert take_caret_events('editor')[-1]==1
+ key('editor-forward-delete','Delete')
+ assert protocol('GetText','(ii)',(0,-1))==('Hllo é 中 🙂',)
+ expect_text_events('editor',[('delete',1,1,'e')])
+ key('editor-reinsert-e','e')
+ assert protocol('GetText','(ii)',(0,-1))==('Hello é 中 🙂',)
+ expect_text_events('editor',[('insert',1,1,'e')])
+ key('editor-end','End')
+ drain_dbus();text_events.clear();caret_events.clear()
+ key('editor-select-emoji','shift+Left')
+ key('editor-delete-emoji','BackSpace')
+ expect_text_events('editor',[('delete',11,1,'🙂')])
+ assert protocol('GetText','(ii)',(0,-1))==('Hello é 中 ',)
  click('list')
  assert snapshot(fixture)['list_selection']==1
  key('list-next','Down')
@@ -240,7 +314,24 @@ try:
      Gio.DBusCallFlags.NONE,8000,None).unpack()
  assert name==('Beta',),name
  click('disclosure');key('disclosure-collapse','space');key('disclosure-expand','space')
- click('scrollbar');key('scroll-right','Right')
+ # ScrollBar continuous keyboard adjustments + Value D-Bus PropertyChange signals.
+ click('scrollbar')
+ drain_dbus();value_events.clear()
+ sb_val=snapshot(fixture)['scroll']
+ assert value_prop('scrollbar','CurrentValue')==float(sb_val),(sb_val,value_prop('scrollbar','CurrentValue'))
+ key('scroll-right','Right')
+ assert snapshot(fixture)['scroll']==sb_val+1
+ assert value_prop('scrollbar','CurrentValue')==float(sb_val+1)
+ assert float(sb_val+1) in take_value_events('scrollbar')
+ key('scroll-page-down','ctrl+Right')
+ assert snapshot(fixture)['scroll']==sb_val+11
+ assert value_prop('scrollbar','CurrentValue')==float(sb_val+11)
+ assert float(sb_val+11) in take_value_events('scrollbar')
+ key('scroll-left','Left')
+ assert snapshot(fixture)['scroll']==sb_val+10
+ assert value_prop('scrollbar','CurrentValue')==float(sb_val+10)
+ assert float(sb_val+10) in take_value_events('scrollbar')
+ # MenuBar pulldown menu journey.
  click('file')
  key('menu-next','Down')
  key('menu-dismiss','Escape')
@@ -249,6 +340,45 @@ try:
  key('menu-next-again','Down')
  key('menu-activate','Return')
  assert snapshot(fixture)['activations']==before_menu+1
+ # PopupMenu journey: right-click to post, navigate, Escape dismiss, repost, Return activate.
+ popup_role=connection.call_sync(ids['bus'],object_path('popup_menu'),'org.a11y.atspi.Accessible',
+     'GetRole',None,None,Gio.DBusCallFlags.NONE,8000,None).unpack()[0]
+ assert popup_role==33,popup_role
+ wid_pop=ids['popup_trigger']['window']
+ step('popup-open-dismiss',['xdotool','mousemove','--window',str(wid_pop),'20','12','click','3'])
+ key('popup-nav-dismiss','Down')
+ key('popup-escape','Escape')
+ before_popup=snapshot(fixture)['popup_activations']
+ step('popup-open-activate',['xdotool','mousemove','--window',str(wid_pop),'20','12','click','3'])
+ key('popup-nav-1','Down')
+ key('popup-nav-2','Down')
+ key('popup-activate','Return')
+ assert snapshot(fixture)['popup_activations']==before_popup+1
+ # Modal Dialog journey: open via button, verify AT-SPI DIALOG role + MODAL + Window:Activate, dismiss with Return.
+ drain_dbus();window_events.clear()
+ before_dialog=snapshot(fixture)['dialog_confirmations']
+ click('dialog_trigger')
+ assert snapshot(fixture)['dialog_managed'] is True
+ dialog_role=connection.call_sync(ids['bus'],object_path('dialog_shell'),'org.a11y.atspi.Accessible',
+     'GetRole',None,None,Gio.DBusCallFlags.NONE,8000,None).unpack()[0]
+ assert dialog_role==16,dialog_role
+ dialog_name=connection.call_sync(ids['bus'],object_path('dialog_shell'),'org.freedesktop.DBus.Properties',
+     'Get',GLib.Variant('(ss)',('org.a11y.atspi.Accessible','Name')),None,
+     Gio.DBusCallFlags.NONE,8000,None).unpack()[0]
+ assert dialog_name=='Confirm archive',dialog_name
+ dialog_states=connection.call_sync(ids['bus'],object_path('dialog_shell'),'org.a11y.atspi.Accessible',
+     'GetState',None,None,Gio.DBusCallFlags.NONE,8000,None).unpack()[0]
+ assert dialog_states[0] & (1 << 16),dialog_states
+ drain_dbus()
+ record['dialog_window_events']=list(window_events)
+ assert any(ev[0]==object_path('dialog_shell') and ev[2]=='Confirm archive' for ev in window_events),window_events
+ key('dialog-confirm','Return')
+ assert snapshot(fixture)['dialog_confirmations']==before_dialog+1
+ assert snapshot(fixture)['dialog_managed'] is False
+ connection.signal_unsubscribe(subscription)
+ connection.signal_unsubscribe(caret_sub)
+ connection.signal_unsubscribe(prop_sub)
+ connection.signal_unsubscribe(win_sub)
  record['native_menu_list_editing_passed']=True
  time.sleep(1)
  record['final_snapshot']=snapshot(fixture)
@@ -292,12 +422,13 @@ finally:
            'Quarterly notes report','Read only status read only text','Ready',
            'Document editor text','Hello é 中 🙂','selected','Document choices List with 3 items',
            'Alpha','Beta','fileMenu menu','Open document','expanded','collapsed',
-           'Zoom level horizontal scroll bar']
+           'Zoom level horizontal scroll bar','contextMenu menu','Copy item','Rename item',
+           'Confirm archive dialog','Archive the current document?']
  record['required_utterances']={phrase:phrase.casefold() in speech for phrase in expected}
  record['synthesis_connected']=any('SPEECH DISPATCHER: Speaking' in line for line in record['utterances'])
  record['unaccepted_scope']=['complete List/Menu semantics across desktop/application shells',
-     'speech for every edit operation','character geometry','human screen-reader usability',
-     'application integration']
+     'other screen readers beyond Orca/eSpeak-NG','character geometry','human screen-reader usability',
+     'full application integration']
 
  pcm=root/'speech.raw'
  record.update(ended_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),seconds=time.monotonic()-began,pcm_bytes=pcm.stat().st_size if pcm.exists() else 0,pcm_sha256=hashlib.sha256(pcm.read_bytes()).hexdigest() if pcm.exists() else None,process_exits=[{'pid':p.pid,'exit':p.poll()} for p in processes])

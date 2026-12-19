@@ -95,8 +95,8 @@ def wait(p, name, predicate):
         time.sleep(.05)
 
 def key(keysym):
-    command(["xdotool", "key", "--clearmodifiers", keysym])
-    time.sleep(.12)
+    command(["xdotool", "key", "--clearmodifiers", "--delay", "25", keysym])
+    time.sleep(.16)
 
 def focus(ids, name):
     command(["xdotool", "windowfocus", str(ids["shell"])])
@@ -140,11 +140,17 @@ signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))
 try:
     receipt["packages"] = command(["dpkg-query", "-W", "-f=${binary:Package} ${Version}\n",
         "ibus", "ibus-m17n", "ibus-data", "libm17n-0", "m17n-db", "libx11-6", "xdotool"])
+    def locate_helper(name):
+        for directory in ("/usr/libexec", "/usr/lib/ibus"):
+            candidate = Path(directory) / name
+            if candidate.is_file():
+                return candidate
+        raise FileNotFoundError(f"IBus helper not found: {name}")
     receipt["input_sources"] = {str(p):hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in map(Path, ["/usr/share/m17n/vi-telex.mim", "/usr/share/m17n/vi-base.mim",
-                            "/usr/share/m17n/unicode.mim", "/usr/share/m17n/hi-itrans.mim",
-                            "/usr/share/ibus/component/m17n.xml", "/usr/bin/ibus-daemon",
-                            "/usr/libexec/ibus-x11", "/usr/libexec/ibus-engine-m17n"])}
+        for p in [Path("/usr/share/m17n/vi-telex.mim"), Path("/usr/share/m17n/vi-base.mim"),
+                  Path("/usr/share/m17n/unicode.mim"), Path("/usr/share/m17n/hi-itrans.mim"),
+                  Path("/usr/share/ibus/component/m17n.xml"), Path("/usr/bin/ibus-daemon"),
+                  locate_helper("ibus-x11"), locate_helper("ibus-engine-m17n")]}
     # Initially unavailable service must become usable without recreating widgets.
     p, ids = client("shell")
     wait(p,"late-provider-absent",lambda s:not s["xim"])
@@ -220,6 +226,35 @@ try:
             wait(p,"combining-boundary-"+policy+"-"+name,lambda s:s[cur]==0)
             key("Right");key("BackSpace")
             wait(p,"grapheme-delete-"+policy+"-"+name,lambda s:s[name]=="中🙂" and s[ln]==2 and s[cur]==0)
+            # Standalone combining-mark commit (U+0308 COMBINING DIAERESIS, Mn)
+            # both in an empty buffer and appended after a base letter to form
+            # a 2-scalar grapheme. (Note: ibus-x11 1.5.32 returns XLookupNone
+            # before libXm for U+0300/U+0301; local_compose.py covers U+0301.)
+            p.stdin.write("clear\n");p.stdin.flush();read(p)
+            focus(ids,name)
+            key("ctrl+u")
+            for digit in "0308":key(digit)
+            key("space")
+            wait(p,"standalone-combining-empty-"+policy+"-"+name,
+                 lambda s:not s[pf] and s[name]=="\u0308" and s[ln]==1 and s[cur]==1)
+            key("Left")
+            wait(p,"standalone-combining-empty-left-"+policy+"-"+name,lambda s:s[cur]==0)
+            key("Right");key("BackSpace")
+            wait(p,"standalone-combining-empty-delete-"+policy+"-"+name,
+                 lambda s:s[name]=="" and s[ln]==0 and s[cur]==0)
+            key("e")
+            wait(p,"standalone-combining-base-"+policy+"-"+name,
+                 lambda s:not s[pf] and s[name]=="e" and s[ln]==1 and s[cur]==1)
+            key("ctrl+u")
+            for digit in "0308":key(digit)
+            key("space")
+            wait(p,"standalone-combining-attached-"+policy+"-"+name,
+                 lambda s:not s[pf] and s[name]=="e\u0308" and s[ln]==2 and s[cur]==2)
+            key("Left")
+            wait(p,"standalone-combining-attached-left-"+policy+"-"+name,lambda s:s[cur]==0)
+            key("Right");key("BackSpace")
+            wait(p,"standalone-combining-attached-delete-"+policy+"-"+name,
+                 lambda s:s[name]=="" and s[ln]==0 and s[cur]==0)
         shutdown_client(p)
         engine("m17n:vi:telex")
     receipt["success"]=True

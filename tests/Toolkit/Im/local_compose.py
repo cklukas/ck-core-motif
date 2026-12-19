@@ -225,10 +225,21 @@ def main():
             env['XM_LOCAL_COMPOSE_POLICY']=policy
             p=start(policy,[binary],True); initial=read(policy)
             assert initial['pid']==p.pid and initial['policy']==policy and initial['local_im'] and initial['external_xim_servers']==0
-            command(['xdotool','windowactivate','--sync',str(initial['shell'])])
+            valid_focus = {str(initial['shell']), str(initial['field_window']), str(initial['text_window'])}
+            focus_deadline = time.monotonic() + 8
+            while True:
+                subprocess.run(['xdotool', 'windowactivate', '--sync', str(initial['shell'])],
+                               env=env, capture_output=True, text=True, timeout=15)
+                current_focus = subprocess.run(['xdotool', 'getwindowfocus'],
+                                               env=env, capture_output=True, text=True, timeout=5).stdout.strip()
+                if current_focus in valid_focus:
+                    break
+                assert time.monotonic() < focus_deadline, ('window focus deadline', current_focus, valid_focus)
+                time.sleep(.05)
             maps=Path('/proc/%d/maps'%p.pid).read_text(); (out/(policy+'-maps.log')).write_text(maps)
             libraries=sorted({line.split()[-1] for line in maps.splitlines() if '/' in line and '.so' in line})
-            for stem in ('libXm.so','libXt.so'):
+            check_xt = bool(runtime_library_dirs) or any((prefix / 'lib').glob('libXt.so*'))
+            for stem in (('libXm.so', 'libXt.so') if check_xt else ('libXm.so',)):
                 selected=[Path(path) for path in libraries if Path(path).name.startswith(stem)]
                 selected_path=selected[0].resolve() if len(selected)==1 else None
                 allowed = selected_path is not None and any(
@@ -252,7 +263,8 @@ def main():
                 for case,keys,result in (
                     ('compose-acute',('Multi_key','apostrophe','e'),'é'),
                     ('dead-acute',('dead_acute','e'),'é'),
-                    ('compose-combining',('Multi_key','e','equal'),'e\u0301')):
+                    ('compose-combining',('Multi_key','e','equal'),'e\u0301'),
+                    ('compose-standalone-combining',('Multi_key','equal','apostrophe'),'\u0301')):
                     for step,keysym in enumerate(keys):
                         key(keysym)
                         if step==len(keys)-1:
@@ -262,6 +274,19 @@ def main():
                     key('Right'); carets[widget]=len(result); check(widget+'-'+case+'-right-grapheme',widget)
                     key('BackSpace'); expected[widget]=''; counts[widget]+=1; carets[widget]=0
                     check(widget+'-'+case+'-delete-grapheme',widget)
+                # Commit a base letter and then attach a standalone combining mark.
+                key('e')
+                expected[widget]='e'; counts[widget]+=1; carets[widget]=1
+                check(widget+'-standalone-combining-base',widget)
+                for step,keysym in enumerate(('Multi_key','equal','apostrophe')):
+                    key(keysym)
+                    if step==2:
+                        expected[widget]='e\u0301'; counts[widget]+=1; carets[widget]=2
+                    check(widget+'-standalone-combining-attach-'+str(step),widget)
+                key('Left'); carets[widget]=0; check(widget+'-standalone-combining-left-grapheme',widget)
+                key('Right'); carets[widget]=2; check(widget+'-standalone-combining-right-grapheme',widget)
+                key('BackSpace'); expected[widget]=''; counts[widget]+=1; carets[widget]=0
+                check(widget+'-standalone-combining-delete-grapheme',widget)
                 # Leave one committed value while the other widget is exercised.
                 for keysym in ('Multi_key','apostrophe','e'): key(keysym)
                 expected[widget]='é'; counts[widget]+=1; carets[widget]=1

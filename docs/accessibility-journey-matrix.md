@@ -8,29 +8,70 @@ technology behavior. A provider fixture is not a screen-reader pass by itself.
 
 | Surface | Native/provider evidence | Real-client status | Open boundary |
 | --- | --- | --- | --- |
-| MenuBar, PulldownMenu, PopupMenu | Roles, names, expansion and activation fixtures pass on AArch64 | Orca announces the pulldown and item during open, keyboard navigation, Escape and Return | Application popup journeys and additional window managers. |
+| MenuBar, PulldownMenu, PopupMenu | Roles, names, expansion and activation fixtures pass on AArch64 | Orca announces both the pulldown menu (`fileMenu`) and right-click popup menu (`contextMenu`) and items (`Open document`, `Copy item`, `Rename item`) during open, keyboard navigation, Escape dismissal and Return activation (`run-accessibility-orca-journey.py`). | Broader multi-application popup menus and additional window managers beyond Openbox. |
 | List and ListItem | Identity, names, selection, stale-target refusal, actions and reentrancy pass | Orca announces the list and both rows during a native selection change. The selected child matches the native List position. | Additional desktop and application shells. |
-| Text and TextField | UTF-8 value, caret, selection, preedit and exact text-event fixtures pass | Keyboard insertion, selection, replacement and deletion match exact AT-SPI offsets and payloads under Orca. Speech checks include the current line, selection and resulting title. | Speech echo for every edit command, IMEs and other screen readers. |
-| Dialog and modality | Modal admission, focus/value/selection refusal, nested and destruction cases pass | Native input journey | Application-specific dialog announcements and WM behavior. |
-| Disclosure | Role, expanded state, action and destruction fixtures pass | Focused provider journey | Broad assistive-client interaction. |
-| ScrollBar | Value, orientation, range and action fixtures pass | Focused provider journey | Screen-reader presentation and continuous adjustment semantics. |
+| Text and TextField | UTF-8 value, caret, selection, preedit and exact text-event fixtures pass | Every keyboard insertion, selection, replacement and deletion on both `XmTextField` and `XmText` matches exact AT-SPI `TextChanged` and `TextCaretMoved` offsets and payloads under Orca, alongside speech output for the current line, selection and updated title. | Speech echo for every edit command, IMEs and other screen readers. |
+| Dialog and modality | `XmDialogShell` exposes `XmACCESSIBLE_DIALOG` (`16`), `XmNdialogTitle` (`XtNtitle`), `STATE_MODAL`, and `Window:Activate`/`Deactivate`; modal admission, focus/value/selection refusal, nested and destruction fixtures pass | Under Orca, activating `"Open dialog"` opens modal `Confirm archive`, emits AT-SPI `Window:Activate` for the dialog shell, exposes `GetRole == 16` and `STATE_MODAL`, announces `"Confirm archive dialog"` and `"Archive the current document?"`, and dismisses cleanly with Return. | Non-standard application dialog shells and WM policies beyond Openbox. |
+| Disclosure | Role, expanded state, action and destruction fixtures pass | Orca announces expanded and collapsed transitions in `run-accessibility-orca-journey.py`. | Broad assistive-client interaction. |
+| ScrollBar | Value, orientation, range and action fixtures pass | Under Orca, keyboard `Right`, `Ctrl+Right` and `Left` adjustments update AT-SPI `org.a11y.atspi.Value.CurrentValue` (`+1`, `+11`, `+10`) and emit matching `PropertyChange:accessible-value` signals while Orca announces `"Zoom level horizontal scroll bar"`. | Continuous drag adjustment and additional screen readers. |
 
-The current AArch64 installed cohort includes real D-Bus/AT-SPI observers and
-a bounded Orca/eSpeak baseline. It does not claim x86_64, all desktop
-screen-readers, candidate panels, actual application workflows, or clean
-sanitizer exit ownership. The detailed provider and lifetime contracts remain
-in `docs/accessibility.md`; aggregate admission limits remain in
-`docs/status.md`.
+The current AArch64 installed ABI 9 cohort runs real D-Bus/AT-SPI observers and
+the expanded headless Orca/eSpeak-NG journey through `run-suite.py`
+(`tests/automated/run-accessibility-orca-journey.py`), and `.github/workflows/build.yml`
+wires the same suite onto both `ubuntu-24.04-arm` (`arm64`) and `ubuntu-24.04`
+(`x86_64`) CI runners. Local verification in this cohort executed on Debian 13
+AArch64; live `x86_64` CI results are produced when the workflow runs on
+`ubuntu-24.04`. It still does not claim all desktop screen-readers, candidate
+panels, full desktop application workflows, or matrix-wide sanitizer exit
+ownership. The detailed provider and lifetime contracts remain in
+`docs/accessibility.md`; aggregate admission limits remain in `docs/status.md`.
 
 ## ABI 9 keyboard and speech journey
 
-On Ubuntu 26.04 AArch64, the installed ABI 9 fixture runs with Orca 50,
-Speech Dispatcher and eSpeak-NG on a private Xvfb display and AT-SPI bus.
-The test activates a native menu item with Return, checks List selection with
-an independent D-Bus client, and verifies the contents and precise edit events
-of a native Text and TextField. The receipt includes the exact library and
-fixture fingerprints, keyboard steps, event payloads, speech output and
-synthesized PCM.
+On Debian 13 AArch64 (`ckdev`) and in `.github/workflows/build.yml` (Ubuntu 24.04
+`arm64` and `x86_64`), `tests/automated/run-accessibility-orca-journey.py`
+compiles `tests/accessibility/native_controls.c` against the installed ABI 9
+prefix and drives `tests/accessibility/observe_orca.py` with Orca, Speech
+Dispatcher and eSpeak-NG on a private Xvfb display and AT-SPI bus. The test
+verifies MenuBar pulldown menus, right-click PopupMenus, modal `XmDialogShell`
+role/state/`Window:Activate` announcements, List selection, Disclosure
+expansion, ScrollBar `Value` updates and `PropertyChange:accessible-value`
+signals, and per-edit `TextChanged`/`TextCaretMoved` notifications on both
+`XmTextField` and `XmText`. The receipt records exact library and fixture
+fingerprints, keyboard steps, event payloads, speech output and synthesized PCM.
+
+## 2026-12-19 ABI 9 native Orca/eSpeak receipt
+
+The expanded journey ran against a freshly installed ABI 9 prefix on Debian 13
+AArch64 (`ckdev`, GCC 14.2.0 `-std=c23 -O2 -g --enable-hardening --enable-xft
+--enable-unicode-text --enable-atspi --enable-svg --enable-xlibre-dpi
+--enable-cxx-support`), mapping `libXm.so.9.0.0`
+(`bcd6cc45c39daf143d005f1037997a8292420d4dace4cef3e9ef9d2382043ee9`). Both GCC-
+and Clang-compiled `native_controls.c` fixtures passed under `run-suite.py`
+with `orca 48.1-1+deb13u2`, `speech-dispatcher 0.12.0-5`,
+`speech-dispatcher-espeak-ng 0.12.0-5`, `espeak-ng 1.52.0+dfsg-5`, and
+`libatspi2.0-0t64 2.56.2-1+deb13u2`.
+
+The Clang-compiled receipt (`d205cfec410ca66b2e7d241bbadd95d749f1af514512354dd00401b8f6334cc2`)
+completed in 67.95 seconds with 39 AT-SPI cache objects, 18 direct protocol
+calls, 220 recorded utterances, 23/23 required speech phrases (including
+`contextMenu menu`, `Copy item`, `Rename item`, `Confirm archive dialog`,
+`Archive the current document?`, and `Zoom level horizontal scroll bar`), a
+verified `Window:Activate` event on the `Confirm archive` dialog shell,
+5,342,694 bytes of synthesized PCM (`be0901e547f452a4e3a8c61d5af1141d3896fda472e681bfb45cbf25c1237219`),
+and zero Orca errors. Alongside it, `check-native-features.py` passed `abi`,
+`accessibility`, `accessibility-modality`, `scrollbar-accessibility`,
+`text-events`, `text-event-faults`, `list-accessibility`, and
+`menu-accessibility`, and `run-suite.py` passed
+`accessibility-dialog-regression`, `accessibility-menu-regressions`,
+`accessible-protocol-roles`, and `auto-atspi-bridge`.
+
+This qualifies the expanded native-control surfaces (including PopupMenu,
+modal Dialog, ScrollBar adjustments, and per-edit Text/TextField signals) on
+the tested AArch64 ABI 9 cohort and wires the same automated suite onto the
+`ubuntu-24.04` `x86_64` CI leg. It does not claim other screen readers,
+candidate panels, full desktop applications, human usability, or matrix-wide
+sanitizer exit ownership.
 
 ## 2026-10-25 native Orca/eSpeak receipt
 

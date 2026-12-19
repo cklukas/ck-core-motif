@@ -1575,7 +1575,9 @@ static void seed_connected_tree(Transport *t) {
     char path[96];
     if (!record) continue;
     path_for(ids[k], path, sizeof(path));
-    if (record->role == XmACCESSIBLE_FRAME && (record->states & XmACCESSIBLE_STATE(1))) {
+    if ((record->role == XmACCESSIBLE_FRAME ||
+         record->role == XmACCESSIBLE_DIALOG) &&
+        (record->states & XmACCESSIBLE_STATE(1))) {
       state_event(t, path, "active", 1);
       window_event(t, ids[k], record->name, 1);
     }
@@ -1903,7 +1905,7 @@ void _XmAccessibilityTransportChanged(XmAccessibility *a, XmAccessibleId id) {
     memo_replace(&record->name, text(info.name));
     if (was_active != active) {
       state_event(t, path, "active", active);
-      if (info.role == XmACCESSIBLE_FRAME)
+      if (info.role == XmACCESSIBLE_FRAME || info.role == XmACCESSIBLE_DIALOG)
         window_event(t, id, info.name, active);
     }
   }

@@ -3,3 +3,4 @@
 <Multi_key> <apostrophe> <e> : "é" U00E9
 <dead_acute> <e> : "é" U00E9
 <Multi_key> <e> <equal> : "é"
+<Multi_key> <equal> <apostrophe> : "́" U0301
