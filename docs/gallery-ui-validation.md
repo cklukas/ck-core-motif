@@ -20,8 +20,19 @@ precedence. See [SVG images](svg-images.md) for the selection contract.
 - Native dialog tests pass with SVG enabled and disabled. They check all five
   default symbols and custom pixmap overrides; SVG tests also check cache reuse,
   2x dimensions and background compositing. The SVG file-loader regression passes.
-- Appearance profile and live appearance regression fixtures pass. The gallery's
-  optional interactive Theme/DPI controls remain outside this qualification.
+- Appearance profile, live appearance, live display-scale, and rollback
+  regression fixtures pass, including preservation of borrowed Xrm string
+  resources (`XtNgeometry`) across live profile commits. The gallery's
+  interactive header Theme and Scale controls (`--integration-controls`),
+  full live transaction matrix (`--integration-live`, 376 live transitions
+  across all 94 available constructible components), startup geometry matrix
+  (`run-gallery-window-geometry.py`, 10 scenarios across `1.0x`/`1.5x`/`2.0x`/
+  `3.0x`), 90-scenario page flow (`run-gallery-pages.py`), Dialog Shell
+  lifecycle (`run-gallery-dialog-shell.py`), 2-CRTC `labwc` + `Xwayland`
+  RandR multi-head reflow (`run-xlibre-multihead.py`), and 7-scenario
+  screenshot matrix (`classic`/`modern-light`/`high-contrast`/`modern-dark`
+  at `1.0x` plus `modern-light` at `1.5x`/`2.0x`/`3.0x`, 735 verified PNGs)
+  are qualified against the installed ABI 9 prefix (`WP-05.7`).
 - Source checks cover manifest completeness, live examples, page spacing,
   startup profile selection, screenshot process readiness and tree disclosure state.
 

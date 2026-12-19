@@ -105,10 +105,16 @@ main(int argc, char **argv)
     int callback_count = 0;
     XmAppearanceProfile profile;
     CoreClassPart *push_button_core;
+    String initial_geometry = NULL;
+    String current_geometry = NULL;
+    void *churn[16];
 
     shell = XtVaAppInitialize(&app, "LiveAppearance", NULL, 0,
                               &argc, argv, NULL, NULL);
     display = XtDisplay(shell);
+    XtVaGetValues(shell, XtNgeometry, &initial_geometry, NULL);
+    if (initial_geometry == NULL || strcmp(initial_geometry, "+20+30") != 0)
+        return fail("initial shell geometry resource was not populated");
     if (!XmSetAppearanceProfile(display, XmAPPEARANCE_CLASSIC))
         return fail("classic profile selection failed");
 
@@ -174,6 +180,15 @@ main(int argc, char **argv)
         !XmGetAppearanceProfile(display, &profile) ||
         profile != XmAPPEARANCE_MODERN_LIGHT)
         return fail("modern-light transition failed");
+    /* Exercise small allocations so any freed Xrm string value is reused. */
+    for (unsigned int i = 0; i < XtNumber(churn); ++i)
+        churn[i] = XtCalloc(1, 24);
+    for (unsigned int i = 0; i < XtNumber(churn); ++i)
+        XtFree((char *)churn[i]);
+    XtVaGetValues(shell, XtNgeometry, &current_geometry, NULL);
+    if (current_geometry != initial_geometry ||
+        strcmp(current_geometry, "+20+30") != 0)
+        return fail("live appearance transition invalidated Xrm shell geometry string");
     XtVaGetValues(ordinary, XmNbackground, &light_background, NULL);
     if (light_background == baseline_background)
         return fail("modern-light did not update a realized widget");
@@ -237,6 +252,10 @@ main(int argc, char **argv)
 
     if (!XmApplyAppearanceProfile(display, XmAPPEARANCE_CLASSIC))
         return fail("classic transition failed");
+    XtVaGetValues(shell, XtNgeometry, &current_geometry, NULL);
+    if (current_geometry != initial_geometry ||
+        strcmp(current_geometry, "+20+30") != 0)
+        return fail("classic transition invalidated Xrm shell geometry string");
     XtVaGetValues(ordinary, XmNbackground, &classic_background, NULL);
     XtVaGetValues(ordinary, XmNforeground, &ordinary_foreground, NULL);
     if (classic_background != baseline_background ||

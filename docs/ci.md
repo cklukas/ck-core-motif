@@ -15,9 +15,15 @@ Ubuntu 24.04 runner. Each run
    `-std=c23` (the [hardening baseline](hardening.md) describes the switch),
    with Xft, Unicode text, AT-SPI and SVG support and without the demos;
 2. builds and installs the components `bindings`, `bitmaps`, `config`,
-   `localized`, `lib`, `include`, `tools/wml`, `clients/xmbind`, `clients/uil`
-   and `clients/mwm` into a private prefix, with at most six parallel jobs;
-3. runs `tests/automated/run-suite.py` against that prefix.
+   `localized`, `lib`, `include`, `tools/wml`, `clients/xmbind`, `clients/uil`,
+   `clients/mwm` and `demos/programs/ckmotif-gallery` into a private prefix,
+   with at most six parallel jobs;
+3. runs `tests/automated/run-suite.py` against that prefix;
+4. runs the component gallery qualification checks (`make check` in
+   `demos/programs/ckmotif-gallery`, screenshot asset/matrix contract checks,
+   `run-gallery-integration.py`, `run-gallery-integration.py --live`,
+   `run-gallery-window-geometry.py`, `run-gallery-pages.py` and
+   `run-gallery-dialog-shell.py`).
 
 The driver runs the `run-*.py` scripts of `tests/automated` one at a time. The
 scripts compile and link against the installed headers and libraries, so they

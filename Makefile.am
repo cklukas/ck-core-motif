@@ -166,6 +166,14 @@ EXTRA_DIST += README.md ABI.md ckdocs.yml scripts/build-docs.py \
               tests/automated/check-gallery-source.py \
               tests/automated/check-gallery-excerpts.py \
               tests/automated/check-gallery-provenance.py \
+              tests/automated/check-gallery-disclosure-state.py \
+              tests/automated/check-gallery-live-examples.py \
+              tests/automated/check-gallery-narrowing-guards.py \
+              tests/automated/check-gallery-page-padding.py \
+              tests/automated/check-gallery-real-examples.py \
+              tests/automated/check-gallery-startup-profile.py \
+              tests/automated/check-flyout-gallery.c \
+              tests/automated/run-flyout-gallery.py \
               tests/automated/run-gallery-integration.py \
               tests/automated/run-gallery-screenshots.py \
               docs/display-scale-override.md \
@@ -502,6 +510,7 @@ EXTRA_DIST += tests/automated/check-xlibre-live.c tests/automated/run-xlibre-liv
 EXTRA_DIST += tests/automated/check-xlibre-late-optin.c tests/automated/run-xlibre-late-optin.py
 EXTRA_DIST += tests/automated/check-xft-live-dpi-scale.c tests/automated/run-xft-live-dpi-scale.py
 EXTRA_DIST += tests/automated/check-xlibre-shell-resize.c tests/automated/run-xlibre-shell-resize.py
+EXTRA_DIST += tests/automated/check-xlibre-multihead.c tests/automated/run-xlibre-multihead.py
 EXTRA_DIST += tests/automated/check-xmstring-opt-xft-fallback.c tests/automated/run-xmstring-opt-xft-fallback.py
 EXTRA_DIST += tests/automated/check-panedw-geometry-loop.c tests/automated/run-panedw-geometry-loop.py
 EXTRA_DIST += tests/automated/check-textdest-location-lifetime.py docs/motif-textdest-location-lifetime.md

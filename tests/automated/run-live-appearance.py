@@ -72,7 +72,8 @@ try:
     if str(prefix / "lib/libXm.so.9") not in linked:
         raise RuntimeError("fixture did not resolve selected libXm")
     log = run("run", ["xvfb-run", "-a", "-s", "-screen 0 1024x768x24",
-                       binary, "-xrm", "*ordinary.foreground: #00ff00"])
+                       binary, "-geometry", "+20+30",
+                       "-xrm", "*ordinary.foreground: #00ff00"])
     if "PASS WP-05.1 live appearance transaction" not in log:
         raise RuntimeError("fixture did not report its pass marker")
     receipt["success"] = True

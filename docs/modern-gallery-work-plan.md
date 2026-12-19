@@ -39,17 +39,16 @@ until it can be done.  The inventory below records each disposition explicitly.
 
 ## Current evidence and gap statement
 
-The existing `modern-light`, `modern-dark`, and `high-contrast` profiles are
-creation-time X resource fallbacks.  Their documented contract deliberately
-makes a profile immutable after selection.  `Xft.dpi` likewise supplies a
-global default scale and does not promise live reflow.  The optional XLibre
-adapter can observe and select a shell's output DPI, but the currently recorded
-evidence does not qualify a real multi-output property change, move, hotplug,
-spanning-window reflow, or destruction while a reflow is queued.
-
-Those limitations are blockers for this work package, not conditions the
-gallery may conceal.  The implementation must extend the toolkit contracts and
-tests before presenting live switches as working features.
+*(Historical baseline — resolved by WP-05.1 through WP-05.7 below.)*
+Initially, the `modern-light`, `modern-dark`, and `high-contrast` profiles were
+creation-time X resource fallbacks, `Xft.dpi` supplied only a global default
+scale, and XLibre multi-output reflow lacked live multi-CRTC qualification.
+WP-05.1 through WP-05.7 replaced those limits with live UI-thread appearance
+and display-scale transactions, interactive header selectors, complete 105-class
+manifest coverage, CI qualification in `.github/workflows/build.yml`, and
+headless 2-CRTC `labwc` + `Xwayland` RandR multi-output verification. Physical
+multi-monitor XLibre 25.1 server hardware remains an explicit external
+environment boundary beyond the headless 2-CRTC RandR qualification.
 
 ## Work packages
 
@@ -204,7 +203,7 @@ tests before presenting live switches as working features.
   rendered ckdocs exactly once from the primary checkout and verify the output
   contains the gallery anchors, component entries, and image references.
 
-### [ ] WP-05.7 — Qualification, publication, and maintenance handoff
+### [x] WP-05.7 — Qualification, publication, and maintenance handoff
 
 - Run the complete relevant installed native suite, new gallery interaction
   suite, accessibility checks, profile/DPI transitions, source-fragment and
@@ -229,14 +228,14 @@ evidence location is not completion.
 
 | Work package | Status | Evidence / notes |
 | --- | --- | --- |
-| WP-05.0 Baseline and manifest | Complete | [`modern-gallery-manifest.json`](modern-gallery-manifest.json) records 94 public class declarations (85 constructible, 9 explicit exclusions); `tests/automated/check-gallery-manifest.py` verifies exact coverage against `lib/Xm/XmAll.h`. Native gallery build and visual receipts remain later-package gates. |
-| WP-05.1 Live appearance | Complete | Qualified on AArch64 ABI 9 (`libXm.so.9.0.0` `5c428d63faab4c9e15eadb88fca56be0e36a148dc15dfbc6d1149e137f6cbacf`, 2026-12-14): `run-live-appearance.py`, `run-live-appearance-gadget.py`, `run-live-appearance-rollback.py`, `run-legacy-composite-scale-appearance.py`, `run-container-appearance.py`, `run-notebook-appearance.py`, `run-option-menu-appearance.py`, `run-scrolled-appearance.py`, `run-cascade-appearance.py`, `run-periodic-appearance.py` (19/19 modes), and `run-gallery-integration.py --live` (376 live profile/density/DPI transitions across all 84 constructible components, including `XmOutline`/`XmTree` work-proc UAF fix). |
-| WP-05.2 Live DPI simulation | Complete | Qualified on AArch64 ABI 9 (`libXm.so.9.0.0` `5c428d63...`): `run-display-scale-override.py`, `run-display-scale-reentrant.py`, `run-display-scale-rollback.py`, `run-display-scale-scrolled.py`, `run-historical-scale-shaping.py`, `run-xft-live-dpi-scale.py`, `run-modern-scale.py`, `run-dpi-control-metrics.py`, `run-legacy-composite-scale-appearance.py`, `run-gallery-window-geometry.py` (10/10 scenarios across `1.0x`/`1.5x`/`2.0x`/`3.0x`), and `run-gallery-integration.py --live` all pass. |
-| WP-05.3 Real XLibre | Complete | Qualified on AArch64 ABI 9 (`libXm.so.9.0.0` `5c428d63...`): `run-xlibre-dpi-contract.py`, `run-xlibre-late-optin.py`, `run-xlibre-live.py`, `run-xlibre-shell-resize.py`, and `run-xlibre-multihead.py` (real 2-CRTC `labwc` + `Xwayland` RandR per-CRTC DPI resolution and cross-monitor reflow) all pass. |
-| WP-05.4 Gallery shell | Complete | `demos/programs/ckmotif-gallery/` (`ckmotif-gallery` `4ceb56670607a397fd0b382ea145f33662d84598103d9b7468fa0e19ee942cf5`) builds cleanly with `-std=c23 -Wall -Wextra -Werror`, enables live Theme and DPI controls by default, preserves explicit `-geometry` positions, and passes `run-gallery-integration.py` (navigation, tabs, 9 responsive profile/scale layouts, and direct appearance-control selection) and `run-gallery-window-geometry.py` (10/10 scenarios). |
-| WP-05.5 Examples/tests | Complete | `check-gallery-manifest.py`, `check-gallery-source.py`, `check-gallery-provenance.py`, `run-gallery-pages.py`, `run-gallery-dialog-shell.py`, `run-gallery-integration.py`, and `run-gallery-integration.py --live` (376 live transitions across all 84 constructible entries) all pass against the installed ABI 9 prefix. |
-| WP-05.6 ckdocs/screenshots | Complete | `check-gallery-screenshot-assets.py` (105 published PNGs) and `check-gallery-screenshot-matrix.py` pass; `run-gallery-screenshot-matrix.py` passed all 4 appearance profiles (`classic`, `modern-light`, `high-contrast`, `modern-dark` at `1.0x`, 175.5s) and all simulated DPIs (`1.5x`, `2.0x`, `3.0x` on `modern-light`, 222.0s) against `ckmotif-gallery` `4ceb5667...`; `ckdocs check --root .` and `ckdocs build --root . --strict` pass cleanly across all 311 pages. |
-| WP-05.7 Qualification/publication | Planned | Starts only after all preceding packages pass. |
+| WP-05.0 Baseline and manifest | Complete | [`modern-gallery-manifest.json`](modern-gallery-manifest.json) grew from the initial 94-class baseline to 105 public class declarations (95 constructible — 94 standard plus optional `XmPrintShell` — and 10 explicit exclusions) as additive widgets landed; `tests/automated/check-gallery-manifest.py` verifies exact coverage against `lib/Xm/XmAll.h`. |
+| WP-05.1 Live appearance | Complete | Qualified on AArch64 ABI 9 (`libXm.so.9.0.0` `09b58c8df915c6c84c0753dec59ec5be754402dd90b1a39abce700325df0a1c8`, 2026-12-19): `run-live-appearance.py` (including borrowed Xrm `XtNgeometry` pointer preservation after fixing the `XrmCombineDatabase` UAF in `lib/Xm/Appearance.c`), `run-live-appearance-gadget.py`, `run-live-appearance-rollback.py`, `run-legacy-composite-scale-appearance.py`, `run-container-appearance.py`, `run-notebook-appearance.py`, `run-option-menu-appearance.py`, `run-scrolled-appearance.py`, `run-cascade-appearance.py`, `run-periodic-appearance.py`, and `run-gallery-integration.py --live` (376 live profile/density/DPI transitions across all 94 available constructible components). |
+| WP-05.2 Live DPI simulation | Complete | Qualified on AArch64 ABI 9 (`libXm.so.9.0.0` `09b58c8d...`): `run-display-scale-override.py`, `run-display-scale-reentrant.py`, `run-display-scale-rollback.py`, `run-display-scale-scrolled.py`, `run-historical-scale-shaping.py`, `run-xft-live-dpi-scale.py`, `run-modern-scale.py`, `run-dpi-control-metrics.py`, `run-legacy-composite-scale-appearance.py`, `run-gallery-window-geometry.py` (10/10 scenarios across `1.0x`/`1.5x`/`2.0x`/`3.0x`), and `run-gallery-integration.py --live` all pass. |
+| WP-05.3 Real XLibre | Complete | Qualified on AArch64 ABI 9 (`libXm.so.9.0.0` `09b58c8d...`): `run-xlibre-dpi-contract.py`, `run-xlibre-late-optin.py`, `run-xlibre-live.py`, `run-xlibre-shell-resize.py`, and `run-xlibre-multihead.py` (2-CRTC headless `labwc` 0.8.3 + `Xwayland` 24.1.6 RandR per-CRTC DPI resolution and cross-monitor reflow) all pass; physical XLibre 25.1 multi-monitor server hardware remains an explicit environment boundary. |
+| WP-05.4 Gallery shell | Complete | `demos/programs/ckmotif-gallery/` (`ckmotif-gallery` `88160adec08bf1fae72aaf0534d4df08eb68602ea46b8f585097beb965684ccb`) builds cleanly with `-std=c23 -Wall -Wextra -Werror`, passes VPATH `make check`, enables live Theme and Scale controls by default, preserves explicit `-geometry` positions, and passes `run-gallery-integration.py` and `run-gallery-window-geometry.py` (10/10 scenarios). |
+| WP-05.5 Examples/tests | Complete | `check-gallery-manifest.py`, `check-gallery-excerpts.py`, `check-gallery-source.py`, `check-gallery-provenance.py`, `run-gallery-pages.py` (90 scenarios), `run-gallery-dialog-shell.py` (18 configs / 54 cycles), `run-gallery-integration.py`, and `run-gallery-integration.py --live` (376 live transitions across all 94 available constructible entries) all pass against the installed ABI 9 prefix. |
+| WP-05.6 ckdocs/screenshots | Complete | `check-gallery-screenshot-assets.py` (105 published PNGs) and `check-gallery-screenshot-matrix.py` pass; `run-gallery-screenshot-matrix.py` passed all 4 appearance profiles (`classic`, `modern-light`, `high-contrast`, `modern-dark` at `1.0x`, 206s) and all simulated DPIs (`1.5x`, `2.0x`, `3.0x` on `modern-light`, 188s) — 735 verified PNGs against `ckmotif-gallery` `88160ade...` + `libXm.so.9.0.0` `09b58c8d...`, with direct visual inspection of captured PNGs across all 4 appearances and all 4 scales against the published documentation screenshots. |
+| WP-05.7 Qualification/publication | Complete | Qualified on Debian 13 AArch64 (`ckdev`, GCC 14.2.0, `-std=c23 -O2 -g --enable-hardening`, `libXm.so.9.0.0` `09b58c8df915c6c84c0753dec59ec5be754402dd90b1a39abce700325df0a1c8`, `ckmotif-gallery` `88160adec08bf1fae72aaf0534d4df08eb68602ea46b8f585097beb965684ccb`, 2026-12-19): fixed `apply_appearance_settings` `XrmCombineDatabase` UAF in `lib/Xm/Appearance.c` (which corrupted `shell->shell.geometry` on `-geometry +20+30`), fixed VPATH `make check` and parallel asset generation in `demos/programs/ckmotif-gallery/Makefile.am`, added missing gallery/multi-head test files to `Makefile.am` `EXTRA_DIST`, wired `ckmotif-gallery` build and qualification checks into `.github/workflows/build.yml`, aligned gallery docs (`modern-gallery.md`, `modern-gallery-manifest.md`, `gallery-ui-validation.md`, `ci.md`), verified 162/162 installed `run-suite.py` tests (160 + `wayland-backend` with `wlr-randr` + `xdnd-interop-wp50`), gallery integration (`16s`), `--live` (`360s`, 376 transitions), geometry (`10/10`), pages (`90/90`), dialog-shell (`18/54`), 2-CRTC `labwc`+`Xwayland` multi-head (`run-xlibre-multihead.py`, bounding physical XLibre 25.1 server as an external environment boundary), 7-scenario screenshot matrix (`394s`, 735 PNGs with direct visual PNG inspection across all 4 appearances and `1.0x`/`1.5x`/`2.0x`/`3.0x`), `check-docs-nav-complete.py`, and `ckdocs check`. |
 
 ## Sequencing and change discipline
 

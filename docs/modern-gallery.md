@@ -26,9 +26,10 @@ expanded disclosure content. The classic decorated Notebook remains a populated 
 example, rather than framing every page in the application.
 
 The default appearance is `modern-light`. Explicit `--appearance` and `--scale`
-options remain available for qualification. Live Theme/DPI controls are only
-shown in builds that enable `CKMOTIF_GALLERY_ENABLE_LIVE_TRANSACTIONS`; the
-ordinary gallery does not present disabled engineering controls in its header.
+options remain available for qualification. Interactive Theme and Scale controls
+in the header are enabled by default and drive the public live appearance
+(`XmApplyAppearanceProfile`) and display-scale (`XmSetDisplayScaleOverride` /
+`XmClearDisplayScaleOverride`) transactions directly on the realized gallery.
 
 The native examples include populated data views, command discovery, meaningful
 notifications, date/time values, labeled editing controls, enabled/disabled
@@ -107,11 +108,13 @@ The display-backed native interaction check is:
 
 ```sh
 python3 tests/automated/run-gallery-integration.py
+python3 tests/automated/run-gallery-integration.py --live
 ```
 
-It reports a deliberate skip when no display-backed gallery binary is
-available. It does not turn the pending live appearance/DPI work into a false
-pass.
+It reports a deliberate skip (`77`) when no display-backed gallery binary is
+available. Pass `--live` to exercise live appearance, density, and DPI
+transactions across all available constructible components without recreating
+their instances.
 
 Screenshot scenarios can be exercised with a verified binary using:
 

@@ -1,3 +1,25 @@
+- `lib/Xm/Appearance.c`, `demos/programs/ckmotif-gallery/Makefile.am`,
+  `Makefile.am`, `.github/workflows/build.yml`, `tests/automated/`, `docs/`:
+  - Fix use-after-free in `apply_appearance_settings()` (`lib/Xm/Appearance.c`):
+    stage only the updated appearance/density entries in a fresh empty delta
+    `XrmDatabase` before calling `XrmCombineDatabase(..., True)` instead of
+    cloning and overwriting the entire display resource database. Cloning and
+    combining with `override=True` freed every unrelated Xrm string buffer,
+    invalidating borrowed `String` resource pointers held by existing Xt
+    widgets (such as `TopLevelShell` `XtNgeometry` for `-geometry +20+30`).
+    Extend `check-live-appearance.c` / `run-live-appearance.py` to assert
+    `XtNgeometry` pointer and string stability across live transitions.
+  - Fix out-of-tree VPATH `make check` and parallel `make -j6` asset generation
+    in `demos/programs/ckmotif-gallery/Makefile.am` via a `gallery_assets.stamp`
+    rule and wire `check-gallery-manifest.py` into `check-local`.
+  - Add missing gallery and XLibre multi-head test files to `Makefile.am`
+    `EXTRA_DIST` and wire `ckmotif-gallery` build/install and qualification
+    checks (plus `wlr-randr` for Wayland scale checks) into
+    `.github/workflows/build.yml`.
+  - Complete `WP-05.7` qualification, align stale gallery documentation
+    (`docs/modern-gallery.md`, `docs/modern-gallery-manifest.md`,
+    `docs/gallery-ui-validation.md`, `docs/modern-gallery-work-plan.md`,
+    `docs/ci.md`), and record the verified AArch64 qualification receipt.
 - `lib/Xm/XmRenderT.c`, `lib/Xm/XmRenderTI.h`, `lib/Xm/XmString.c`,
   `tests/automated/check-xft-utf8-fallback.c`:
   - Add per-glyph Fontconfig fallback with a bounded per-display LRU cache

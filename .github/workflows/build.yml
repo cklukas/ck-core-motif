@@ -46,7 +46,7 @@ jobs:
             libicu-dev libjpeg-dev libpixman-1-dev libpng-dev librsvg2-dev libtool libwayland-dev \
             libx11-dev libxcursor-dev libxext-dev libxfixes-dev libxft-dev libxinerama-dev \
             libxkbcommon-dev libxmu-dev libxpm-dev libxrandr-dev libxrender-dev libxt-dev \
-            m4 netpbm pkg-config python3 wayland-protocols x11-apps x11-utils xauth xbitmaps \
+            m4 netpbm pkg-config python3 wayland-protocols wlr-randr x11-apps x11-utils xauth xbitmaps \
             xfonts-100dpi xfonts-75dpi xfonts-base xfonts-utils xvfb xwayland
       - name: Build and install CK Core Motif with hardening
         run: |
@@ -65,7 +65,7 @@ jobs:
             tail -n 200 config.log
             exit 1
           fi
-          for component in bindings bitmaps config localized lib include tools/wml clients/xmbind clients/uil clients/mwm; do
+          for component in bindings bitmaps config localized lib include tools/wml clients/xmbind clients/uil clients/mwm demos/programs/ckmotif-gallery; do
             if ! make -j6 -C "$component" >> "$logs/make.log" 2>&1; then
               tail -n 400 "$logs/make.log"
               exit 1
@@ -75,6 +75,7 @@ jobs:
           make -j1 install-ckmotifxxincludeHEADERS install-pkgconfigDATA >> "$logs/install.log" 2>&1
           test -e "$prefix/lib/libXm.so.9"
           test -x "$prefix/bin/uil"
+          test -x "$prefix/bin/ckmotif-gallery"
       - name: Run the installed-prefix tests
         run: |
           set -eu
@@ -82,6 +83,29 @@ jobs:
           export TMPDIR="$RUNNER_TEMP/suite-tmp"
           export CC='${{ matrix.cc }}'
           python3 tests/automated/run-suite.py "$RUNNER_TEMP/motif" "$RUNNER_TEMP/suite"
+      - name: Run component gallery checks
+        run: |
+          set -eu
+          prefix="$RUNNER_TEMP/motif"
+          export TMPDIR="$RUNNER_TEMP/suite-tmp"
+          export LD_LIBRARY_PATH="$prefix/lib"
+          export CKMOTIF_GALLERY="$prefix/bin/ckmotif-gallery"
+          make -C "$RUNNER_TEMP/motif-build/demos/programs/ckmotif-gallery" check
+          python3 tests/automated/check-gallery-screenshot-assets.py
+          python3 tests/automated/check-gallery-screenshot-matrix.py
+          xvfb-run -a -s "-screen 0 2400x1700x24" \
+            python3 tests/automated/run-gallery-integration.py
+          xvfb-run -a -s "-screen 0 2400x1700x24" \
+            python3 tests/automated/run-gallery-integration.py --live --timeout 600
+          python3 tests/automated/run-gallery-window-geometry.py \
+            --binary "$prefix/bin/ckmotif-gallery" --prefix "$prefix" \
+            --out "$RUNNER_TEMP/suite/gallery-geometry"
+          python3 tests/automated/run-gallery-pages.py \
+            --binary "$prefix/bin/ckmotif-gallery" --prefix "$prefix" \
+            --out "$RUNNER_TEMP/suite/gallery-pages"
+          python3 tests/automated/run-gallery-dialog-shell.py \
+            --build "$RUNNER_TEMP/motif-build" \
+            --results "$RUNNER_TEMP/suite/gallery-dialog-shell"
       - name: Upload the failure logs
         if: failure()
         uses: actions/upload-artifact@v5
