@@ -1016,6 +1016,45 @@
     },
     {
       "capability": "standard",
+      "category": "layout",
+      "class_symbol": "xmOverlayLayoutWidgetClass",
+      "constructible": true,
+      "docs_anchor": "gallery.component.overlaylayoutwidgetclass",
+      "example": "gallery.component.overlaylayoutwidgetclass",
+      "id": "xm.overlaylayoutwidgetclass",
+      "interaction_scenario": "gallery.interaction.overlaylayoutwidgetclass",
+      "qualification": "scaffolded",
+      "screenshot_scenario": "gallery.screenshot.overlaylayoutwidgetclass",
+      "source_fragment": "gallery.source.overlaylayoutwidgetclass"
+    },
+    {
+      "capability": "standard",
+      "category": "layout",
+      "class_symbol": "xmSplitLayoutWidgetClass",
+      "constructible": true,
+      "docs_anchor": "gallery.component.splitlayoutwidgetclass",
+      "example": "gallery.component.splitlayoutwidgetclass",
+      "id": "xm.splitlayoutwidgetclass",
+      "interaction_scenario": "gallery.interaction.splitlayoutwidgetclass",
+      "qualification": "scaffolded",
+      "screenshot_scenario": "gallery.screenshot.splitlayoutwidgetclass",
+      "source_fragment": "gallery.source.splitlayoutwidgetclass"
+    },
+    {
+      "capability": "standard",
+      "category": "layout",
+      "class_symbol": "xmDockLayoutWidgetClass",
+      "constructible": true,
+      "docs_anchor": "gallery.component.docklayoutwidgetclass",
+      "example": "gallery.component.docklayoutwidgetclass",
+      "id": "xm.docklayoutwidgetclass",
+      "interaction_scenario": "gallery.interaction.docklayoutwidgetclass",
+      "qualification": "scaffolded",
+      "screenshot_scenario": "gallery.screenshot.docklayoutwidgetclass",
+      "source_fragment": "gallery.source.docklayoutwidgetclass"
+    },
+    {
+      "capability": "standard",
       "category": "text-input",
       "class_symbol": "xmAutoSuggestBoxWidgetClass",
       "constructible": true,
@@ -1431,7 +1470,7 @@
       "source_fragment": "gallery.source.togglebuttongadgetclass"
     }
   ],
-  "examples_sha256": "0231e41079005f4b5da682e98940445bdd829cbbd7b78656ce17e526b1c588f7",
-  "manifest_sha256": "1034c0155ae100599fa08f0ad8d055d8151563abea5619e83fd2e83fa08255b3",
+  "examples_sha256": "7638ee581e937694d841ab5f43b6d61dfa161b401141ff4bda2c674b6c8c0ca9",
+  "manifest_sha256": "0bf6dd09f81ebf852b197c1da2d3065f05b190091b9b0dfc72d0e6fc6a823c4d",
   "schema": 1
 }

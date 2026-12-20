@@ -102,6 +102,9 @@ static GalleryManifestEntry gallery_manifest[] = {
     {"xm.stacklayoutwidgetclass", "stacklayoutwidgetclass", "layout", "xmStackLayoutWidgetClass", "widget", NULL, 0, "gallery.source.stacklayoutwidgetclass", "gallery.interaction.stacklayoutwidgetclass", "gallery.component.stacklayoutwidgetclass", "gallery.screenshot.stacklayoutwidgetclass", 1},
     {"xm.flexlayoutwidgetclass", "flexlayoutwidgetclass", "layout", "xmFlexLayoutWidgetClass", "widget", NULL, 0, "gallery.source.flexlayoutwidgetclass", "gallery.interaction.flexlayoutwidgetclass", "gallery.component.flexlayoutwidgetclass", "gallery.screenshot.flexlayoutwidgetclass", 1},
     {"xm.gridlayoutwidgetclass", "gridlayoutwidgetclass", "layout", "xmGridLayoutWidgetClass", "widget", NULL, 0, "gallery.source.gridlayoutwidgetclass", "gallery.interaction.gridlayoutwidgetclass", "gallery.component.gridlayoutwidgetclass", "gallery.screenshot.gridlayoutwidgetclass", 1},
+    {"xm.overlaylayoutwidgetclass", "overlaylayoutwidgetclass", "layout", "xmOverlayLayoutWidgetClass", "widget", NULL, 0, "gallery.source.overlaylayoutwidgetclass", "gallery.interaction.overlaylayoutwidgetclass", "gallery.component.overlaylayoutwidgetclass", "gallery.screenshot.overlaylayoutwidgetclass", 1},
+    {"xm.splitlayoutwidgetclass", "splitlayoutwidgetclass", "layout", "xmSplitLayoutWidgetClass", "widget", NULL, 0, "gallery.source.splitlayoutwidgetclass", "gallery.interaction.splitlayoutwidgetclass", "gallery.component.splitlayoutwidgetclass", "gallery.screenshot.splitlayoutwidgetclass", 1},
+    {"xm.docklayoutwidgetclass", "docklayoutwidgetclass", "layout", "xmDockLayoutWidgetClass", "widget", NULL, 0, "gallery.source.docklayoutwidgetclass", "gallery.interaction.docklayoutwidgetclass", "gallery.component.docklayoutwidgetclass", "gallery.screenshot.docklayoutwidgetclass", 1},
     {"xm.autosuggestboxwidgetclass", "autosuggestboxwidgetclass", "text-input", "xmAutoSuggestBoxWidgetClass", "widget", NULL, 0, "gallery.source.autosuggestboxwidgetclass", "gallery.interaction.autosuggestboxwidgetclass", "gallery.component.autosuggestboxwidgetclass", "gallery.screenshot.autosuggestboxwidgetclass", 1},
     {"xm.numberboxwidgetclass", "numberboxwidgetclass", "feedback-dialogs", "xmNumberBoxWidgetClass", "widget", NULL, 0, "gallery.source.numberboxwidgetclass", "gallery.interaction.numberboxwidgetclass", "gallery.component.numberboxwidgetclass", "gallery.screenshot.numberboxwidgetclass", 1},
     {"xm.ratingcontrolwidgetclass", "ratingcontrolwidgetclass", "buttons-selection", "xmRatingControlWidgetClass", "widget", NULL, 0, "gallery.source.ratingcontrolwidgetclass", "gallery.interaction.ratingcontrolwidgetclass", "gallery.component.ratingcontrolwidgetclass", "gallery.screenshot.ratingcontrolwidgetclass", 1},
@@ -224,36 +227,39 @@ static void gallery_manifest_initialize(void)
     gallery_manifest[75].class = xmStackLayoutWidgetClass;
     gallery_manifest[76].class = xmFlexLayoutWidgetClass;
     gallery_manifest[77].class = xmGridLayoutWidgetClass;
-    gallery_manifest[78].class = xmAutoSuggestBoxWidgetClass;
-    gallery_manifest[79].class = xmNumberBoxWidgetClass;
-    gallery_manifest[80].class = xmRatingControlWidgetClass;
-    gallery_manifest[81].class = xmNotebookWidgetClass;
-    gallery_manifest[82].class = xmPanedWindowWidgetClass;
-    gallery_manifest[83].class = xmPanedWidgetClass;
-    gallery_manifest[85].class = CKMOTIF_GALLERY_PRINT_CLASS;
-    gallery_manifest[86].class = xmPushButtonWidgetClass;
-    gallery_manifest[87].class = xmProgressBarWidgetClass;
-    gallery_manifest[88].class = xmProgressRingWidgetClass;
-    gallery_manifest[89].class = xmPushButtonGadgetClass;
-    gallery_manifest[90].class = xmRowColumnWidgetClass;
-    gallery_manifest[91].class = xmSimpleSpinBoxWidgetClass;
-    gallery_manifest[92].class = xmScaleWidgetClass;
-    gallery_manifest[93].class = xmLabeledScaleWidgetClass;
-    gallery_manifest[94].class = xmSpinnerWidgetClass;
-    gallery_manifest[95].class = xmStepperWidgetClass;
-    gallery_manifest[97].class = xmScrollBarWidgetClass;
-    gallery_manifest[98].class = xmScrolledWindowWidgetClass;
-    gallery_manifest[99].class = xmSelectionBoxWidgetClass;
-    gallery_manifest[100].class = xmSeparatorGadgetClass;
-    gallery_manifest[101].class = xmSeparatorWidgetClass;
-    gallery_manifest[102].class = xmSpinBoxWidgetClass;
-    gallery_manifest[103].class = xmTabBoxWidgetClass;
-    gallery_manifest[104].class = xmTabStackWidgetClass;
-    gallery_manifest[105].class = xmTextWidgetClass;
-    gallery_manifest[106].class = xmTextFieldWidgetClass;
-    gallery_manifest[107].class = xmToggleButtonWidgetClass;
-    gallery_manifest[108].class = xmToggleSwitchWidgetClass;
-    gallery_manifest[109].class = xmToggleButtonGadgetClass;
+    gallery_manifest[78].class = xmOverlayLayoutWidgetClass;
+    gallery_manifest[79].class = xmSplitLayoutWidgetClass;
+    gallery_manifest[80].class = xmDockLayoutWidgetClass;
+    gallery_manifest[81].class = xmAutoSuggestBoxWidgetClass;
+    gallery_manifest[82].class = xmNumberBoxWidgetClass;
+    gallery_manifest[83].class = xmRatingControlWidgetClass;
+    gallery_manifest[84].class = xmNotebookWidgetClass;
+    gallery_manifest[85].class = xmPanedWindowWidgetClass;
+    gallery_manifest[86].class = xmPanedWidgetClass;
+    gallery_manifest[88].class = CKMOTIF_GALLERY_PRINT_CLASS;
+    gallery_manifest[89].class = xmPushButtonWidgetClass;
+    gallery_manifest[90].class = xmProgressBarWidgetClass;
+    gallery_manifest[91].class = xmProgressRingWidgetClass;
+    gallery_manifest[92].class = xmPushButtonGadgetClass;
+    gallery_manifest[93].class = xmRowColumnWidgetClass;
+    gallery_manifest[94].class = xmSimpleSpinBoxWidgetClass;
+    gallery_manifest[95].class = xmScaleWidgetClass;
+    gallery_manifest[96].class = xmLabeledScaleWidgetClass;
+    gallery_manifest[97].class = xmSpinnerWidgetClass;
+    gallery_manifest[98].class = xmStepperWidgetClass;
+    gallery_manifest[100].class = xmScrollBarWidgetClass;
+    gallery_manifest[101].class = xmScrolledWindowWidgetClass;
+    gallery_manifest[102].class = xmSelectionBoxWidgetClass;
+    gallery_manifest[103].class = xmSeparatorGadgetClass;
+    gallery_manifest[104].class = xmSeparatorWidgetClass;
+    gallery_manifest[105].class = xmSpinBoxWidgetClass;
+    gallery_manifest[106].class = xmTabBoxWidgetClass;
+    gallery_manifest[107].class = xmTabStackWidgetClass;
+    gallery_manifest[108].class = xmTextWidgetClass;
+    gallery_manifest[109].class = xmTextFieldWidgetClass;
+    gallery_manifest[110].class = xmToggleButtonWidgetClass;
+    gallery_manifest[111].class = xmToggleSwitchWidgetClass;
+    gallery_manifest[112].class = xmToggleButtonGadgetClass;
 }
 #pragma GCC diagnostic pop
 #endif

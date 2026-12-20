@@ -1,7 +1,7 @@
 # CK Core Motif component catalogue
 
 <!-- Generated from docs/modern-gallery-manifest.json; do not edit. -->
-<!-- manifest-sha256: 1034c0155ae100599fa08f0ad8d055d8151563abea5619e83fd2e83fa08255b3 -->
+<!-- manifest-sha256: 0bf6dd09f81ebf852b197c1da2d3065f05b190091b9b0dfc72d0e6fc6a823c4d -->
 
 This catalogue is generated from the gallery manifest. Each anchor is
 the documentation target recorded by the corresponding manifest entry.
@@ -32,7 +32,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1196-L1237
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1323-L1364
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ButtonBox.h)
 
@@ -60,7 +60,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1196-L1237
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1323-L1364
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/BulletinB.h)
 
@@ -88,7 +88,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1158-L1167
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1285-L1294
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Column.h)
 
@@ -116,7 +116,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1171-L1187
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1298-L1314
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Container.h)
 
@@ -217,7 +217,7 @@ Actual gallery factory for xmDragOverShellWidgetClass.
 The gallery host supplies the function arguments.
 Helpers are defined in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1356-L1367
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1483-L1494
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/DragOverS.h)
 
@@ -245,7 +245,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L805-L809
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L809-L813
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/DrawnB.h)
 
@@ -273,7 +273,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1196-L1237
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1323-L1364
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Form.h)
 
@@ -301,7 +301,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1196-L1237
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1323-L1364
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Frame.h)
 
@@ -354,7 +354,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1196-L1237
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1323-L1364
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/MainW.h)
 
@@ -407,7 +407,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L680-L689
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L684-L693
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/TreeView.h)
 
@@ -435,7 +435,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L381-L383
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L385-L387
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Divider.h)
 
@@ -463,7 +463,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1196-L1237
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1323-L1364
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/FormSection.h)
 
@@ -491,7 +491,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1031-L1049
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1158-L1176
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/RowActions.h)
 
@@ -519,7 +519,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L827-L831
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L831-L835
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/StatusBar.h)
 
@@ -547,7 +547,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L637-L676
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L641-L680
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Toolbar.h)
 
@@ -575,7 +575,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1013-L1027
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1140-L1154
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Sidebar.h)
 
@@ -603,7 +603,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L835-L871
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L839-L875
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/HeaderBar.h)
 
@@ -631,7 +631,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L875-L922
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L879-L926
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/StackLayout.h)
 
@@ -659,7 +659,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L926-L952
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L930-L956
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/FlexLayout.h)
 
@@ -687,9 +687,93 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L956-L1009
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L960-L1013
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/GridLayout.h)
+
+:::
+
+<a id="gallery.component.overlaylayoutwidgetclass"></a>
+### `xm.overlaylayoutwidgetclass`
+
+- Class: `xmOverlayLayoutWidgetClass`
+- Example: `gallery.source.overlaylayoutwidgetclass`
+- Interaction: `gallery.interaction.overlaylayoutwidgetclass`
+- Screenshot: `gallery.screenshot.overlaylayoutwidgetclass`
+- Capability: constructible
+
+::: tabs
+== Demo
+
+![xmOverlayLayoutWidgetClass in the component demo](gallery-screenshots/xm-overlaylayoutwidgetclass.png)
+
+== Source
+
+Actual gallery excerpt: class = xmOverlayLayoutWidgetClass.
+The host supplies parent, name, callback and client_data.
+Shared factory locals: Widget example; XmString label = NULL.
+The shared factory frees label, attaches callbacks and sizes the preview.
+Helpers and the complete factory are in gallery_examples.c.
+
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1017-L1054
+
+[Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/OverlayLayout.h)
+
+:::
+
+<a id="gallery.component.splitlayoutwidgetclass"></a>
+### `xm.splitlayoutwidgetclass`
+
+- Class: `xmSplitLayoutWidgetClass`
+- Example: `gallery.source.splitlayoutwidgetclass`
+- Interaction: `gallery.interaction.splitlayoutwidgetclass`
+- Screenshot: `gallery.screenshot.splitlayoutwidgetclass`
+- Capability: constructible
+
+::: tabs
+== Demo
+
+![xmSplitLayoutWidgetClass in the component demo](gallery-screenshots/xm-splitlayoutwidgetclass.png)
+
+== Source
+
+Actual gallery excerpt: class = xmSplitLayoutWidgetClass.
+The host supplies parent, name, callback and client_data.
+Shared factory locals: Widget example; XmString label = NULL.
+The shared factory frees label, attaches callbacks and sizes the preview.
+Helpers and the complete factory are in gallery_examples.c.
+
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1058-L1088
+
+[Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/SplitLayout.h)
+
+:::
+
+<a id="gallery.component.docklayoutwidgetclass"></a>
+### `xm.docklayoutwidgetclass`
+
+- Class: `xmDockLayoutWidgetClass`
+- Example: `gallery.source.docklayoutwidgetclass`
+- Interaction: `gallery.interaction.docklayoutwidgetclass`
+- Screenshot: `gallery.screenshot.docklayoutwidgetclass`
+- Capability: constructible
+
+::: tabs
+== Demo
+
+![xmDockLayoutWidgetClass in the component demo](gallery-screenshots/xm-docklayoutwidgetclass.png)
+
+== Source
+
+Actual gallery excerpt: class = xmDockLayoutWidgetClass.
+The host supplies parent, name, callback and client_data.
+Shared factory locals: Widget example; XmString label = NULL.
+The shared factory frees label, attaches callbacks and sizes the preview.
+Helpers and the complete factory are in gallery_examples.c.
+
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1092-L1136
+
+[Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/DockLayout.h)
 
 :::
 
@@ -715,7 +799,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1109-L1127
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1236-L1254
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Notebook.h)
 
@@ -743,7 +827,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1196-L1237
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1323-L1364
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/PanedW.h)
 
@@ -771,7 +855,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1196-L1237
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1323-L1364
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Paned.h)
 
@@ -822,7 +906,7 @@ Actual gallery factory for xmPrintShellWidgetClass.
 The gallery host supplies the function arguments.
 Helpers are defined in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1390-L1448
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1517-L1575
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Print.h)
 
@@ -850,7 +934,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1196-L1237
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1323-L1364
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/RowColumn.h)
 
@@ -903,7 +987,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1196-L1237
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1323-L1364
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ScrolledW.h)
 
@@ -931,7 +1015,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1089-L1097
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1216-L1224
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/SelectioB.h)
 
@@ -959,7 +1043,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1101-L1105
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1228-L1232
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/SeparatoG.h)
 
@@ -987,7 +1071,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1101-L1105
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1228-L1232
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Separator.h)
 
@@ -1015,7 +1099,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L757-L768
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L761-L772
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/TabBox.h)
 
@@ -1043,7 +1127,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L604-L633
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L608-L637
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/TabStack.h)
 
@@ -1073,7 +1157,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1256-L1259
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1383-L1386
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ColorS.h)
 
@@ -1101,7 +1185,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L572-L575
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L576-L579
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/InfoBar.h)
 
@@ -1129,7 +1213,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L360-L363
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L364-L367
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Chip.h)
 
@@ -1157,7 +1241,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L367-L370
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L371-L374
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Badge.h)
 
@@ -1185,7 +1269,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L387-L389
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L391-L393
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Avatar.h)
 
@@ -1213,7 +1297,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L406-L408
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L410-L412
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/EmptyState.h)
 
@@ -1241,7 +1325,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1263-L1264
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1390-L1391
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Skeleton.h)
 
@@ -1269,11 +1353,11 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L345-L352
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L349-L356
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L504-L506
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L508-L510
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1298-L1301
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1425-L1428
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/NumberBox.h)
 
@@ -1301,7 +1385,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L515-L518
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L519-L522
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ProgressBar.h)
 
@@ -1329,7 +1413,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L522-L524
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L526-L528
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ProgressRing.h)
 
@@ -1359,7 +1443,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L744-L753
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L748-L757
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ComboBox2.h)
 
@@ -1387,7 +1471,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1013-L1027
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1140-L1154
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Disclosure.h)
 
@@ -1415,7 +1499,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L430-L449
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L434-L453
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/CascadeB.h)
 
@@ -1443,7 +1527,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L430-L449
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L434-L453
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/CascadeBG.h)
 
@@ -1471,7 +1555,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L486-L493
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L490-L497
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ComboBox.h)
 
@@ -1499,7 +1583,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1089-L1097
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1216-L1224
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Command.h)
 
@@ -1525,7 +1609,7 @@ Actual gallery factory for xmDialogShellWidgetClass.
 The gallery host supplies the function arguments.
 Helpers are defined in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1390-L1448
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1517-L1575
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/DialogS.h)
 
@@ -1553,7 +1637,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1131-L1135
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1258-L1262
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/FileSB.h)
 
@@ -1579,7 +1663,7 @@ Actual gallery factory for xmGrabShellWidgetClass.
 The gallery host supplies the function arguments.
 Helpers are defined in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1390-L1448
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1517-L1575
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/GrabShell.h)
 
@@ -1605,7 +1689,7 @@ Actual gallery factory for xmMenuShellWidgetClass.
 The gallery host supplies the function arguments.
 Helpers are defined in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1390-L1448
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1517-L1575
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/MenuShell.h)
 
@@ -1633,7 +1717,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1083-L1085
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1210-L1212
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/MessageB.h)
 
@@ -1661,7 +1745,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1053-L1072
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1180-L1199
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Flyout.h)
 
@@ -1689,7 +1773,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1053-L1072
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1180-L1199
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/TeachingTip.h)
 
@@ -1717,7 +1801,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L555-L562
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L559-L566
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/BreadcrumbBar.h)
 
@@ -1745,7 +1829,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L393-L396
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L397-L400
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Link.h)
 
@@ -1773,7 +1857,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L579-L583
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L583-L587
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Toast.h)
 
@@ -1801,7 +1885,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1031-L1049
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1158-L1176
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/CommandPalette.h)
 
@@ -1831,7 +1915,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1256-L1259
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1383-L1386
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/FontS.h)
 
@@ -1859,11 +1943,11 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L345-L352
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L349-L356
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L469-L471
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L473-L475
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1298-L1301
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1425-L1428
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/DataF.h)
 
@@ -1891,7 +1975,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L456-L458
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L460-L462
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Label.h)
 
@@ -1919,7 +2003,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L456-L458
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L460-L462
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/LabelG.h)
 
@@ -1947,7 +2031,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L374-L377
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L378-L381
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/IconLabel.h)
 
@@ -1975,7 +2059,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1139-L1142
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1266-L1269
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/SearchBox.h)
 
@@ -2003,7 +2087,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L400-L402
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L404-L406
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Prompt.h)
 
@@ -2031,9 +2115,9 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L305-L333
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L309-L337
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L566-L568
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L570-L572
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/AutoSuggestBox.h)
 
@@ -2061,11 +2145,11 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L345-L352
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L349-L356
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L469-L471
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L473-L475
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1298-L1301
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1425-L1428
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Text.h)
 
@@ -2093,11 +2177,11 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L345-L352
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L349-L356
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L469-L471
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L473-L475
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1298-L1301
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1425-L1428
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/TextF.h)
 
@@ -2152,7 +2236,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L722-L740
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L726-L744
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Ext18List.h)
 
@@ -2180,7 +2264,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L722-L740
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L726-L744
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/MultiList.h)
 
@@ -2208,7 +2292,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L790-L800
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L794-L804
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/IconBox.h)
 
@@ -2236,7 +2320,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L772-L786
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L776-L790
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Outline.h)
 
@@ -2264,7 +2348,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L772-L786
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L776-L790
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Tree.h)
 
@@ -2292,7 +2376,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L715-L718
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L719-L722
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Calendar.h)
 
@@ -2320,7 +2404,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L813-L816
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L817-L820
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/DatePicker.h)
 
@@ -2348,7 +2432,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L820-L823
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L824-L827
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/TimePicker.h)
 
@@ -2376,7 +2460,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L693-L711
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L697-L715
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/DataGrid.h)
 
@@ -2406,7 +2490,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L463-L464
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L467-L468
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ArrowB.h)
 
@@ -2434,7 +2518,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L463-L464
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L467-L468
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ArrowBG.h)
 
@@ -2462,7 +2546,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L805-L809
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L809-L813
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/IconButton.h)
 
@@ -2490,7 +2574,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L475-L482
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L479-L486
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/List.h)
 
@@ -2518,7 +2602,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L550-L551
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L554-L555
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ColorPicker.h)
 
@@ -2544,7 +2628,7 @@ Actual gallery factory for xmSegmentedControlWidgetClass.
 The gallery host supplies the function arguments.
 Helpers are defined in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1312-L1341
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1439-L1468
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/SegmentedControl.h)
 
@@ -2572,7 +2656,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L510-L511
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L514-L515
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/RatingControl.h)
 
@@ -2600,9 +2684,9 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L456-L458
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L460-L462
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1269-L1295
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1396-L1422
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/PushB.h)
 
@@ -2630,9 +2714,9 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L456-L458
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L460-L462
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1269-L1295
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1396-L1422
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/PushBG.h)
 
@@ -2660,7 +2744,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1146-L1154
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1273-L1281
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/SSpinB.h)
 
@@ -2688,7 +2772,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L497-L500
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L501-L504
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Scale.h)
 
@@ -2716,7 +2800,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L539-L546
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L543-L550
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/LabeledScale.h)
 
@@ -2744,7 +2828,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L528-L529
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L532-L533
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Spinner.h)
 
@@ -2772,7 +2856,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L533-L535
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L537-L539
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/Stepper.h)
 
@@ -2800,7 +2884,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L497-L500
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L501-L504
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ScrollBar.h)
 
@@ -2828,7 +2912,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1146-L1154
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1273-L1281
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/SpinB.h)
 
@@ -2856,9 +2940,9 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L422-L426
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L426-L430
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1269-L1295
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1396-L1422
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ToggleB.h)
 
@@ -2886,7 +2970,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L412-L417
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L416-L421
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ToggleSwitch.h)
 
@@ -2914,9 +2998,9 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L422-L426
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L426-L430
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1269-L1295
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1396-L1422
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/ToggleBG.h)
 
@@ -2946,7 +3030,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1241-L1252
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1368-L1379
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/DrawingA.h)
 
@@ -3024,7 +3108,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L805-L809
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L809-L813
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/IconG.h)
 
@@ -3052,7 +3136,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L805-L809
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L809-L813
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/IconH.h)
 
@@ -3080,7 +3164,7 @@ Shared factory locals: Widget example; XmString label = NULL.
 The shared factory frees label, attaches callbacks and sizes the preview.
 Helpers and the complete factory are in gallery_examples.c.
 
-<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1076-L1079
+<<< @/demos/programs/ckmotif-gallery/gallery_examples.c#L1203-L1206
 
 [Complete demo source](../demos/programs/ckmotif-gallery/gallery_examples.c) · [Public header](../lib/Xm/DropHighlight.h)
 

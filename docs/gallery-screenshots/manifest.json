@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "manifest_sha256": "1034c0155ae100599fa08f0ad8d055d8151563abea5619e83fd2e83fa08255b3",
-  "binary_sha256": "dc14158a30b1a5475d1400aee1bf457661375c55a7a8e846af3e538ced448500",
-  "library_sha256": "0fef51a47124a5d798ab6f43438fad97a20216cedd4e25a58f11c3d267d91940",
+  "manifest_sha256": "0bf6dd09f81ebf852b197c1da2d3065f05b190091b9b0dfc72d0e6fc6a823c4d",
+  "binary_sha256": "12ffd89bfc84f0349f0fc4ed053fb2545300fbe8fe195bb05b6c4c3cf3ccc161",
+  "library_sha256": "6e18d933ee8279f33040f92402a4964df0afa9063b583b371f7cbe1543b12fbf",
   "capture": {
     "result": "pass",
     "display": "/var/run/com.apple.launchd.ezDZs4P3A0/org.xquartz:0",
@@ -557,6 +557,27 @@
       "id": "xm.gridlayoutwidgetclass",
       "png": "xm-gridlayoutwidgetclass.png",
       "sha256": "8645a3be1065901b03899c5100ed0253609163fd265ecb4f9cca6fbda4ce11b0",
+      "width": 1100,
+      "height": 740
+    },
+    {
+      "id": "xm.overlaylayoutwidgetclass",
+      "png": "xm-overlaylayoutwidgetclass.png",
+      "sha256": "60f8ba4a8f9c99d1cba412e738e6ddf3895da60072a5947c35148f406f4b35d9",
+      "width": 1100,
+      "height": 740
+    },
+    {
+      "id": "xm.splitlayoutwidgetclass",
+      "png": "xm-splitlayoutwidgetclass.png",
+      "sha256": "a58e72ac0204db478ce7129f257baac82155345bee3ef44c78367614711ca165",
+      "width": 1100,
+      "height": 740
+    },
+    {
+      "id": "xm.docklayoutwidgetclass",
+      "png": "xm-docklayoutwidgetclass.png",
+      "sha256": "529e0d2e247dcd42bcbad5d3da5f85d68415e3ac6d3d9e2379ab7eee285070e3",
       "width": 1100,
       "height": 740
     },

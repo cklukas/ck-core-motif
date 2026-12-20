@@ -1597,6 +1597,32 @@ framework.
 Split or Dock as a generic family; reopening requires an individual evidence-
 backed contract and installed consumer fixture.
 
+**Status (2026-12-20):** **Complete.**  Reopened under the 2026-12-20 WP-29 go
+decision and implemented as three independent additive `XmManager` classes:
+- `XmOverlayLayout` (`lib/Xm/OverlayLayout.h`, `OverlayLayoutP.h`,
+  `OverlayLayout.c`, `docs/overlay-layout.md`): deterministic `(z_order,
+  composite_index)` stacking with `XRestackWindows`, back-to-front resize and
+  gadget painting order, alignment/fill/insets, visibility, `ShapeInput` /
+  `XmOverlayLayoutHitTest` pass-through hit-testing, RTL, and installed-prefix
+  hardened + ASan/UBSan suite (`tests/automated/run-overlay-layout.py`).
+- `XmSplitLayout` (`lib/Xm/SplitLayout.h`, `SplitLayoutP.h`, `SplitLayout.c`,
+  `docs/split-layout.md`): modern two-pane split manager with focusable
+  keyboard-operable & pointer-draggable internal divider, pane min/max and
+  collapse constraints, `PROPORTIONAL`/`KEEP_FIRST`/`KEEP_SECOND` resize
+  policies, RTL mirroring, appearance/DPI integration, `XmACCESSIBLE_SLIDER`
+  divider accessibility value/actions, and installed-prefix hardened +
+  ASan/UBSan suite (`tests/automated/run-split-layout.py`) proving
+  `XmPanedWindow` remains untouched.
+- `XmDockLayout` (`lib/Xm/DockLayout.h`, `DockLayoutP.h`, `DockLayout.c`,
+  `docs/dock-layout.md`): `TOP`/`BOTTOM`/`LEADING`/`TRAILING`/`CENTER` docking
+  with explicit corner precedence (`HORIZONTAL_FIRST`, `VERTICAL_FIRST`,
+  `CHILD_ORDER`), multi-center conflict resolution (`LAST_WINS`, `FIRST_WINS`,
+  `STACK`), min-center constrained-space protection, RTL mirroring, and
+  installed-prefix hardened + ASan/UBSan suite
+  (`tests/automated/run-dock-layout.py`), plus static contract verification
+  (`tests/automated/check-wp33-layouts-contract.py`) and gallery demos /
+  screenshots for all three classes.
+
 ### WP-34: SegmentedControl
 
 **Depends on:** WP-15.

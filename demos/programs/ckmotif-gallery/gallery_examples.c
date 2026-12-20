@@ -18,6 +18,9 @@
 #include <Xm/StackLayout.h>
 #include <Xm/FlexLayout.h>
 #include <Xm/GridLayout.h>
+#include <Xm/OverlayLayout.h>
+#include <Xm/SplitLayout.h>
+#include <Xm/DockLayout.h>
 #include <Xm/TreeView.h>
 #include <Xm/DataGrid.h>
 #include <Xm/LabeledScale.h>
@@ -277,6 +280,7 @@ gallery_attach_public_callback(Widget example, XtCallbackProc callback,
         XmNtreeViewSelectionCallback, "dataGridSelectionCallback",
         XmNexpandedCallback, XmNtoolbarActivateCallback,
         XmNheaderBarOverflowCallback,
+        XmNsplitPositionChangedCallback,
         "commandPaletteInvokeCallback", "rowActionsInvokeCallback",
         XmNtoastActionCallback,
         XmNstepperValueChangedCallback, XmNlabeledScaleValueChangedCallback,
@@ -1007,6 +1011,129 @@ gallery_create_component_example(Widget parent, WidgetClass class,
         XmStringFree(host_lbl);
         XmStringFree(port_lbl);
         XmStringFree(save_lbl);
+        /* GALLERY-SOURCE-END */
+    } else if (class == xmOverlayLayoutWidgetClass) {
+        /* GALLERY-SOURCE-BEGIN: construction xmOverlayLayoutWidgetClass */
+        XmString base_lbl = XmStringCreateLocalized((char *)"Canvas preview\nBase layer fills overlay bounds");
+        XmString act_lbl = XmStringCreateLocalized((char *)"Zoom 100%");
+        XmString pill_lbl = XmStringCreateLocalized((char *)"Floating overlay · z = 10");
+        Widget base_frame, action_btn;
+        example = XtVaCreateManagedWidget((char *)name, class, parent,
+            XmNwidth, 460, XmNheight, 210,
+            NULL);
+        base_frame = XtVaCreateManagedWidget("baseLayer", xmFrameWidgetClass, example,
+            XmNshadowType, XmSHADOW_ETCHED_IN,
+            XmNoverlayZOrder, 0,
+            XmNoverlayHorizontalAlignment, XmOVERLAY_ALIGN_FILL,
+            XmNoverlayVerticalAlignment, XmOVERLAY_ALIGN_FILL,
+            NULL);
+        XtVaCreateManagedWidget("baseText", xmLabelWidgetClass, base_frame,
+            XmNlabelString, base_lbl,
+            XmNalignment, XmALIGNMENT_CENTER,
+            XmNmarginWidth, 16, XmNmarginHeight, 16,
+            NULL);
+        action_btn = XtVaCreateManagedWidget("overlayAction", xmPushButtonWidgetClass, example,
+            XmNlabelString, act_lbl,
+            XmNoverlayZOrder, 10,
+            XmNoverlayHorizontalAlignment, XmOVERLAY_ALIGN_END,
+            XmNoverlayVerticalAlignment, XmOVERLAY_ALIGN_START,
+            XmNoverlayMarginRight, 12, XmNoverlayMarginTop, 12,
+            NULL);
+        XtVaCreateManagedWidget("overlayBadge", xmLabelWidgetClass, example,
+            XmNlabelString, pill_lbl,
+            XmNoverlayZOrder, 20,
+            XmNoverlayHorizontalAlignment, XmOVERLAY_ALIGN_CENTER,
+            XmNoverlayVerticalAlignment, XmOVERLAY_ALIGN_END,
+            XmNoverlayMarginBottom, 12,
+            XmNoverlayPassThrough, True,
+            NULL);
+        if (callback)
+            XtAddCallback(action_btn, XmNactivateCallback, callback, client_data);
+        XmStringFree(base_lbl);
+        XmStringFree(act_lbl);
+        XmStringFree(pill_lbl);
+        /* GALLERY-SOURCE-END */
+    } else if (class == xmSplitLayoutWidgetClass) {
+        /* GALLERY-SOURCE-BEGIN: construction xmSplitLayoutWidgetClass */
+        XmString nav_lbl = XmStringCreateLocalized((char *)"Outline\n• Introduction\n• Architecture\n• Validation");
+        XmString doc_lbl = XmStringCreateLocalized((char *)"Document editor\nDrag or focus the divider\nand use arrow keys");
+        Widget left_pane, right_pane;
+        example = XtVaCreateManagedWidget((char *)name, class, parent,
+            XmNorientation, XmHORIZONTAL,
+            XmNsplitRatio, 380,
+            XmNsplitDividerThickness, 8,
+            XmNwidth, 480, XmNheight, 210,
+            NULL);
+        left_pane = XtVaCreateManagedWidget("leftPane", xmFrameWidgetClass, example,
+            XmNshadowType, XmSHADOW_ETCHED_IN,
+            XmNsplitPaneMinSize, 110,
+            NULL);
+        XtVaCreateManagedWidget("navText", xmLabelWidgetClass, left_pane,
+            XmNlabelString, nav_lbl,
+            XmNalignment, XmALIGNMENT_BEGINNING,
+            XmNmarginWidth, 12, XmNmarginHeight, 12,
+            NULL);
+        right_pane = XtVaCreateManagedWidget("rightPane", xmFrameWidgetClass, example,
+            XmNshadowType, XmSHADOW_ETCHED_IN,
+            XmNsplitPaneMinSize, 140,
+            NULL);
+        XtVaCreateManagedWidget("docText", xmLabelWidgetClass, right_pane,
+            XmNlabelString, doc_lbl,
+            XmNalignment, XmALIGNMENT_BEGINNING,
+            XmNmarginWidth, 12, XmNmarginHeight, 12,
+            NULL);
+        if (callback)
+            XtAddCallback(example, XmNsplitPositionChangedCallback, callback, client_data);
+        XmStringFree(nav_lbl);
+        XmStringFree(doc_lbl);
+        /* GALLERY-SOURCE-END */
+    } else if (class == xmDockLayoutWidgetClass) {
+        /* GALLERY-SOURCE-BEGIN: construction xmDockLayoutWidgetClass */
+        XmString top_lbl = XmStringCreateLocalized((char *)"Top toolbar region");
+        XmString lead_lbl = XmStringCreateLocalized((char *)"Leading\nsidebar");
+        XmString center_lbl = XmStringCreateLocalized((char *)"Center workspace");
+        XmString bottom_lbl = XmStringCreateLocalized((char *)"Bottom status bar · Ready");
+        Widget top_f, lead_f, center_btn, bottom_f;
+        example = XtVaCreateManagedWidget((char *)name, class, parent,
+            XmNspacing, 6,
+            XmNmarginWidth, 8, XmNmarginHeight, 8,
+            XmNdockCornerPolicy, XmDOCK_CORNER_HORIZONTAL_FIRST,
+            XmNwidth, 480, XmNheight, 220,
+            NULL);
+        top_f = XtVaCreateManagedWidget("dockTop", xmFrameWidgetClass, example,
+            XmNshadowType, XmSHADOW_ETCHED_IN,
+            XmNdockArea, XmDOCK_AREA_TOP,
+            XmNheight, 36,
+            NULL);
+        XtVaCreateManagedWidget("topLabel", xmLabelWidgetClass, top_f,
+            XmNlabelString, top_lbl, XmNalignment, XmALIGNMENT_BEGINNING,
+            XmNmarginWidth, 10, NULL);
+        lead_f = XtVaCreateManagedWidget("dockLeading", xmFrameWidgetClass, example,
+            XmNshadowType, XmSHADOW_ETCHED_IN,
+            XmNdockArea, XmDOCK_AREA_LEADING,
+            XmNwidth, 120,
+            NULL);
+        XtVaCreateManagedWidget("leadLabel", xmLabelWidgetClass, lead_f,
+            XmNlabelString, lead_lbl, XmNalignment, XmALIGNMENT_CENTER,
+            XmNmarginWidth, 8, NULL);
+        center_btn = XtVaCreateManagedWidget("dockCenter", xmPushButtonWidgetClass, example,
+            XmNlabelString, center_lbl,
+            XmNdockArea, XmDOCK_AREA_CENTER,
+            NULL);
+        bottom_f = XtVaCreateManagedWidget("dockBottom", xmFrameWidgetClass, example,
+            XmNshadowType, XmSHADOW_ETCHED_IN,
+            XmNdockArea, XmDOCK_AREA_BOTTOM,
+            XmNheight, 30,
+            NULL);
+        XtVaCreateManagedWidget("bottomLabel", xmLabelWidgetClass, bottom_f,
+            XmNlabelString, bottom_lbl, XmNalignment, XmALIGNMENT_BEGINNING,
+            XmNmarginWidth, 10, NULL);
+        if (callback)
+            XtAddCallback(center_btn, XmNactivateCallback, callback, client_data);
+        XmStringFree(top_lbl);
+        XmStringFree(lead_lbl);
+        XmStringFree(center_lbl);
+        XmStringFree(bottom_lbl);
         /* GALLERY-SOURCE-END */
     } else if (class == xmDisclosureWidgetClass || class == xmSidebarWidgetClass) {
         /* GALLERY-SOURCE-BEGIN: construction xmDisclosureWidgetClass xmSidebarWidgetClass */

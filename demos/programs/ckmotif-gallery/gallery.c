@@ -747,6 +747,20 @@ static Boolean invoke_component_callback(Widget component, GalleryState *state)
             XtCallCallbacks(save_btn, XmNactivateCallback, NULL);
         else
             return False;
+    } else if (XmIsOverlayLayout(component)) {
+        Widget act_btn = XtNameToWidget(component, (char *)"overlayAction");
+        if (act_btn && XtHasCallbacks(act_btn, XmNactivateCallback) == XtCallbackHasSome)
+            XtCallCallbacks(act_btn, XmNactivateCallback, NULL);
+        else
+            return False;
+    } else if (XmIsSplitLayout(component)) {
+        XmSplitLayoutMoveBy(component, 12, True);
+    } else if (XmIsDockLayout(component)) {
+        Widget c_btn = XtNameToWidget(component, (char *)"dockCenter");
+        if (c_btn && XtHasCallbacks(c_btn, XmNactivateCallback) == XtCallbackHasSome)
+            XtCallCallbacks(c_btn, XmNactivateCallback, NULL);
+        else
+            return False;
     } else if (XtHasCallbacks(component, XmNactivateCallback) == XtCallbackHasSome)
         XtCallCallbacks(component, XmNactivateCallback, NULL);
     else if (XtHasCallbacks(component, XmNvalueChangedCallback) == XtCallbackHasSome)

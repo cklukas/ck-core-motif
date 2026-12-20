@@ -65,6 +65,9 @@
 #include <Xm/StackLayoutP.h>
 #include <Xm/FlexLayoutP.h>
 #include <Xm/GridLayoutP.h>
+#include <Xm/OverlayLayoutP.h>
+#include <Xm/SplitLayoutP.h>
+#include <Xm/DockLayoutP.h>
 #include <Xm/SashP.h>
 #include <Xm/Container.h>
 #include <Xm/SeparatoG.h>
@@ -220,6 +223,9 @@ static const char modern_light_resources[] =
     "*XmStackLayout.shadowThickness: 0\n"
     "*XmFlexLayout.shadowThickness: 0\n"
     "*XmGridLayout.shadowThickness: 0\n"
+    "*XmOverlayLayout.shadowThickness: 0\n"
+    "*XmSplitLayout.shadowThickness: 0\n"
+    "*XmDockLayout.shadowThickness: 0\n"
     "*XmBulletinBoard.shadowThickness: 0\n"
     "*XmMessageBox.shadowThickness: 0\n"
     "*XmSelectionBox.shadowThickness: 0\n"
@@ -283,6 +289,9 @@ static const char high_contrast_resources[] =
     "*XmStackLayout.shadowThickness: 0\n"
     "*XmFlexLayout.shadowThickness: 0\n"
     "*XmGridLayout.shadowThickness: 0\n"
+    "*XmOverlayLayout.shadowThickness: 0\n"
+    "*XmSplitLayout.shadowThickness: 0\n"
+    "*XmDockLayout.shadowThickness: 0\n"
     "*XmBulletinBoard.shadowThickness: 0\n"
     "*XmMessageBox.shadowThickness: 0\n"
     "*XmSelectionBox.shadowThickness: 0\n"
@@ -368,6 +377,9 @@ static const char modern_dark_resources[] =
     "*XmStackLayout.shadowThickness: 0\n"
     "*XmFlexLayout.shadowThickness: 0\n"
     "*XmGridLayout.shadowThickness: 0\n"
+    "*XmOverlayLayout.shadowThickness: 0\n"
+    "*XmSplitLayout.shadowThickness: 0\n"
+    "*XmDockLayout.shadowThickness: 0\n"
     "*XmBulletinBoard.shadowThickness: 0\n"
     "*XmMessageBox.shadowThickness: 0\n"
     "*XmSelectionBox.shadowThickness: 0\n"
@@ -497,6 +509,8 @@ static const AppearanceDensityResource density_resources[] = {
     {"*XmGridLayout.gridRowGap", 8, 4},
     {"*XmGridLayout.marginWidth", 8, 4},
     {"*XmGridLayout.marginHeight", 8, 4},
+    {"*XmSplitLayout.splitDividerThickness", 8, 6},
+    {"*XmDockLayout.spacing", 6, 4},
     {"*XmColorPicker.spacing", 8, 6},
     {"*XmFormSection.content.spacing", 8, 6},
     {"*XmNotebook.innerMarginWidth", 8, 4},
@@ -3499,6 +3513,12 @@ appearance_apply_subtree(Display *display, Widget root,
             _XmFlexLayoutRefreshGeometry(state->widget);
         else if (XmIsGridLayout(state->widget))
             _XmGridLayoutRefreshGeometry(state->widget);
+        else if (XmIsOverlayLayout(state->widget))
+            _XmOverlayLayoutRefreshGeometry(state->widget);
+        else if (XmIsSplitLayout(state->widget))
+            _XmSplitLayoutRefreshGeometry(state->widget);
+        else if (XmIsDockLayout(state->widget))
+            _XmDockLayoutRefreshGeometry(state->widget);
     }
     if (display_state != NULL)
         display_state->committing_geometry = False;

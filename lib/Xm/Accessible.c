@@ -58,6 +58,9 @@
 #include <Xm/StackLayoutP.h>
 #include <Xm/FlexLayoutP.h>
 #include <Xm/GridLayoutP.h>
+#include <Xm/OverlayLayoutP.h>
+#include <Xm/SplitLayoutP.h>
+#include <Xm/DockLayoutP.h>
 #include <Xm/AutoSuggestBox.h>
 #include <Xm/NumberBoxP.h>
 #include <Xm/PushB.h>
@@ -922,6 +925,12 @@ static void add_widgets(XmAccessibility *a, Widget w, XmAccessibleId parent) {
       XtAddCallback(w, XmNlabeledScaleDragCallback, text_value_changed,
                     (XtPointer)a);
     }
+    if (XmIsSplitLayout(w)) {
+      XtAddCallback(w, XmNsplitPositionChangedCallback, text_value_changed,
+                    (XtPointer)a);
+      XtAddCallback(w, XmNsplitDragCallback, text_value_changed,
+                    (XtPointer)a);
+    }
     if (XtIsWidget(w)) {
       XtAddEventHandler(w,
                         FocusChangeMask | StructureNotifyMask |
@@ -1183,6 +1192,12 @@ static void remove_callbacks(XmAccessibility *a, XmAccessibleNode *n) {
       XtRemoveCallback(n->widget, XmNlabeledScaleValueChangedCallback,
                        text_value_changed, (XtPointer)a);
       XtRemoveCallback(n->widget, XmNlabeledScaleDragCallback,
+                       text_value_changed, (XtPointer)a);
+    }
+    if (XmIsSplitLayout(n->widget)) {
+      XtRemoveCallback(n->widget, XmNsplitPositionChangedCallback,
+                       text_value_changed, (XtPointer)a);
+      XtRemoveCallback(n->widget, XmNsplitDragCallback,
                        text_value_changed, (XtPointer)a);
     }
     if (XtIsWidget(n->widget)) {
@@ -2080,6 +2095,63 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
       i->description = XtNewString(desc);
     }
   }
+  if (XmIsOverlayLayout(w)) {
+    i->role = XmACCESSIBLE_PANEL;
+    i->action_count = 0;
+    if (!local || !*local) {
+      XtFree(local);
+      local = XtNewString("Overlay layout");
+    }
+    if (!i->description)
+      i->description = XtNewString("Layered overlay layout");
+  }
+  if (XmIsSplitLayout(w)) {
+    XmSplitLayoutWidget sp = (XmSplitLayoutWidget)w;
+    i->role = XmACCESSIBLE_PANEL;
+    i->action_count = 0;
+    i->has_value = True;
+    i->minimum_value = 0.0;
+    i->maximum_value = 1000.0;
+    i->current_value = (double)sp->split.split_ratio;
+    i->minimum_increment = 50.0;
+    i->states |= XmACCESSIBLE_STATE(7);
+    i->states |= XmACCESSIBLE_STATE(sp->split.orientation == XmHORIZONTAL ? 14 : 29);
+    if (!local || !*local) {
+      XtFree(local);
+      local = XtNewString("Split layout");
+    }
+    if (!i->description) {
+      i->description = XtNewString(
+          sp->split.orientation == XmHORIZONTAL
+              ? "Horizontal split layout"
+              : "Vertical split layout");
+    }
+  }
+  if (XtParent(w) && XmIsSplitLayout(XtParent(w)) &&
+      XmSplitLayoutGetDivider(XtParent(w)) == w) {
+    XmSplitLayoutWidget sp = (XmSplitLayoutWidget)XtParent(w);
+    i->role = XmACCESSIBLE_SLIDER;
+    i->action_count = 2;
+    i->has_value = True;
+    i->minimum_value = 0.0;
+    i->maximum_value = 1000.0;
+    i->current_value = (double)sp->split.split_ratio;
+    i->minimum_increment = 50.0;
+    i->states |= XmACCESSIBLE_STATE(7) | XmACCESSIBLE_STATE(11);
+    i->states |= XmACCESSIBLE_STATE(sp->split.orientation == XmHORIZONTAL ? 14 : 29);
+    XtFree(local);
+    local = XtNewString("Split divider");
+  }
+  if (XmIsDockLayout(w)) {
+    i->role = XmACCESSIBLE_PANEL;
+    i->action_count = 0;
+    if (!local || !*local) {
+      XtFree(local);
+      local = XtNewString("Dock layout");
+    }
+    if (!i->description)
+      i->description = XtNewString("Edge and center dock layout");
+  }
   if (XmIsAutoSuggestBox(w)) {
     i->role = XmACCESSIBLE_PANEL;
     /* Action zero commits the first current suggestion. */
@@ -2425,6 +2497,14 @@ static Boolean action_impl(XmAccessibility *a, XmAccessibleId id,
     XmSidebarToggle(n->widget, NULL);
     return True;
   }
+  if (n->widget && XtParent(n->widget) && XmIsSplitLayout(XtParent(n->widget)) &&
+      XmSplitLayoutGetDivider(XtParent(n->widget)) == n->widget) {
+    XmSplitLayoutWidget sp = (XmSplitLayoutWidget)XtParent(n->widget);
+    int step = MAX(1, (int)sp->split.keyboard_step);
+    if (!XtIsSensitive((Widget)sp) || action > 1)
+      return False;
+    return XmSplitLayoutMoveBy((Widget)sp, action == 0 ? step : -step, True);
+  }
   if (n->widget && XmIsAutoSuggestBox(n->widget) && action == 0 &&
       XtIsSensitive(n->widget)) {
     if (XmAutoSuggestBoxGetSuggestionCount(n->widget) == 0)
@@ -2555,9 +2635,13 @@ static char *action_name_impl(XmAccessibility *a, XmAccessibleId id,
   if (n->widget && XmIsChip(n->widget))
     return XtNewString(action ? "remove" : "activate");
   {
+    Boolean is_split_div =
+        n->widget && XtParent(n->widget) && XmIsSplitLayout(XtParent(n->widget)) &&
+        XmSplitLayoutGetDivider(XtParent(n->widget)) == n->widget;
     const char *name =
         n->widget && (XmIsScrollBar(n->widget) || XmIsNumberBox(n->widget) ||
-                      XmIsStepper(n->widget) || XmIsLabeledScale(n->widget))
+                      XmIsStepper(n->widget) || XmIsLabeledScale(n->widget) ||
+                      is_split_div)
             ? names[action] : "activate";
     return XtNewString(name);
   }
@@ -2664,6 +2748,11 @@ static Boolean set_value_impl(XmAccessibility *a, XmAccessibleId id,
     XmStepperSetValue(n->widget, (int)value, True);
   else if (XmIsLabeledScale(n->widget))
     XmLabeledScaleSetValue(n->widget, (int)value, True);
+  else if (XmIsSplitLayout(n->widget))
+    XmSplitLayoutSetRatio(n->widget, value / 1000.0, True);
+  else if (XtParent(n->widget) && XmIsSplitLayout(XtParent(n->widget)) &&
+           XmSplitLayoutGetDivider(XtParent(n->widget)) == n->widget)
+    XmSplitLayoutSetRatio(XtParent(n->widget), value / 1000.0, True);
   else if (XmIsScrollBar(n->widget))
     XmScrollBarSetValues(n->widget, (int)value, 0, 0, 0, True);
   else return False;

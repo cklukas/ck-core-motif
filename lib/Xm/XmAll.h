@@ -108,6 +108,9 @@
 #include <Xm/StackLayout.h>
 #include <Xm/FlexLayout.h>
 #include <Xm/GridLayout.h>
+#include <Xm/OverlayLayout.h>
+#include <Xm/SplitLayout.h>
+#include <Xm/DockLayout.h>
 #include <Xm/AutoSuggestBox.h>
 #include <Xm/NumberBox.h>
 #include <Xm/RatingControl.h>

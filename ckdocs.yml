@@ -96,6 +96,7 @@ nav:
       - docs/display-scale-override.md
       - docs/dnd-demo.md
       - docs/dnd-transfer-lifecycle.md
+      - docs/dock-layout.md
       - docs/dropsite-lifecycle.md
       - docs/editres-wire-protocol.md
       - docs/exm-demo-build.md
@@ -122,6 +123,7 @@ nav:
       - docs/mwm-resource-key-bounds.md
       - docs/mwm-timestamp-property-event.md
       - docs/numberbox-value-clears-invalid.md
+      - docs/overlay-layout.md
       - docs/periodic-menu-actions.md
       - docs/progress-ring.md
       - docs/prompt.md
@@ -132,6 +134,7 @@ nav:
       - docs/sidebar.md
       - docs/simpledrop.md
       - docs/skeleton.md
+      - docs/split-layout.md
       - docs/stack-layout.md
       - docs/status-bar.md
       - docs/teaching-tip.md

@@ -1096,6 +1096,48 @@
       "disposition": "planned-example"
     },
     {
+      "id": "xm.overlaylayoutwidgetclass",
+      "header": "lib/Xm/OverlayLayout.h",
+      "class_symbol": "xmOverlayLayoutWidgetClass",
+      "kind": "widget",
+      "constructible": true,
+      "category": "layout",
+      "construction_owner": "gallery.component.overlaylayoutwidgetclass",
+      "source_fragment": "gallery.source.overlaylayoutwidgetclass",
+      "interaction_scenario": "gallery.interaction.overlaylayoutwidgetclass",
+      "docs_anchor": "gallery.component.overlaylayoutwidgetclass",
+      "screenshot_scenario": "gallery.screenshot.overlaylayoutwidgetclass",
+      "disposition": "planned-example"
+    },
+    {
+      "id": "xm.splitlayoutwidgetclass",
+      "header": "lib/Xm/SplitLayout.h",
+      "class_symbol": "xmSplitLayoutWidgetClass",
+      "kind": "widget",
+      "constructible": true,
+      "category": "layout",
+      "construction_owner": "gallery.component.splitlayoutwidgetclass",
+      "source_fragment": "gallery.source.splitlayoutwidgetclass",
+      "interaction_scenario": "gallery.interaction.splitlayoutwidgetclass",
+      "docs_anchor": "gallery.component.splitlayoutwidgetclass",
+      "screenshot_scenario": "gallery.screenshot.splitlayoutwidgetclass",
+      "disposition": "planned-example"
+    },
+    {
+      "id": "xm.docklayoutwidgetclass",
+      "header": "lib/Xm/DockLayout.h",
+      "class_symbol": "xmDockLayoutWidgetClass",
+      "kind": "widget",
+      "constructible": true,
+      "category": "layout",
+      "construction_owner": "gallery.component.docklayoutwidgetclass",
+      "source_fragment": "gallery.source.docklayoutwidgetclass",
+      "interaction_scenario": "gallery.interaction.docklayoutwidgetclass",
+      "docs_anchor": "gallery.component.docklayoutwidgetclass",
+      "screenshot_scenario": "gallery.screenshot.docklayoutwidgetclass",
+      "disposition": "planned-example"
+    },
+    {
       "id": "xm.autosuggestboxwidgetclass",
       "header": "lib/Xm/AutoSuggestBox.h",
       "class_symbol": "xmAutoSuggestBoxWidgetClass",

@@ -1711,4 +1711,14 @@ EXTRA_DIST += tests/automated/check-extra-dist.py \
               docs/grid-layout.md \
               tests/automated/check-grid-layout.c \
               tests/automated/run-grid-layout.py \
-              tests/automated/check-grid-layout-contract.py
+              tests/automated/check-grid-layout-contract.py \
+              docs/overlay-layout.md \
+              docs/split-layout.md \
+              docs/dock-layout.md \
+              tests/automated/check-overlay-layout.c \
+              tests/automated/run-overlay-layout.py \
+              tests/automated/check-split-layout.c \
+              tests/automated/run-split-layout.py \
+              tests/automated/check-dock-layout.c \
+              tests/automated/run-dock-layout.py \
+              tests/automated/check-wp33-layouts-contract.py
