@@ -61,9 +61,9 @@ static ApplicationData AppData;
 
 static XtResource resources[] = {
   { NiconDir, CIconDir, XmRString, sizeof(String),
-	XtOffset(ApplicationDataPtr, icon_dir), XmRString, "." },
+	XtOffsetOf(ApplicationData, icon_dir), XmRString, "." },
   { NvalidExtensions, CValidExtensions, XmRString, sizeof(String),
-	XtOffset(ApplicationDataPtr, valid_extensions), XmRString, 
+	XtOffsetOf(ApplicationData, valid_extensions), XmRString, 
 	"xbm,xpm,bm,pm" },
 };
 

@@ -1186,7 +1186,6 @@ SelectOccupyCB(Widget w, XtPointer client, XtPointer call)
   int pos_count = 0;
   int *pos_list;
   Space *space;
-  WorkWindowList *w_list;
 
   if (XmListGetSelectedPos(wsm_ui->occupy_list,&pos_list, &pos_count))
     {
@@ -1204,7 +1203,6 @@ SelectOccupyCB(Widget w, XtPointer client, XtPointer call)
 void
 CopyModeCB(Widget w,XtPointer client,XtPointer call)
 {
-  WSM_UI *wsm_ui = (WSM_UI*)client;
   copy_mode = XmToggleButtonGetState(w);
 }
 
@@ -1213,6 +1211,5 @@ CopyModeCB(Widget w,XtPointer client,XtPointer call)
 void
 LinkModeCB(Widget w,XtPointer client,XtPointer call)
 {
-  WSM_UI *wsm_ui = (WSM_UI*)client;
   copy_mode = XmToggleButtonGetState(w);
 }

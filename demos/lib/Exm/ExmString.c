@@ -396,8 +396,6 @@ Initialize (
 {
   ExmStringWidgetClass wc = (ExmStringWidgetClass)XtClass(new_w);
   ExmStringWidget nw = (ExmStringWidget)new_w;
-  unsigned char stringDirection;
-  Arg dirArgs[1];
 
   /* Copy the compound string and render table. */
   nw->string.compound_string = XmStringCopy(nw->string.compound_string);
@@ -459,7 +457,7 @@ Resize (
        )
 {
  ExmStringWidget sw = (ExmStringWidget)w;
- Dimension  mw, mh; 
+ Dimension  mw; 
  Dimension  window_decoration_thickness;
 
  /* Configure internal geometry using current size */
@@ -491,7 +489,6 @@ Resize (
 
 
  /* Now do the same for the vertical dimension. */
-   mh = window_decoration_thickness + sw->simple.margin_height;
 
    /* If the widget has enough vertical space to display all the lines in 
       the string, then center the string. */
@@ -1010,7 +1007,7 @@ StringGetValue(
          /* Unparse "value" into either MULTIBYTE or WCS format. */
            result = XmStringUnparse (value, 
                                      (XmStringTag) NULL,
-                                     (XmTextType)NULL, 
+                                     XmCHARSET_TEXT, 
                                      (XmTextType)output_type, 
                                      (XmParseTable)map, 
                                      XtNumber(map), 

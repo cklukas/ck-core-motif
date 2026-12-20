@@ -168,7 +168,7 @@ ConvertCallback(Widget  w,
     while (*selected_text)  {
        if (islower(*selected_text))
          *selected_text = toupper(*selected_text); 
-         selected_text++;
+       selected_text++;
     }
 
   /* Place the converted text into the XmConvertCallbackStruct. */ 
@@ -193,7 +193,6 @@ DestinationCallback(Widget  w,
  XmDestinationCallbackStruct *dcs = 
            (XmDestinationCallbackStruct *)call_data;
  Atom TARGETS = XInternAtom(XtDisplay(w), "TARGETS", False);
- Atom MYTEXT = XInternAtom(XtDisplay(w), "MYTEXT", False);
 
  printf("\n\nNow in DestinationCallback\n");
  printf("\tSelection: ");
@@ -234,14 +233,15 @@ TransferProc(Widget  w,
           MYTEXT_is_supported = 1; 
      }
 
-     if (MYTEXT_is_supported)
+     if (MYTEXT_is_supported) {
        printf("TransferProc: Requesting conversion of MYTEXT.\n");
        XmTransferValue(scs->transfer_id, MYTEXT,
                    (XtCallbackProc)TransferProc, NULL,
                    XtLastTimestampProcessed(XtDisplay(w)));
+     }
    }
 
-  if ((scs->target == MYTEXT)) { 
+  if (scs->target == MYTEXT) { 
     XmTextPosition current_insertion_position;
 
     printf("TransferProc: source has converted MYTEXT.\n");
@@ -274,7 +274,7 @@ ListAllTheTargets(Widget w,
                   Atom *targets, 
                   unsigned long number_of_targets)
 {
- int n;
+ unsigned long n;
 
   printf("Here are all the targets:\n");
   for (n=0; n<number_of_targets; n++)
@@ -343,7 +343,7 @@ HelpCB(Widget   w,
        XtPointer cb
       )
 {
- int       what_kind_of_help = (int)cd;  
+ int       what_kind_of_help = (int)(long)cd;  
  char      help_string[500]; 
  XmString  hs_as_cs; 
  Widget    dialog_general_help; 

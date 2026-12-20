@@ -85,7 +85,7 @@ void
 CreateContainer(Widget parent_of_container)
 {
  Widget  container1;
- Widget  president, vice_president, dir_of_sales, dir_of_rnd, dir_of_mfr; 
+ Widget  president, vice_president; 
 
    container1 = XtVaCreateWidget("Container",
    			xmContainerWidgetClass, parent_of_container,
@@ -106,15 +106,15 @@ CreateContainer(Widget parent_of_container)
    			XmNentryParent, president,
    			XmNoutlineState, XmEXPANDED,
                         NULL);
-   dir_of_sales = XtVaCreateManagedWidget("Director of Sales",
+   (void)XtVaCreateManagedWidget("Director of Sales",
    			xmIconGadgetClass, container1,
    			XmNentryParent, vice_president,
                         NULL);
-   dir_of_rnd = XtVaCreateManagedWidget("Director of R&D",
+   (void)XtVaCreateManagedWidget("Director of R&D",
    			xmIconGadgetClass, container1,
    			XmNentryParent, vice_president,
                         NULL);
-   dir_of_mfr = XtVaCreateManagedWidget("Director of Manufacturing",
+   (void)XtVaCreateManagedWidget("Director of Manufacturing",
    			xmIconGadgetClass, container1,
    			XmNentryParent, vice_president,
                         NULL);

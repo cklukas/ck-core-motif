@@ -444,8 +444,6 @@ Realize(Widget w,
         XtValueMask *p_valueMask,
         XSetWindowAttributes *attributes )
 {
-   Mask valueMask = *p_valueMask;
-
    /* First call Primitive's method */
    xmPrimitiveClassRec.core_class.realize(w, p_valueMask, attributes);
 
@@ -611,8 +609,8 @@ SetValues (
 
  /* If the widget's foreground or background color changes, 
     then we must update the GC. */ 
-   if (nw->primitive.foreground != cw->primitive.foreground ||
-       nw->core.background_pixel != cw->core.background_pixel) {
+ if (nw->primitive.foreground != cw->primitive.foreground ||
+     nw->core.background_pixel != cw->core.background_pixel) {
      if (wc->simple_class.destroy_gc)
        (*(wc->simple_class.destroy_gc))((Widget)cw);
      if (wc->simple_class.create_gc)

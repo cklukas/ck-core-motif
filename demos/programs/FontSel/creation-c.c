@@ -71,7 +71,6 @@ CreateDemoForm(Widget parent)
 {
     Arg    	args[512];
     Cardinal   	argcnt;
-    Boolean   	argok;
     Widget 	retval;
     Widget	form;
     Widget	font_frame;
@@ -89,8 +88,6 @@ CreateDemoForm(Widget parent)
     Widget	other_pb;
     Widget	separator2;
     Widget	quit_pb;
-
-    argok = False;
 
     BxRegisterConverters();
 

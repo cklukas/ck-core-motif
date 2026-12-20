@@ -155,7 +155,6 @@ outlineCB(Widget widget, char* subdirname,
   if (callback_data -> new_outline_state == True) {
     Widget parent = callback_data -> item;
     char *path;
-    int ind;
     FileInfoRec *f = GetInfoFromWidget(parent);
 
     if (! f -> dirRead) {
@@ -472,7 +471,6 @@ getIcons(int ind, Pixmap *icon, Pixmap *mask, Pixmap *sicon, Pixmap *smask)
 {
   Boolean	isdir;
   Boolean	isexec;
-  Boolean	canRead;
   FileInfoRec *info = ind >= 0 ? &FI[ind] : NULL;
   mode_t	mode;
   XrmQuark	path[10];
@@ -621,7 +619,6 @@ selectCB(Widget w, XtPointer ignore, XtPointer cb)
   XmContainerSelectCallbackStruct *cbstruct = 
     (XmContainerSelectCallbackStruct *) cb;
   char *temp;
-  Boolean found = False;
   Widget target = cbstruct -> selected_items[0];
   mode_t mode;
   FileInfoRec *f;
@@ -678,8 +675,13 @@ selectCB(Widget w, XtPointer ignore, XtPointer cb)
     if (str != NULL) {
       char *pathname = fullpath(f -> name);
       char buf[256];
-      sprintf(buf, str, pathname);
-      strcat(buf, " &");
+      const char *slot = strstr(str, "%s");
+      if (slot != NULL) {
+	snprintf(buf, sizeof(buf), "%.*s%s%s &",
+		 (int)(slot - str), str, pathname, slot + 2);
+      } else {
+	snprintf(buf, sizeof(buf), "%s &", str);
+      }
       system(buf);
       XtFree(pathname);
     }

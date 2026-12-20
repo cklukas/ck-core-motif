@@ -69,21 +69,19 @@ exercise_ExmSimple: Realize four ExmSimple widgets.
 void 
 exercise_ExmSimple(Widget parent)
 {
- Widget   simpleWidget1, simpleWidget2, simpleWidget3, simpleWidget4;
-
  /* Instantiate a default ExmSimple widget; the default shape is an oval. */
-  simpleWidget1 = XtVaCreateManagedWidget("Simple1", 
+  (void)XtVaCreateManagedWidget("Simple1", 
                                exmSimpleWidgetClass, parent, 
                                NULL); 
 
  /* Override the default shape; draw a rectangle instead. */ 
-  simpleWidget2 = XtVaCreateManagedWidget("Simple2", 
+  (void)XtVaCreateManagedWidget("Simple2", 
                                exmSimpleWidgetClass, parent, 
                                ExmNsimpleShape,      ExmSHAPE_RECTANGLE,
                                NULL);
 
  /* Override the default shadow thickness and margin width. */ 
-  simpleWidget3 = XtVaCreateManagedWidget("Simple3", 
+  (void)XtVaCreateManagedWidget("Simple3", 
                                exmSimpleWidgetClass, parent,
                                ExmNsimpleShape,     ExmSHAPE_OVAL,
                                XmNshadowThickness,  14,
@@ -91,7 +89,7 @@ exercise_ExmSimple(Widget parent)
                                NULL);
 
  /* Experiment with a different unit type. */
-  simpleWidget4 = XtVaCreateManagedWidget("Simple4", 
+  (void)XtVaCreateManagedWidget("Simple4", 
                                exmSimpleWidgetClass, parent, 
                                ExmNsimpleShape,     ExmSHAPE_RECTANGLE,
                                XmNunitType,         Xm100TH_MILLIMETERS,

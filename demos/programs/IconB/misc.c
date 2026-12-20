@@ -547,7 +547,6 @@ static Boolean extractSegment
     Boolean		sep;
     int			dir;
     Boolean		done;
-    int			*lenUp;
     Boolean		checkDir;
     wchar_t		*commonWChars;
     wchar_t		emptyStrWcs[1];
@@ -564,7 +563,6 @@ static Boolean extractSegment
     dir = XmSTRING_DIRECTION_L_TO_R;
     sep = False;
     done = False;
-    lenUp = NULL;
     commonWChars = CStrCommonWideCharsGet();
 
     /*
@@ -738,9 +736,9 @@ static XmString StringToXmString
         GRA(char *,str)
 {
     static char*	tagBuf = NULL;
-    static int		tagBufLen = 0;
+    static size_t		tagBufLen = 0;
     static char*	textBuf = NULL;
-    static int		textBufLen = 0;
+    static size_t		textBufLen = 0;
 
     wchar_t		*ctx;
     wchar_t		*tag;
@@ -1313,7 +1311,7 @@ XtPointer CONVERT
     Boolean		convResult;	/* return value			*/
     XtPointer		val;		/* Pointer size return value    */
 
-    to_size = 0;
+    (void)to_size;
 
     /*
      * We will assume that the conversion is going to fail and change this
@@ -1384,13 +1382,13 @@ XtPointer CONVERT
 	switch(toVal.size)
 	{
 	case 1:
-	    val = (XTPOINTER)(*(char*)toVal.addr);
+	    val = (XTPOINTER)(long)(*(char*)toVal.addr);
 	    break;
 	case 2:
-	    val = (XTPOINTER)(*(short*)toVal.addr);
+	    val = (XTPOINTER)(long)(*(short*)toVal.addr);
 	    break;
 	case 4:
-	    val = (XTPOINTER)(*(int*)toVal.addr);
+	    val = (XTPOINTER)(long)(*(int*)toVal.addr);
 	    break;
 	case 8:
 	default:
@@ -1438,7 +1436,7 @@ void MENU_POST
 {
     Arg	args[2];
     int	argcnt;
-    int	button;
+    unsigned int	button;
     Widget m = (Widget)mw;
     XButtonEvent *e = (XButtonEvent *)ev;
 
@@ -1480,14 +1478,13 @@ void SET_BACKGROUND_COLOR
         ARG(Cardinal *, argcnt)
         GRA(Pixel, bg_color)
 {
+#if ((XmVERSION == 1) && (XmREVISION > 0))
     int		i;
     int		topShadowLoc;
     int		bottomShadowLoc;
     int		selectLoc;
     int		fgLoc;
     Boolean	argok = False;
-
-#if ((XmVERSION == 1) && (XmREVISION > 0))
 
     /*
      * Walk through the arglist to see if the user set the top or
@@ -2115,7 +2112,7 @@ ARG(register char *, p)
 ARG(unsigned int, l)
 GRA(unsigned int *, ui_return)
 {
-    register int n, i;
+    register unsigned int n, i;
 
     n = 0;
     for (i = 0; i < l; i++)
@@ -2984,7 +2981,8 @@ GRA(Pixel *, pixels)
     register char *dst;
     int nbytes;
     register unsigned int *iptr;
-    register int x, y, i;
+    register unsigned int x, y;
+    register int i;
 
     iptr = pixelindex;
     if (image->depth == 1) {
@@ -2992,7 +2990,7 @@ GRA(Pixel *, pixels)
 	    for (x = 0; x < width; x++, iptr++) {
 		pixel = pixels[*iptr];
 		for (i = 0, px = pixel;
-		     i < sizeof(unsigned long); i++, px >>= 8)
+		     i < (int)sizeof(unsigned long); i++, px >>= 8)
 		    ((unsigned char *) &pixel)[i] = (unsigned char)px;
 		src = &image->data[XYINDEX(x, y, image)];
 		dst = (char *) &px;
@@ -3016,7 +3014,7 @@ GRA(Pixel *, pixels)
 		if (image->depth == 4)
 		    pixel &= 0xf;
 		for (i = 0, px = pixel;
-		     i < sizeof(unsigned long); i++, px >>= 8)
+		     i < (int)sizeof(unsigned long); i++, px >>= 8)
 		    ((unsigned char *) &pixel)[i] = (unsigned char)px;
 		src = &image->data[ZINDEX(x, y, image)];
 		dst = (char *) &px;
@@ -3057,7 +3055,7 @@ GRA(Pixel *, pixels)
     register unsigned char *addr;
     register unsigned int *paddr;
     register unsigned int *iptr;
-    register int x, y;
+    register unsigned int x, y;
 
     iptr = pixelindex;
 #ifndef WORD64
@@ -3104,7 +3102,7 @@ GRA(Pixel *, pixels)
 {
     register unsigned char *addr;
     register unsigned int *iptr;
-    register int x, y;
+    register unsigned int x, y;
 
     iptr = pixelindex;
     if (image->byte_order == MSBFirst)
@@ -3137,7 +3135,7 @@ GRA(Pixel *, pixels)
 
 {
     register unsigned int *iptr;
-    register int x, y;
+    register unsigned int x, y;
 
     iptr = pixelindex;
     for (y = 0; y < height; y++)
@@ -3160,7 +3158,7 @@ GRA(Pixel *, pixels)
     unsigned char bit;
     int xoff, yoff;
     register unsigned int *iptr;
-    register int x, y;
+    register unsigned int x, y;
 
     if (image->byte_order != image->bitmap_bit_order)
 	SetImagePixels(image, width, height, pixelindex, pixels);

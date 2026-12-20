@@ -646,7 +646,7 @@ Layout (
        )
 {
     ExmContainerWidget cw = (ExmContainerWidget) wid ;
-    Cardinal i, num_managed = 0;
+    Cardinal i;
     int line_count ;
     Dimension width, height, baseline_first = 0, interspace_max = 0,
               pref_height, interspace;
@@ -660,7 +660,6 @@ Layout (
 	XtWidgetGeometry reply;
 
 	if (!XtIsManaged(ic)) continue ;
-	num_managed ++ ;
 
 	/* ask for preferred height and baseline to the kid */
 	
@@ -851,7 +850,6 @@ CalcSize (
 	XtWidgetGeometry reply;
 
 	if (!XtIsManaged(ic)) continue ;
-	num_managed ++ ;
 
 	/* ask for preferred height and baseline to the kid */
 	

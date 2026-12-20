@@ -99,37 +99,37 @@ static XtResource resources[] = {
   {
     "localeString", "LocaleString", 
     XtRString, sizeof (String),
-    XtOffset(ApplicationDataPtr, locale_string), 
+    XtOffsetOf(ApplicationData, locale_string), 
     XtRImmediate, "Locale:"
   },
   {
     "preeditString", "PreeditString", 
     XtRString, sizeof (String),
-    XtOffset(ApplicationDataPtr, preedit_string), 
+    XtOffsetOf(ApplicationData, preedit_string), 
     XtRImmediate, "Preedit style:"
   },
   {
     "statusString", "StatusString", 
     XtRString, sizeof (String),
-    XtOffset(ApplicationDataPtr, status_string), 
+    XtOffsetOf(ApplicationData, status_string), 
     XtRImmediate, "Status style:"
   },
   {
     "noImString", "NoImString", 
     XtRString, sizeof (String),
-    XtOffset(ApplicationDataPtr, no_im_string), 
+    XtOffsetOf(ApplicationData, no_im_string), 
     XtRImmediate, "No input method has been opened"
   },
   {
     "noIcString", "NoIcString", 
     XtRString, sizeof (String),
-    XtOffset(ApplicationDataPtr, no_ic_string), 
+    XtOffsetOf(ApplicationData, no_ic_string), 
     XtRImmediate, "No input context(s) created"
   },
   {
     "imInfoString", "ImInfoString", 
     XtRString, sizeof (String),
-    XtOffset(ApplicationDataPtr, im_info_string), 
+    XtOffsetOf(ApplicationData, im_info_string), 
     XtRImmediate, "\n\
 See VendorShell documentation for more information\n\
 on preedit and status styles. For information on\n\
@@ -203,7 +203,6 @@ form_widget(char    * name,
   XtCallbackList cbl;
   XtCallbackRec cbs1[2];
   XtCallbackRec cbs2[2];
-  int inc;
   int n;
 
   /***************** object of type : XmForm *****************/
@@ -348,7 +347,6 @@ create_input_widget(char    * name,
   Arg pargs[5];
   Widget tmpw;
   Widget widget_array[60];
-  int inc;
   int n;
   int pn;
 
@@ -596,7 +594,7 @@ SelectFont(Widget widget,
   Cardinal num_children, num_swchildren;
   Widget form = widget;
   Boolean set = False;
-  int i, j;
+  Cardinal i, j;
 
   XtVaGetValues(cbs->widget, XmNfontList, &fontlist, XmNset, &set, NULL);
   if (!set)
@@ -643,7 +641,7 @@ SelectColor(Widget widget,
   Cardinal num_children, num_swchildren;
   Widget form = widget;
   Boolean set;
-  int i, j;
+  Cardinal i, j;
   
   XtVaGetValues(cbs->widget, XmNforeground, &color, XmNset, &set, NULL);
   if (!set)

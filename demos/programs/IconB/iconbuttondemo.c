@@ -202,7 +202,7 @@ void Explain(Widget w, XtPointer client, XtPointer call)
     Cardinal argcnt;
     XmString xmstring =0 ;
     static Widget info = NULL;
-    int explain = (int) client;
+    int explain = (int)(long) client;
 
     if (info == NULL) {
         Widget temp;
@@ -264,13 +264,12 @@ main(int argc, char **argv)
 {
     Arg args[15];
     Cardinal argcnt;
-    Widget top, iconBoxframe, iconBox, infoframe, infolabel, 
+    Widget top, iconBoxframe, iconBox, infoframe,
            big_pane, right_pane, placeRC, xRC, yRC,
-           placeLabel, xLabel, yLabel,
            pushButton, pushButton1, pushButton2,
            iconButton1, iconButton2, iconButton3, 
            iconButton4, iconButton5, iconPushButton6, 
-           iconToggleButton7, iconLabel, 
+           iconToggleButton7,
            quitPB;
     Widget explain_scrolled, buttonBox;
     Pixmap icon_pixmap;
@@ -363,7 +362,7 @@ specify which cell in the Icon Box each child should go.\n\
 					     xmScrolledWindowWidgetClass,
 					     infoframe, args, argcnt );
 
-    infolabel = XtVaCreateManagedWidget("infolabel", xmLabelWidgetClass,
+    (void)XtVaCreateManagedWidget("infolabel", xmLabelWidgetClass,
 					explain_scrolled,
                                XmNx, 2, XmNy, 2,
                                XmNalignment, XmALIGNMENT_BEGINNING,
@@ -397,7 +396,7 @@ specify which cell in the Icon Box each child should go.\n\
 				      XmNshowSash, False,
                                NULL);
 
-    placeLabel = XtVaCreateManagedWidget("placeLabel", xmLabelWidgetClass,
+    (void)XtVaCreateManagedWidget("placeLabel", xmLabelWidgetClass,
                                placeRC,
                                XmNx, 3, XmNy, 3,
                                NULL);
@@ -407,7 +406,7 @@ specify which cell in the Icon Box each child should go.\n\
                                XmNx, 82, XmNy, 3,
                                NULL);
 
-    xLabel = XtVaCreateManagedWidget("xLabel", xmLabelWidgetClass,
+    (void)XtVaCreateManagedWidget("xLabel", xmLabelWidgetClass,
                                xRC,
                                XmNx, 3, XmNy, 3,
                                NULL);
@@ -417,7 +416,7 @@ specify which cell in the Icon Box each child should go.\n\
                                XmNx, 82, XmNy, 3,
                                NULL);
 
-    yLabel = XtVaCreateManagedWidget("yLabel", xmLabelWidgetClass, yRC,
+    (void)XtVaCreateManagedWidget("yLabel", xmLabelWidgetClass, yRC,
                                XmNx, 3, XmNy, 3,
                                NULL);
 

@@ -150,7 +150,6 @@ ConvertToWSMData(XrmValue *value,
 {
   XrmValue toVal;       
   XtPointer fByte;
-  int i,j;      
   static Boolean register_long_converter;
   toVal.size = sizeof(fByte);
   toVal.addr = (XtPointer)&fByte;
@@ -222,7 +221,6 @@ void
 WinDataCopy(WSMWinData *w_data, 
             WSMWinData *copy_data)
 {
-  int i;
   switch(copy_data->type) {
   case WSM_CHAR_LIST_DATA:
     {
@@ -496,8 +494,6 @@ CreateUnhideWSMWinData(XrmValue *value,
                        int *num_data_return)
 {       
   WSMWinData *win_data;
-  XrmValue              toVal;  
-  XtPointer             fByte;
   int num_data = 0;
   *num_data_return = 0;
 
@@ -671,9 +667,7 @@ CvtStringToLongList(Display *dpy, XrmValuePtr args,
   char *start = from->addr;
   int len;
   static long *list;
-  Boolean reset;
   char *str;
-  XrmValue value, toVal;
   if (*num_args != 0) 
       {
         XtAppErrorMsg(XtDisplayToApplicationContext(dpy),

@@ -212,7 +212,6 @@ SendEnableCommand (Window window, CARD32 commandID)
   CARD32  count = 1L;
   CARD32  windowBit = 1<<30;
 /*  CARD32  iconBit = 1<<31;*/
-  char   str[128];
 
   time = GetTimestamp(dsp);
 
@@ -251,7 +250,6 @@ SendDisableCommand (Window window, CARD32 commandID)
   CARD32  count = 1L;
   CARD32  windowBit = 1<<30;
 /*  CARD32  iconBit = 1<<31;*/
-  char   str[128];
 
   time = GetTimestamp(dsp);
 
@@ -290,7 +288,6 @@ SendIncludeCommand(Window window, int commID, Boolean is_in_line)
   CARD32  count = 1L;
   CARD32  windowBit = 1<<30;
 /*  CARD32  iconBit = 1<<31;*/
-  char   str[128];
   int     size=0;
 
   commandID += commID;
@@ -344,16 +341,13 @@ SendRemoveCommand(Window window, CARD32 commandID)
 {	
   Time time;
   XtPointer msg,save;
-  CARD32  selection = 0L;
   CARD32  count = 1L;
   CARD32  windowBit = 1<<30;
 /*  CARD32  iconBit = 1<<31;*/
-  char   str[128];
   int     size=0;
 
   time = GetTimestamp(dsp);
 
-  selection += atoms.own_selection;
   /*
    *  Fixup the window id receiving the client command.
    *  Top 2 bits:
@@ -439,7 +433,6 @@ SendRenameCommand(Window window, int commID, char *new_name)
   CARD32  count = 1L;
   CARD32  windowBit = 1<<30;
 /*  CARD32  iconBit = 1<<31;*/
-  char   str[128];
   int     size=0;
 
   commandID += commID;
@@ -858,9 +851,8 @@ ShowWsmCommand(void)
 void 
 AddSpaceCommand(Space *space)
 {
-  CommandSpace *cs =
-      CreateCommandSpace(space, GET_COMMAND_ID(dsp), GET_COMMAND_ID(dsp),
-			 GET_COMMAND_ID(dsp));
+  (void)CreateCommandSpace(space, GET_COMMAND_ID(dsp), GET_COMMAND_ID(dsp),
+			   GET_COMMAND_ID(dsp));
 
   SendRemoveCommand(0x00000000,switch_id);
   SendRemoveCommand(0x00000000,show_id);
@@ -949,7 +941,6 @@ EnableDeleteCommand(Window window)
 void 
 RemoveAllCommandsAndExit()
 {
-  Window rootWindow = XRootWindowOfScreen(XtScreen(shell));
   PRINT("REMOVE ALL COMMANDS\n");
   SendRemoveCommand(0x3fffffff,occupy_id);
   SendRemoveCommand(0x3fffffff,copy_all_id);

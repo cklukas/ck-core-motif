@@ -39,7 +39,7 @@
 #else
 
 #ifndef PRINT
-    static int noop (char *fmt, ...) { return 0; }
+    static inline int noop (const char *fmt, ...) { (void)fmt; return 0; }
 #define PRINT noop
 #endif
 

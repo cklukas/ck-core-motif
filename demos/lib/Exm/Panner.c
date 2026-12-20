@@ -389,6 +389,7 @@ externaldef(exmpannerclassrec) ExmPannerClassRec exmPannerClassRec = {
     /* select_gc */                     ExmInheritSelectGC,
     /* calc_visual_size */              ExmInheritCalcVisualSize,
     /* calc_widget_size */              ExmInheritCalcWidgetSize,
+    /* reconfigure */                   ExmInheritReconfigure,
     /* extension */                     NULL,
   },
   { /* Following is the ExmPanner class record. */

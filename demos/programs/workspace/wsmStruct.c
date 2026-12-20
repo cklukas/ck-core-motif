@@ -190,9 +190,6 @@ SpacePixelSet(Space *s)
 Boolean
 SetSpacePixmap(Space *s, char *name)
 {
-  unsigned int width, height;
-  Window root = XRootWindowOfScreen(XtScreen(shell));
-
   s -> pixmap = XmGetPixmapByDepth(XtScreen(shell), name, 
 			      BlackPixel(XtDisplay(shell), 0),
 			      WhitePixel(XtDisplay(shell), 0),
@@ -1293,7 +1290,7 @@ void
 translate_for_database(char *s)
 {
   int length = strlen(s);
-  int i,j;
+  int i;
 
 
   for (i = 0; i < length; i++)

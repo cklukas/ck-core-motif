@@ -36,7 +36,7 @@ AppResources_t AppResources;
 
 static XtResource resources[] =
 {
-    {"modifiedColor", "ModifiedColor", XtRPixel, sizeof(Pixel), XtOffset(AppResourcesPtr, modified_color), XtRString, "red"},
+    {"modifiedColor", "ModifiedColor", XtRPixel, sizeof(Pixel), XtOffsetOf(AppResources_t, modified_color), XtRString, "red"},
 };
 
 static void
@@ -101,7 +101,6 @@ Pixel background;
 static void
 ModifyVerify(Widget w, XtPointer client_data, XtPointer call_data)
 {
-Widget shell = (Widget)client_data;
 XmTextVerifyCallbackStruct *cbs = (XmTextVerifyCallbackStruct *)call_data;
 int i;
 
@@ -125,7 +124,7 @@ int i;
 static void
 ToolTipPopup(Widget w, XtPointer client_data, XtPointer call_data)
 {
-    if ((int)client_data == 0)
+    if ((long)client_data == 0)
     {
 	printf("popping up\n");
     }
@@ -141,6 +140,12 @@ cancelCallback(Widget w, XtPointer client_data, XtPointer call_data)
 Widget child = XmMessageBoxGetChild(w, XmDIALOG_CANCEL_BUTTON);
 
     XtSetSensitive(child, !XtIsSensitive(child));
+}
+
+static void
+ExitCallback(Widget w, XtPointer client_data, XtPointer call_data)
+{
+    exit(0);
 }
 
 int 
@@ -277,7 +282,7 @@ main(int argc, char *argv[])
     	XmNleftAttachment, XmATTACH_FORM,
     	XmNrightAttachment, XmATTACH_FORM,
     	NULL);
-    XtAddCallback(exitButton, XmNactivateCallback, (XtCallbackProc)exit, NULL);
+    XtAddCallback(exitButton, XmNactivateCallback, ExitCallback, NULL);
     XtManageChild(exitButton);
 
     XtManageChild(helloworld_main);

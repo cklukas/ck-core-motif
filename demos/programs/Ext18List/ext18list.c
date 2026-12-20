@@ -74,7 +74,6 @@ PlayerData players[] = {
  *		FORWARD DECLARATIONS
  **************************************************************/
 Widget Createform(Widget, DemoInfo);
-static void QuitCB(Widget, XtPointer, XtPointer);
 
 /**************************************************************
  *		DEFINES

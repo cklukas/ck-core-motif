@@ -438,7 +438,7 @@ static void SomethingDropped(Widget dropSite, XtPointer client_data,
    unsigned char status = '\0';
    Widget dc = call_data->dragContext;
    int n = 0;
-   int i = 0;
+   Cardinal i = 0;
    Cardinal num_targets = 0;
    Cardinal num_transfer = 0;
     

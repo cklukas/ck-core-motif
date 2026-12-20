@@ -328,46 +328,6 @@ static void NewChildCB(Widget w, XtPointer client, XtPointer call)
 {
 	CreateNode((Widget)client, w, "New Child", XmAlwaysOpen);
 }
-static void getNodesCB(Widget w, XtPointer client, XtPointer call)
-{
-	WidgetList list = XmHierarchyGetChildNodes(w);
-	int i;
-	
-	if (!list)
-		printf ("Widget '%s' has no node children.\n",XtName(w));
-	else
-	for (i=0; list[i]; i++)
-	{
-		printf ("Widget '%s' has a node child '%s'.\n",XtName(w),
-			XtName(list[i]));
-	}
-	XtFree((char*)list);
-
-	{
-
-#if 1
-#define wingdogs_width 32
-#define wingdogs_height 32
-static unsigned char wingdogs_bits[] = {
-   0x60, 0x00, 0x00, 0x00, 0xc0, 0x00, 0x00, 0x00, 0x80, 0x03, 0x00, 0x00,
-   0x20, 0x0f, 0x00, 0x00, 0x40, 0x3e, 0x00, 0x00, 0xc0, 0x7f, 0x00, 0x80,
-   0x84, 0xff, 0x00, 0xc0, 0x86, 0xff, 0x00, 0xc0, 0x07, 0xff, 0x21, 0xe0,
-   0x0f, 0xfe, 0x23, 0xf0, 0x0f, 0xfe, 0x23, 0xfc, 0x1d, 0xfe, 0x13, 0xfe,
-   0x39, 0xfc, 0x13, 0xff, 0x3f, 0xfc, 0x83, 0xff, 0x9f, 0xfc, 0xc1, 0xff,
-   0x0f, 0xfe, 0xe0, 0xff, 0xf3, 0xff, 0xff, 0xff, 0xf9, 0xff, 0xff, 0xff,
-   0xfc, 0xff, 0xff, 0x7f, 0xf6, 0xff, 0xff, 0x1f, 0xfb, 0xff, 0xff, 0x07,
-   0xf8, 0xfd, 0xff, 0x03, 0xbc, 0xf9, 0xff, 0x01, 0x3c, 0xf9, 0xff, 0x01,
-   0x3e, 0xf0, 0xf7, 0x00, 0x1f, 0xe0, 0x77, 0x00, 0x1f, 0x80, 0x77, 0x00,
-   0x8f, 0x00, 0x6f, 0x00, 0xc7, 0x00, 0x6e, 0x80, 0x07, 0x00, 0x7c, 0x80,
-   0x0d, 0x00, 0xf8, 0x80, 0x1f, 0x00, 0xf0, 0x01};
-	    Window root = RootWindowOfScreen(XtScreen(w));
-	Pixmap pixmap = 
-		XCreateBitmapFromData(XtDisplay(w),root, (char *)wingdogs_bits,
-                            wingdogs_width, wingdogs_height);
-	XtVaSetValues(w,XmNnodeCloseFolderPixmap, pixmap, NULL);
-#endif
-	}
-}
 
 /*
  * Function Name: CreateNode
@@ -413,7 +373,6 @@ void WriteUpHype(Widget parent)
 {
     Arg args[5];
     Cardinal argcnt;
-    Widget w;
     XmString xmstring;
     
     xmstring = XmStringCreateLtoR(
@@ -462,7 +421,7 @@ Press \"Other Resources...\" to see the resources that manipulate the Tree's loo
     XtSetArg(args[argcnt], XmNmarginWidth, 10); argcnt++;
     XtSetArg(args[argcnt], XmNalignment, XmALIGNMENT_BEGINNING); argcnt++;
     XtSetArg(args[argcnt], XmNlabelString, xmstring); argcnt++;
-    w = XtCreateManagedWidget("hypelabel", xmLabelWidgetClass,
+    (void)XtCreateManagedWidget("hypelabel", xmLabelWidgetClass,
 			      parent, args, argcnt);
     
     XmStringFree(xmstring);
@@ -739,7 +698,7 @@ ScaleCB(Widget w, XtPointer client, XtPointer call)
 {
 	XmScaleCallbackStruct *cbs = (XmScaleCallbackStruct *)call;
 
-	XtVaSetValues(G_tree, resources[(int)client], cbs->value, NULL);
+	XtVaSetValues(G_tree, resources[(int)(long)client], cbs->value, NULL);
 }
 
 /*
@@ -933,7 +892,7 @@ void MakeControlPanel(Widget right_pane)
 	}
 
 	{
-	int i;
+	Cardinal i;
 	for (i=0;i<XtNumber(resources);i++)
 		{
 		Arg args[8];
@@ -950,7 +909,7 @@ void MakeControlPanel(Widget right_pane)
 		XtVaGetValues(G_tree, resources[i], &val, NULL);
 		XtSetArg(args[n], XmNvalue, val); n++;
 		scale = XmCreateScale(rightBbox, resources[i], args, n);
-		XtAddCallback(scale, XmNvalueChangedCallback, ScaleCB, (XtPointer)i);
+		XtAddCallback(scale, XmNvalueChangedCallback, ScaleCB, (XtPointer)(long)i);
 		XtManageChild(scale);
 		}
 	}

@@ -42,7 +42,7 @@ int  Play(Widget);
 void HelpCB(Widget, XtPointer, XtPointer);
 void QuitCB(Widget, XtPointer, XtPointer);
 void OutputAnAtomName(Widget, Atom); 
-void StartDrag(Widget, XEvent *); 
+void StartDrag(Widget, XEvent *, String *, Cardinal *); 
 void ConvertCallback(Widget, XtPointer, XtPointer);
 
 Widget  toplevel;
@@ -55,12 +55,12 @@ main(int argc, char **argv)
 {
     static Widget  MainWindow; 
     XtAppContext   app_context;
-    Widget         Frame1, RC1;
-    Widget         Text1, ScrollBar1; 
+    Widget         RC1;
+    Widget         ScrollBar1; 
     char    dragTranslations[] = "#override <Btn2Down>: StartDrag()"; 
     static  XtActionsRec  dragActions[] = 
     {  
-        {"StartDrag", (XtActionProc)StartDrag} 
+        {"StartDrag", StartDrag} 
     };
     XtTranslations            parsed_xlations;
 
@@ -95,7 +95,7 @@ main(int argc, char **argv)
 
 
   /* Create a text widget; it will be a potential drop site. */
-   Text1 = XtVaCreateManagedWidget("Text", 
+   (void)XtVaCreateManagedWidget("Text", 
                                     xmTextWidgetClass, RC1,
                                     XmNeditMode, XmMULTI_LINE_EDIT,
                                     XmNrows, 25,
@@ -114,7 +114,9 @@ StartDrag: When the user presses <Btn2Down>, this routine will be called.
 **************************************************************************/
 void
 StartDrag(Widget w,
-          XEvent *event)
+          XEvent *event,
+          String *params,
+          Cardinal *num_params)
 {
  Arg       args[2];
  Cardinal  n=0;
@@ -272,7 +274,7 @@ HelpCB(Widget   w,
        XtPointer cb
       )
 {
- int       what_kind_of_help = (int)cd;  
+ int       what_kind_of_help = (int)(long)cd;  
  char      help_string[500]; 
  XmString  hs_as_cs; 
  Widget    dialog_general_help; 

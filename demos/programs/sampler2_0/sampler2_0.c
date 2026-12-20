@@ -79,10 +79,10 @@ typedef struct _IconGInfoRec {
 
 /* this one is not exported by Xt, mimic it static here */
 static RectObjClassRec unNamedObjClassRec = {
-  {
-    /* superclass	  */	(WidgetClass)&rectObjClassRec,
-    /* class_name	  */	"UnNamedObj",
-    /* widget_size	  */	0
+  .rect_class = {
+    /* superclass	  */	.superclass = (WidgetClass)&rectObjClassRec,
+    /* class_name	  */	.class_name = "UnNamedObj",
+    /* widget_size	  */	.widget_size = 0
   }
 };
 static WidgetClass unNamedObjClass = (WidgetClass) &unNamedObjClassRec;
@@ -99,14 +99,6 @@ static Cardinal stack_index[MAX_DEPTH] ;
 static Cardinal stack_heap = 0 ;
 #define PushIndex(i) (stack_index[stack_heap++] = i)
 #define PopIndex()   (stack_index[--stack_heap])
-
-
-#define SSB_NUMERIC	0
-#define SSB_STRING	1
-#define NUM_SSB_WIDGETS	2
-static Widget	ssb_widgets[NUM_SSB_WIDGETS];
-
-
 
 
 /** each page has an Init routine which is called the first
@@ -141,12 +133,6 @@ static void sb_ValueChangedCB(Widget w, XtPointer client_data,
 			      XtPointer call_data);
 static void tf_ActivateCB(Widget w, XtPointer client_data,
 			    XtPointer call_data);
-static void sb_ApplyCB(Widget w, XtPointer client_data,
-			    XtPointer call_data);
-static void sb_CancelCB(Widget w, XtPointer client_data,
-			    XtPointer call_data);
-static void sb_OkCB(Widget w, XtPointer client_data,
-			    XtPointer call_data);
 static Widget ssb_GetTextField(Widget w);
 
 
@@ -171,10 +157,9 @@ NULL
 int main(int argc, char *argv[])
 {
     XtAppContext app_context;
-    int i ;
+    Cardinal i ;
     Widget mainw, nb ;
     NotebookDataStruct nb_data ;
-    XmNotebookCallbackStruct nb_call_data ;
 
     XtSetLanguageProc(NULL, NULL, NULL);
     toplevel = XtVaAppInitialize(&app_context, APP_CLASS, NULL, 0,
@@ -592,7 +577,7 @@ static void
 InitScaleCombo (Widget w, XtPointer client_data, XtPointer call_data) 
 {
     Arg			args[1];
-    Widget		applyb, cbb, scale, selectb;
+    Widget		cbb, scale;
     Widget		spinb, sspinb_s, sspinb_n, textual;
     XtCallbackRec	sbModifyVerifyList[] = {
 				{sb_ModifyVerifyCB, (caddr_t) NULL},
@@ -604,18 +589,6 @@ InitScaleCombo (Widget w, XtPointer client_data, XtPointer call_data)
 			    };
     XtCallbackRec	tfActivateList[] = {
 				{tf_ActivateCB, (caddr_t) NULL},
-				{(XtCallbackProc) NULL, (caddr_t) NULL}
-			    };
-    XtCallbackRec	sbApplyList[] = {
-				{sb_ApplyCB, (caddr_t) NULL},
-				{(XtCallbackProc) NULL, (caddr_t) NULL}
-			    };
-    XtCallbackRec	sbCancelList[] = {
-				{sb_CancelCB, (caddr_t) NULL},
-				{(XtCallbackProc) NULL, (caddr_t) NULL}
-			    };
-    XtCallbackRec	sbOkList[] = {
-				{sb_OkCB, (caddr_t) NULL},
 				{(XtCallbackProc) NULL, (caddr_t) NULL}
 			    };
 
@@ -665,28 +638,6 @@ InitScaleCombo (Widget w, XtPointer client_data, XtPointer call_data)
     XtVaSetValues(sspinb_n, XmNtextField, sspinb_s, NULL);
     XtVaSetValues(sspinb_n, XmNpositionType, XmPOSITION_INDEX, NULL);
     XtVaSetValues(spinb, XmNpositionType, XmPOSITION_INDEX, NULL);
-#endif
-
-#ifdef SAMPLER_TEST_SSPINB
-    ssb_widgets[SSB_NUMERIC]  = sspinb_n;
-    ssb_widgets[SSB_STRING]  = sspinb_s;
-
-    sbApplyList[0].closure = (caddr_t) ssb_widgets;
-    sbCancelList[0].closure = (caddr_t) ssb_widgets;
-    sbOkList[0].closure = (caddr_t) ssb_widgets;
-
-    selectb = XtVaCreateWidget(
-		"SelectionBoxDebug", xmSelectionBoxWidgetClass, w,
-		XmNapplyCallback, sbApplyList,
-		XmNcancelCallback, sbCancelList,
-		XmNokCallback, sbOkList,
-		XmNdialogType, XmDIALOG_PROMPT,
-		XmNmustMatch, False,
-		NULL);
-    XtRealizeWidget(selectb);
-    XtManageChild(selectb);
-    applyb = XmSelectionBoxGetChild(selectb, XmDIALOG_APPLY_BUTTON);
-    XtManageChild(applyb);
 #endif
 
     scale = XtVaCreateWidget("Scale", xmScaleWidgetClass, w, NULL);    
@@ -845,9 +796,7 @@ InitClassArray (void)
 static void 
 sb_ModifyVerifyCB(Widget w, XtPointer client_data, XtPointer call_data) 
 {
-    char			*buffer;
     XmSpinBoxCallbackStruct	*cbs = (XmSpinBoxCallbackStruct *) call_data;
-    int				position = cbs->position;
     Widget			textual = (Widget) NULL;
 
     if (XtIsSubclass(w, xmSimpleSpinBoxWidgetClass))
@@ -875,9 +824,7 @@ sb_ModifyVerifyCB(Widget w, XtPointer client_data, XtPointer call_data)
 static void 
 sb_ValueChangedCB(Widget w, XtPointer client_data, XtPointer call_data) 
 {
-    char			*buffer;
     XmSpinBoxCallbackStruct	*cbs = (XmSpinBoxCallbackStruct *) call_data;
-    int				position = cbs->position;
     Widget			textual = (Widget) NULL;
 
     if (XtIsSubclass(w, xmSimpleSpinBoxWidgetClass))
@@ -904,7 +851,7 @@ static void
 tf_ActivateCB(Widget w, XtPointer client_data, XtPointer call_data) 
 {
     Arg		args[1];
-    int		position, minimum;
+    int		position;
     Widget	textual = (Widget) w;
 
     if (XmSpinBoxValidatePosition (textual, &position) == XmCURRENT_VALUE)
@@ -915,67 +862,6 @@ tf_ActivateCB(Widget w, XtPointer client_data, XtPointer call_data)
      */
     XtSetArg(args[0], XmNposition, position);
     XtSetValues(textual, args, 1);
-}
-
-
-/* ARGSUSED */
-/* ARGSUSED */
-static void 
-sb_ApplyCB(Widget w, XtPointer client_data, XtPointer call_data) 
-{
-/*
-    Widget	*ssb_widgets = (Widget *) client_data;
-*/
-    XmString	xmstring;
-    int		pos;
-    Arg		args[1];
-    
-    /* Apply adds a new string to the sspinb_s widget */
-
-    XtSetArg(args[0], XmNtextString, &xmstring);
-    XtGetValues(w, args, 1);
-
-    XtSetArg(args[0], XmNposition, &pos);
-    XtGetValues(ssb_widgets[SSB_NUMERIC], args, 1);
-
-    XmSimpleSpinBoxAddItem(ssb_widgets[SSB_STRING], xmstring, pos);
-}
-
-
-static void 
-sb_CancelCB(Widget w, XtPointer client_data, XtPointer call_data) 
-{
-/*
-    Widget	*ssb_widgets = (Widget *) client_data;
-*/
-    int		pos;
-    Arg		args[1];
-    
-    /* Cancel deletes a string from the sspinb_s widget */
-
-    XtSetArg(args[0], XmNposition, &pos);
-    XtGetValues(ssb_widgets[SSB_NUMERIC], args, 1);
-
-    XmSimpleSpinBoxDeletePos(ssb_widgets[SSB_STRING], pos);
-}
-
-
-/* ARGSUSED */
-static void 
-sb_OkCB(Widget w, XtPointer client_data, XtPointer call_data) 
-{
-/*
-    Widget	*ssb_widgets = (Widget *) client_data;
-*/
-    XmString	xmstring;
-    Arg		args[1];
-    
-    /* OK sets position of sspinb_s to the specified string. */
-
-    XtSetArg(args[0], XmNtextString, &xmstring);
-    XtGetValues(w, args, 1);
-
-    XmSimpleSpinBoxSetItem(ssb_widgets[SSB_STRING], xmstring);
 }
 
 

@@ -456,18 +456,6 @@ RectToTop(RectPtr rect)
 }
 
 
-/* This procedure raises the rectangle to the top of the drawing area */
-/* ARGSUSED */
-static void
-RectRaise(Widget w, RectPtr rect)
-{
-
-    RectToTop(rect);
-    RedrawRectangles(w);
-
-}
-
-
 /* This procedure moves the rectangle the the end of the display stack,
  * decrements the number of rectangles, and then frees the rectangle.
  */
@@ -533,8 +521,9 @@ RectFind(Position x, Position y)
     for (i = appInfo->numRects - 1; i >= 0; i--) {
 
         rect = appInfo->rectDpyTable[i];
-        if (rect->x <= x && rect->x + rect->width >= x &&
-            rect->y <= y && rect->y + rect->height >= y) {
+        if (x >= 0 && y >= 0 &&
+            rect->x <= (CARD32)x && rect->x + rect->width >= (CARD32)x &&
+            rect->y <= (CARD32)y && rect->y + rect->height >= (CARD32)y) {
             return(rect);
         }
 
@@ -576,17 +565,6 @@ RectSetPixmap(RectPtr rect, Display *display, Window window, Pixmap pixmap)
     rect->pixmap = pixmap; /* not currently being looked at */
     RectDraw(display, window, rect);
 
-}
-
-
-/* This function gets the retangle's pixmap. The pixmap portion of the
- * rectangle is not currently being used.
- */
-/* ARGSUSED */
-static Pixmap
-RectGetPixmap(RectPtr rect)
-{
-    return (rect->pixmap);
 }
 
 
@@ -750,7 +728,6 @@ void
 StartRect(Widget w, XEvent *event, String *params, Cardinal *num_params)
 {
 
-    Display *display = XtDisplay(w);
     RectPtr rect;
     Position x = event->xbutton.x;
     Position y = event->xbutton.y;

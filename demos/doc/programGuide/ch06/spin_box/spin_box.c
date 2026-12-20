@@ -99,9 +99,6 @@ NULL
 int
 main (int argc, char **argv)
 {
- XtAppContext  app;
- Display      *display;
-
  XtAppContext app_context;
  Widget       main_window;
 
@@ -733,7 +730,6 @@ XmSpinBoxCallbackStruct *user;
 Cardinal		n;
 Arg		   	argList[5];
 int			saveMM;
-int			saveDD;
 int			saveYY;
 
     user = (XmSpinBoxCallbackStruct *)call;

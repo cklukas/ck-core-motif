@@ -58,7 +58,6 @@ Createpaned(Widget parent)
 {
     Arg    	args[512];
     Cardinal   	argcnt;
-    Boolean   	argok;
     Widget 	retval;
     Widget	paned;
     Widget	pane_form_zero;
@@ -73,8 +72,6 @@ Createpaned(Widget parent)
     Widget	frame3;
     Widget	label_three;
     Widget	sash_three_tog;
-
-    argok = False;
 
     BxRegisterConverters();
 
@@ -273,7 +270,6 @@ Createform(Widget parent)
 {
     Arg    	args[512];
     Cardinal   	argcnt;
-    Boolean   	argok;
     Widget 	retval;
     Widget	form;
     Widget	frame;
@@ -292,8 +288,6 @@ Createform(Widget parent)
     Widget	other_res;
     Widget	cons_res;
     Widget	quit_pb;
-
-    argok = False;
 
     BxRegisterConverters();
 

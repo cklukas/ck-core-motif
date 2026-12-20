@@ -36,7 +36,8 @@ static char rcsid[] = "$TOG: wmldbcreate.c /main/7 1997/04/15 10:20:28 dbl $"
 #include <string.h>
 
 #include <Mrm/MrmWidget.h>
-#include <Xm/Xm.h> 
+#include <Xm/Xm.h>
+#include <Xm/XmAll.h>
 #include <Xm/MwmUtil.h>
 
 #include <Dt/Editor.h>
@@ -103,8 +104,6 @@ char debugfilename[80];
 int
 main(int argc, char **argv)
 {
-    _db_header	header;
-
     strcpy(outfilename, "motif.wmd");
     strcpy(debugfilename, "motif.dbg");
 
@@ -427,7 +426,6 @@ emit_length_and_string(int table_id)
 {
     _db_header	header;
     int		*lengths;
-    char	*string_table;
     char	**table = NULL;
     int		i;
 
@@ -616,8 +614,7 @@ emit_int_and_table_shorts(int table_id)
 {
     _db_header		header;
     UilEnumSetDescDef	*table = NULL;
-    int			j, i;
-    unsigned short int	*value_vec;
+    int			i;
 
     switch (table_id)
 	{

@@ -424,9 +424,6 @@ char *fallback[] = {
 int main(int argc, char **argv)
 /**************************************/
 {
-    Arg args[10] ;
-    Cardinal n;
-
     XGCValues values;
     XtGCMask  valueMask;
     /* Initialize, using my options */
@@ -455,7 +452,6 @@ int main(int argc, char **argv)
     XtVaSetValues(toplevel, XmNminWidth, 240, XmNminHeight, 240, NULL);
 
     /* Resizable drawing area and right-click speed dialog. */
-    n = 0 ;
     layout = XtVaCreateManagedWidget("layout", xmFormWidgetClass, toplevel,
         XmNmarginWidth, 0, XmNmarginHeight, 0, NULL);
     draw = XtVaCreateWidget("draw", xmDrawingAreaWidgetClass, layout,

@@ -148,8 +148,8 @@ print_values(XrmValue *attr_values,XrmQuarkList attrib_qlist,XrmQuark room, int 
 void 
 print_win_data(  WSMWinData *xrm_data_list, int num_xrm_data_list)
 {
-  int p;
 #ifdef DEBUG2
+  int p;
   if (num_xrm_data_list == 0)
     PRINT("D:  no data \n");
   else	

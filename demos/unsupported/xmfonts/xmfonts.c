@@ -97,13 +97,13 @@ ApplicationData AppData;
 
 static XtResource resources[] = {
   { XtNfontPattern, XtCFontPattern, XmRString, sizeof(String),
-    XtOffset(ApplicationDataPtr, fontpattern), XmRString, "*" },
+    XtOffsetOf(ApplicationData, fontpattern), XmRString, "*" },
   { XtNmaxFont, XtCMaxFont, XmRInt, sizeof(int),
-    XtOffset(ApplicationDataPtr, maxfont), XmRImmediate, (caddr_t) 1000 },
+    XtOffsetOf(ApplicationData, maxfont), XmRImmediate, (caddr_t) 1000 },
   { XtNmaxLen, XtCMaxLen, XmRInt, sizeof(int),
-    XtOffset(ApplicationDataPtr, maxlen), XmRImmediate, (caddr_t) 10 },
+    XtOffsetOf(ApplicationData, maxlen), XmRImmediate, (caddr_t) 10 },
   { XtNuseGadget, XtCUseGadget, XmRBoolean, sizeof (Boolean),
-    XtOffset(ApplicationDataPtr, usegadget), XmRImmediate, (caddr_t) TRUE }
+    XtOffsetOf(ApplicationData, usegadget), XmRImmediate, (caddr_t) TRUE }
 };
 
 /*-------------------------------------------------------------
@@ -111,9 +111,7 @@ static XtResource resources[] = {
 */
 int main(int argc, char **argv)
 {
-	Display		*display;	/*  Display		*/
 	Widget		app_shell;	/*  ApplicationShell	*/
-	Widget		main_window;	/*  MainWindow		*/
 	XtAppContext	app_context;
 
 	/*	Initialize toolkit and open the display.
@@ -129,7 +127,7 @@ int main(int argc, char **argv)
 			      NULL,
 			      0);
 
-	main_window = CreateApplication (app_shell);
+	(void)CreateApplication (app_shell);
 	XtRealizeWidget (app_shell);
 
 	/*	Get and dispatch events.
@@ -154,7 +152,6 @@ Widget CreateApplication(Widget parent)
 	Widget		swindow;	/*  ScrolledWindow	*/
 	Widget		row_column;	/*  RowColumn		*/
 	Widget		button;		/*  PushButtonGadget	*/
-	Widget		hsb, vsb;	/*  ScrollBars		*/
 
 	Arg		args[MAX_ARGS];	/*  arg list		*/
 	register int	n;		/*  arg count		*/
@@ -249,7 +246,7 @@ Widget CreateApplication(Widget parent)
 	for (i = 0;  i < count;  i++ ) 
 	{
 		name = fontnamelist[i] ;
-		if (strlen(name) > AppData.maxlen) continue ;
+		if (AppData.maxlen >= 0 && strlen(name) > (size_t)AppData.maxlen) continue ;
 
 		/*  create PushButton in RowCol  */
 		n = 0;

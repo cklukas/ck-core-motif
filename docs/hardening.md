@@ -79,7 +79,10 @@ warnings, 0 portability notes).
 Test and demo directories are excluded from the `cppcheck` product-code ledger,
 as are `cppcheck`'s own analysis-depth notices, parse failures and
 `va_list_usedBeforeStarted` reports, which come from `cppcheck` not knowing the
-toolkit's `Va_start` macro.
+toolkit's `Va_start` macro. The optional `demos/` tree (`demos/lib`,
+`demos/doc`, `demos/unsupported`, and `demos/programs`) also builds with zero
+warnings and zero errors under `--enable-demos --enable-hardening` in C23 mode
+with Clang (`scripts/warning-baseline.py` reports 0 unique warnings).
 
 ## Audit ledger
 

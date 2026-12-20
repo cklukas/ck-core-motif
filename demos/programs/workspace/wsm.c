@@ -1053,7 +1053,7 @@ void
 ReceiveConfigRCB(Widget w, XtPointer call, 
 	     WSMReply *reply, WSMErrorCode error)
 {
-  int i,j;
+  int i;
   XrmQuark hideq = XrmStringToQuark("hidden");
   XrmQuark iconicq = XrmStringToQuark("iconic");
 

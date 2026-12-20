@@ -252,8 +252,6 @@ OpenNewDisplay(
   char          **argv = NULL;
   Dimension       canvasW, canvasH;
   char            selectionName[40];
-  PannerInfoRec  *pInfo;
-  Widget          tab;
   XmString        tabName;
   XtCallbackList  cbList;
 
@@ -340,7 +338,7 @@ OpenNewDisplay(
     tabName = XmStringCreate("LOCAL",XmFONTLIST_DEFAULT_TAG);
   else
     tabName = XmStringCreate(displayName,XmFONTLIST_DEFAULT_TAG);
-  tab = XtVaCreateManagedWidget("tab", xmPushButtonWidgetClass, notebook,
+  (void)XtVaCreateManagedWidget("tab", xmPushButtonWidgetClass, notebook,
 				XmNlabelString, tabName,
 				XmNchildType, XmMAJOR_TAB, NULL);
   XmStringFree(tabName);
@@ -472,7 +470,6 @@ DestinationCB (
 {
   XmDestinationCallbackStruct *dcs = (XmDestinationCallbackStruct *)callData;
   PannerInfoRec *pInfo = (PannerInfoRec *)clientData;
-  Atom target;
 
 
   /*
@@ -635,8 +632,8 @@ static void
 DrawWindows (PannerInfoRec *pInfoList)
 {
   Window        realRoot, root, parent, *child = NULL;
-  int           i, x, y;
-  unsigned int  childCount, width, height;
+  int           x, y;
+  unsigned int  i, childCount, width, height;
   XErrorHandler oldHandler;
 
   
@@ -1157,8 +1154,6 @@ static void
 DoHelp ()
 {
   static Widget dlog = NULL;
-  Arg           args[3];
-  int           n;
 
   if (dlog == NULL)
     {
@@ -1267,8 +1262,6 @@ static void
 ShowPinStateWarning ()
 {
   static Widget dlog = NULL;
-  Arg           args[3];
-  int           n;
 
   if (dlog == NULL)
     {

@@ -72,14 +72,12 @@ enum WidgetN {SimpleH=0, StringH, StringTransferH, CommandButtonH,
 int 
 main(int argc, char **argv)
 {
- static Widget  Frame1; 
  XtAppContext   app_context;
  Arg            MainWindowArgs[6];
  Arg            args[12];
  Cardinal       n;
  Widget         Grid;
  Widget         Panner1;
- Widget         Label1;
    
    top_level = XtAppInitialize(&app_context, "Test", NULL, 0,
                                &argc, argv, NULL, NULL, 0);
@@ -235,7 +233,7 @@ CreateMenus(Widget parent_of_menu_bar)
 				XmNmnemonic, mnemonic_char,
                                 NULL);
       XtAddCallback (MenuButtonWidget[menu_num], XmNactivateCallback, 
-                     HelpCB, (XtPointer)menu_num);
+                     HelpCB, (XtPointer)(long)menu_num);
       XmStringFree(menu_as_a_cs);
    }
 
@@ -254,7 +252,6 @@ ExerciseExmSimpleWidgets(Widget parent_handle)
 {
  Widget       Simple1, Simple2;
  Arg          args[10];
- Cardinal     n = 0;
 
  /* Instantiate two ExmSimple widgets. */
    Simple1 = ExmCreateSimple(parent_handle, "Simple1", args, 0);
@@ -283,7 +280,6 @@ ExerciseExmSimpleWidgets(Widget parent_handle)
 void
 ExerciseExmStringWidgets(Widget parent_handle)
 {
- Widget       String1, String2;
  XmString     a_compound_string;
 
   a_compound_string = XmStringCreateLtoR("A Multiline Compound String\nIn an\n\
@@ -291,12 +287,12 @@ ExmString widget.\0", XmFONTLIST_DEFAULT_TAG);
 
 
 /* Instantiate two ExmString widgets. */
-  String1 = XtVaCreateManagedWidget("String1",
+  (void)XtVaCreateManagedWidget("String1",
                                     exmStringWidgetClass, parent_handle,
                                     ExmNcompoundString,  a_compound_string, 
                                     NULL);
   
-  String2 = XtVaCreateManagedWidget("String2",
+  (void)XtVaCreateManagedWidget("String2",
                                     exmStringWidgetClass, parent_handle,
                                     XmNalignment,        XmALIGNMENT_BEGINNING,
                                     ExmNcompoundString,  a_compound_string,
@@ -377,9 +373,8 @@ void
 ExerciseExmCommandButtonWidgets(Widget parent_handle)
 {
  XmString  really_quit, yes, no, dance, help;
- Widget    String1, TemplateDialog;
+ Widget    TemplateDialog;
  Widget    CommandButton1, CommandButton2, CommandButton3, CommandButton4;
- Arg       arg[3];
 
   really_quit = XmStringCreateLtoR("Do you really want to quit?\0",
                                              XmFONTLIST_DEFAULT_TAG);
@@ -394,7 +389,7 @@ ExerciseExmCommandButtonWidgets(Widget parent_handle)
  /* Create a MessageBox to which we can attach ExmCommandButton's. */ 
   TemplateDialog = XmCreateTemplateDialog(parent_handle, "QuitNow?", NULL, 0);
 
-  String1 = XtVaCreateManagedWidget("String1",
+  (void)XtVaCreateManagedWidget("String1",
                                     exmStringWidgetClass,
                                     TemplateDialog,
 				    XmNshadowThickness, 0,	
@@ -469,7 +464,6 @@ HelpCB(Widget w,
        XtPointer cd, 
        XtPointer cb)
 {
- int       what_kind_of_help = (int)cd;  
 static char      *messages[] = {
 "ExmSimple displays one oval or rectangle.\n",
 "ExmString displays one compound string.\n", 
@@ -500,7 +494,7 @@ as a button inside a menu.",
  Widget    help_dialog; 
  Arg       arg[3];
 
-   message_as_a_cs = XmStringCreateLtoR(messages[(int)cd], 
+   message_as_a_cs = XmStringCreateLtoR(messages[(int)(long)cd], 
                                         XmFONTLIST_DEFAULT_TAG);
    
    XtSetArg(arg[0], XmNmessageString, message_as_a_cs);

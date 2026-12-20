@@ -122,10 +122,6 @@ SelectionCB (Widget w,
                    XtPointer call_data)
 {
  XmComboBoxCallbackStruct *cb = (XmComboBoxCallbackStruct *)call_data;
- XmStringCharSet	charset;
- XmStringDirection	direction;
- XmStringContext	context;
- Boolean		separator;
  char                  *item;
 
    /* This callback procedure prints the item that was just selected. */

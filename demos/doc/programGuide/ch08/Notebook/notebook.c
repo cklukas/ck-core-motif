@@ -71,7 +71,6 @@ CreateNotebook(Widget parent_of_notebook)
 #define PAGES_IN_NOTEBOOK 7 
 #define NUMBER_OF_MAJOR_TABS 2
  Widget notebook, frame;
- char buff[80];
  int i;
  static char *info[PAGES_IN_NOTEBOOK+1] = {
                                   "dummy",

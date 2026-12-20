@@ -31,10 +31,41 @@ static char rcsid[] = "$XConsortium: xrmLib.c /main/6 1995/07/14 10:01:41 drk $"
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 #include <Xm/Xm.h>
 #include "wsm.h"
 #include "wsmDebug.h"
 #include "wsmData.h"
+
+static char *
+make_temp_db_path(const char *prefix)
+{
+  const char *dir = getenv("TMPDIR");
+  size_t dirlen, plen;
+  char *path;
+  int fd;
+
+  if (dir == NULL || dir[0] == '\0')
+    dir = "/tmp";
+  dirlen = strlen(dir);
+  while (dirlen > 1 && dir[dirlen - 1] == '/')
+    dirlen--;
+  plen = strlen(prefix);
+  path = (char *)malloc(dirlen + 1 + plen + 7);
+  if (path == NULL)
+    return NULL;
+  snprintf(path, dirlen + 1 + plen + 7, "%.*s/%sXXXXXX",
+	   (int)dirlen, dir, prefix);
+  fd = mkstemp(path);
+  if (fd < 0)
+    {
+      free(path);
+      return NULL;
+    }
+  close(fd);
+  return path;
+}
 
 
 XrmDatabase wsm_dbase = NULL;
@@ -1088,12 +1119,12 @@ PurgeAllWindowConfiguration(Widget w,
   if (room_list != NULL)
     XtFree((XtPointer)room_list);
 
-  if ((del_db = tempnam(NULL, "wsmD")) == NULL)
+  if ((del_db = make_temp_db_path("wsmD")) == NULL)
   {
       del_db = ".wsmDelDB";
       free_del = False;
   }
-  if ((save_db = tempnam(NULL, "wsmS")) == NULL)
+  if ((save_db = make_temp_db_path("wsmS")) == NULL)
   {
       save_db = ".wsmSaveDB";
       free_save = False;
@@ -1196,12 +1227,12 @@ PurgeWindowConfiguration(Widget w,
 			  &value);
     }
 
-  if ((del_db = tempnam(NULL, "wsmD")) == NULL)
+  if ((del_db = make_temp_db_path("wsmD")) == NULL)
   {
       del_db = ".wsmDelDB";
       free_del = False;
   }
-  if ((save_db = tempnam(NULL, "wsmS")) == NULL)
+  if ((save_db = make_temp_db_path("wsmS")) == NULL)
   {
       save_db = ".wsmSaveDB";
       free_save = False;

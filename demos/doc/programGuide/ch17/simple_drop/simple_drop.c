@@ -64,9 +64,8 @@ main(int argc, char **argv)
 {
     static Widget  MainWindow; 
     XtAppContext   app_context;
-    Widget         Frame1, RC1, Label1, DrawingArea1;
+    Widget         Frame1, RC1, DrawingArea1;
     Pixmap         pixmap;
-    GC             gc;
 
     XtSetLanguageProc(NULL, (XtLanguageProc) NULL, NULL); 
 
@@ -101,7 +100,7 @@ main(int argc, char **argv)
     }
 
   /* Now instantiate an XmLabel widget that displays pixmap. */ 
-    Label1 = XtVaCreateManagedWidget("Label1", 
+    (void)XtVaCreateManagedWidget("Label1", 
         xmLabelWidgetClass, RC1,
         XmNlabelType,   XmPIXMAP,
         XmNlabelPixmap, pixmap,
@@ -139,7 +138,6 @@ DestinationCallback(Widget  w,
 {
  XmDestinationCallbackStruct *dcs = 
            (XmDestinationCallbackStruct *)call_data;
- Atom TARGETS = XInternAtom(XtDisplay(w), "TARGETS", False);
  Atom _MOTIF_EXPORT_TARGETS = XInternAtom(XtDisplay(w), 
                              "_MOTIF_EXPORT_TARGETS", False);
 
@@ -166,14 +164,12 @@ TransferProc(Widget  w,
 {
  XmSelectionCallbackStruct *scs = 
        (XmSelectionCallbackStruct *) call_data;
- Atom TARGETS = XInternAtom(XtDisplay(w), "TARGETS", False);
  Atom _MOTIF_EXPORT_TARGETS = XInternAtom(XtDisplay(w), 
                              "_MOTIF_EXPORT_TARGETS", False);
  Atom PIXMAP = XInternAtom(XtDisplay(w), "PIXMAP", False);
  Atom  *targets = (Atom *)scs->value;
  int    PIXMAP_is_supported = 0;
  unsigned long    n;
- Widget Label2;
 
    printf("\n\nNow in TransferProc.\n"); 
    printf("The source has converted: ");
@@ -199,7 +195,7 @@ TransferProc(Widget  w,
      }
    }
 
-  if ((scs->target == PIXMAP)) { 
+  if (scs->target == PIXMAP) { 
     Pixmap        transferred_pixmap = *(Pixmap*) scs->value;
     Pixmap        copy_of_transferred_pixmap;
     Window        root_return;
@@ -230,7 +226,7 @@ TransferProc(Widget  w,
               copy_of_transferred_pixmap, gc, x, y, 
               width, height, x, y);
     
-    Label2 = XtVaCreateManagedWidget("Label2", xmLabelWidgetClass, w,
+    (void)XtVaCreateManagedWidget("Label2", xmLabelWidgetClass, w,
         XmNlabelType,   XmPIXMAP,
         XmNlabelPixmap, copy_of_transferred_pixmap, 
         NULL);
@@ -262,7 +258,7 @@ ListAllTheTargets(Widget w,
                   Atom *targets, 
                   unsigned long number_of_targets)
 {
- int n;
+ unsigned long n;
 
   printf("Here are all the targets:\n");
   for (n=0; n<number_of_targets; n++)
@@ -331,7 +327,7 @@ HelpCB(Widget   w,
        XtPointer cb
       )
 {
- int       what_kind_of_help = (int)cd;  
+ int       what_kind_of_help = (int)(long)cd;  
  char      help_string[400]; 
  XmString  hs_as_cs; 
  Widget    dialog_general_help; 

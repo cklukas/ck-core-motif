@@ -197,7 +197,7 @@ void KillPaneCallback(Widget button, ViewPtr this,
  */
 
 static void ChangeCurrentPane(Widget text, ViewPtr this, 
-			      XmAnyCallbackStruct verify)
+			      XmAnyCallbackStruct *verify)
 {
    PanePtr pane = this->panes;
 
@@ -360,21 +360,5 @@ static void SearchSubstring(Widget button, ViewPtr this,
       XmStringFree(search);
    }
    XtFree(substring);
-}
-
-/* =====================================================================
- * Reject text insertion
- */
-
-static void NoInsert(Widget text, ViewPtr this, XmTextVerifyPtr verify)
-{
-/* 
- if (verify->startPos != verify->endPos)
-     printf("deleting text %d %d\n", verify->startPos, verify->endPos);
-   if (verify->text != NULL && verify->text->length > 0)
-     printf("inserting %d characters: '%s'\n",
-	    verify->text->length,
-	    verify->text->ptr);
-*/
 }
 

@@ -76,10 +76,8 @@ static void CancelSearch(Widget button, ViewPtr this,
 static void SearchSubstring(Widget button, ViewPtr this,
 			    XmPushButtonCallbackStruct *call_data);
 
-static void NoInsert(Widget text, ViewPtr this, XmTextVerifyPtr verify);
-
 static void ChangeCurrentPane(Widget text, ViewPtr this, 
-			      XmAnyCallbackStruct verify);
+			      XmAnyCallbackStruct *verify);
 
 
 #undef text_h

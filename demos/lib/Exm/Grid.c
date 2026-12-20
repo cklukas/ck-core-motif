@@ -929,7 +929,8 @@ Layout (
  Dimension TotalHeightOfGridWidget = gw->core.height;
  Dimension AvailWidthForChildren = 1, AvailHeightForChildren = 1; 
  Dimension WidthAllottedEachChild, HeightAllottedEachChild;
- int i, row, column;
+ Cardinal i;
+ int row, column;
 
     /* Lay out the children that ExmGrid is currently managing.  
        Each child will be placed somewhere on the rowxcolumn grid. */
@@ -1020,7 +1021,7 @@ CalcSize (
  ExmGridWidget gw = (ExmGridWidget) wid ;
  Dimension maxWidth = 1;
  Dimension maxHeight = 1;
- int i;
+ Cardinal i;
 
   /* Examine each of Grid's children.  Find the biggest child.  The 
      ideal size of the Grid will be large enough to accomodate the

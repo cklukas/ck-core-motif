@@ -264,7 +264,7 @@ int file_exist (char *fullname)
  *-------------------------------------------------------------*/
 char *search_in_env (char *filename)
 {
-  int   i, len;
+  int   len;
   char *envpath, *prefix, *cp;
 
 
@@ -467,7 +467,7 @@ void ShowFontDialogShell (Widget parent, char *label)
 void CreateHelpDialogShell (Widget parent, char *say)
 {
   static Widget dlog = NULL;
-  Widget helpText, button;
+  Widget helpText;
 
   if (dlog == NULL)
     {
@@ -484,7 +484,7 @@ void CreateHelpDialogShell (Widget parent, char *say)
 					 XmNbottomAttachment, XmATTACH_FORM,
 					 XmNbottomOffset,     30,
 					 NULL);
-      button   = XtVaCreateManagedWidget("dismiss", xmPushButtonWidgetClass, dlog,
+      (void)XtVaCreateManagedWidget("dismiss", xmPushButtonWidgetClass, dlog,
 					 XmNleftAttachment,   XmATTACH_FORM,
 					 XmNtopAttachment,    XmATTACH_WIDGET,
 					 XmNtopWidget,        helpText,
@@ -641,7 +641,7 @@ void Quit(int i)
  *-------------------------------------------------------------*/
 void Menu1CB (Widget w, XtPointer clientData, XtPointer callData)
 {
-  int   itemNo = (int)clientData;
+  int   itemNo = (int)(long)clientData;
 
   switch (itemNo)
     {
@@ -656,7 +656,7 @@ void Menu1CB (Widget w, XtPointer clientData, XtPointer callData)
  *-------------------------------------------------------------*/
 void Menu2CB (Widget w, XtPointer clientData, XtPointer callData)
 {
-  int        itemNo = (int)clientData;
+  int        itemNo = (int)(long)clientData;
   char      *buffer = NULL;
   XmString   labelStr;
 
@@ -681,7 +681,7 @@ void Menu2CB (Widget w, XtPointer clientData, XtPointer callData)
  *-------------------------------------------------------------*/
 void Menu3CB (Widget w, XtPointer clientData, XtPointer callData)
 {
-  int      itemNo = (int)clientData;
+  int      itemNo = (int)(long)clientData;
   XmString labelStr;
 
 
@@ -703,7 +703,7 @@ void Menu3CB (Widget w, XtPointer clientData, XtPointer callData)
  *-------------------------------------------------------------*/
 void Menu4CB (Widget w, XtPointer clientData, XtPointer callData)
 {
-  int       itemNo = (int)clientData;
+  int       itemNo = (int)(long)clientData;
   char     *buffer;
   XmString  labelStr;
 
@@ -751,7 +751,7 @@ void Menu4CB (Widget w, XtPointer clientData, XtPointer callData)
  *-------------------------------------------------------------*/
 void Menu5CB (Widget w, XtPointer clientData, XtPointer callData)
 {
-  int itemNo = (int)clientData;
+  int itemNo = (int)(long)clientData;
 
   switch (itemNo)
     {
@@ -768,7 +768,7 @@ void Menu5CB (Widget w, XtPointer clientData, XtPointer callData)
  *-------------------------------------------------------------*/
 void Menu6CB (Widget w, XtPointer clientData, XtPointer callData)
 {
-  int itemNo = (int)clientData;
+  int itemNo = (int)(long)clientData;
 
   switch (itemNo)
     {
@@ -787,7 +787,7 @@ void Menu6CB (Widget w, XtPointer clientData, XtPointer callData)
  *-------------------------------------------------------------*/
 void Menu7CB (Widget w, XtPointer clientData, XtPointer callData)
 {
-  int itemNo = (int)clientData;
+  int itemNo = (int)(long)clientData;
   
 
   switch (itemNo)
@@ -822,7 +822,7 @@ Widget CreateMenuBar (Widget parent)
 {
   int       i;
   XmString  s[10];
-  Widget    menuBar, helpCascade;
+  Widget    menuBar;
 
   menuBar = XmVaCreateSimpleMenuBar(parent, "MenuBar",
 	XmVaCASCADEBUTTON, s[0] = XmStringCreateSimple(menuString[0]), menuString[0][0],

@@ -65,7 +65,7 @@ int main(int argc, char *argv[])
 {
     XtAppContext        app_context;
     Widget              top_level, helloworld_main,
-                        helloworld_label, helloworld_button ;
+                        helloworld_button ;
 
     /* 
      * Initialize Xt and create a resizable shell 
@@ -83,7 +83,7 @@ int main(int argc, char *argv[])
 					       top_level, NULL);
 
     /* the label */
-    helloworld_label = XtVaCreateManagedWidget ("helloworld_label",
+    (void)XtVaCreateManagedWidget ("helloworld_label",
 						xmLabelWidgetClass,
 						helloworld_main, 
 						NULL);

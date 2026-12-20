@@ -239,6 +239,10 @@ GetClassPointer(String class)
 static String buffer = NULL ;
 static short rows = 0, columns = 0 ;
     
+#if defined(__GNUC__) || defined(__clang__)
+static void AddToBuffer (String fmt, ...) __attribute__((__format__(__printf__, 1, 2)));
+#endif
+
 static void 
 AddToBuffer (String fmt, ...)
 {

@@ -1,3 +1,27 @@
+- `demos/` (83 files across `demos/lib`, `demos/doc`, `demos/unsupported`, and
+  `demos/programs`), `docs/hardening.md`:
+  - Harden the optional demo tree (`--enable-demos --enable-hardening`) under
+    C23 so all demo libraries (`libXmd`, `libWsm`, `libExm`, `Exm.wmd`),
+    Programmer's Guide examples, unsupported demos, and standalone demo
+    programs compile cleanly with zero warnings and zero errors under Clang C23
+    `--enable-hardening`:
+    - Fix genuine demo defects surfaced by the promoted `-Werror=...` classes:
+      missing `reconfigure` class-record initializer in `demos/lib/Exm/Panner.c`,
+      incompatible `XmMenuSavvyDisableProc` signature in `demos/lib/Exm/MenuB.c`,
+      by-value `XmAnyCallbackStruct` callback parameter in
+      `demos/programs/fileview/text.{h,c}`, incompatible `XtActionProc`
+      signature in `demos/doc/programGuide/ch17/simple_drag/simple_drag.c`,
+      casting `exit(int)` directly to `XtCallbackProc` in
+      `demos/programs/tooltips/tooltips.c`, always-false boolean comparison in
+      `demos/programs/drag_and_drop/DNDDemo.c`, missing `#include <Xm/XmAll.h>`
+      in `demos/lib/Exm/wml/wmldbcreate.c`, wrong `EditresCommand` vs
+      `EditResError` parameter types in `demos/lib/Xmd/RegEdit.c`, non-literal
+      `sprintf` format strings in `RegEdit.c`, `filemanager/{actions,readdir}.c`,
+      `setdate/setDate.c`, and `getsubres/getsubres.c`, deprecated `tempnam()`
+      usage in `demos/programs/workspace/xrmLib.c` (replaced with `mkstemp()`),
+      null-pointer subtraction in `XtOffset()` resource tables (switched to
+      `XtOffsetOf()`), pointer/integer casts, signed/unsigned comparisons,
+      misleading indentation, and dead/unused locals and functions.
 - `doc/man/man3/Makefile.am`, `doc/man/man3/Xm*.3` (46 pages),
   `tests/automated/check-additive-man3-pages.py`:
   - Add traditional `man3` manual pages (`XmAutoSuggestBox.3` through

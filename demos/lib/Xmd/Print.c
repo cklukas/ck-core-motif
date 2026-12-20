@@ -200,10 +200,9 @@ Initialize(Widget request_w,
 	   ArgList p_args,
 	   Cardinal *num_args)
 {
-  XmdPrintWidget rw = (XmdPrintWidget) request_w;
   XmdPrintWidget nw = (XmdPrintWidget) new_w;
   Arg args[20];
-  int n, i;
+  int n;
   Widget tmp;
   Widget rc_tmp, rc_tmp2;
   Widget printb, cancelb, helpb, sep;
@@ -502,7 +501,6 @@ SetValues (
           )
 {
   XmdPrintWidget cw = (XmdPrintWidget)old_w;
-  XmdPrintWidget rw = (XmdPrintWidget)request_w;
   XmdPrintWidget nw = (XmdPrintWidget)new_w;
   char buf[32];
 
@@ -550,8 +548,8 @@ process_printer_list(Widget w)
   XmdPrintWidget pw = (XmdPrintWidget)w;
   char *str = pw -> print.printer_list;
   char c;
-  int n;
-  int count;
+  Cardinal n;
+  Cardinal count;
   Boolean is_path;
   char buf[128];
 
@@ -659,7 +657,7 @@ do_print_cb(Widget button, Widget pw, XtPointer ignore)
   XmdPrintWidget print = (XmdPrintWidget) pw;
   XmdPrintCallbackStruct cbstruct;
   Widget history;
-  int i;
+  Cardinal i;
   char* temp;
 
   cbstruct.reason = XmCR_OK;

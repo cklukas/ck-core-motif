@@ -98,8 +98,6 @@ main(int argc, char* argv[])
   Arg		args[10];
   int 		n = 0;
   Pixel		fg, bg;
-  Display	*display;
-  int		time;
   char		*str;
   int 		i;
 
@@ -200,7 +198,6 @@ static int
 ErrorHandler(Display *display, XErrorEvent *event)
 {
   char errortext[100];
-  XmString tmp;
 
   XGetErrorText(display, event -> error_code, errortext, 100);
 

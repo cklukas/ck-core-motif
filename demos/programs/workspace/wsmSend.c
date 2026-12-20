@@ -770,7 +770,7 @@ DealWithClientMessage(Widget widget,XClientMessageEvent *ev)
     return;
   if (ev->message_type != atoms.protocols_property)
     return;
-  if (ev->data.l[0] != atoms.save_property)
+  if ((Atom)ev->data.l[0] != atoms.save_property)
     return;
 
   SaveWsmToFile(file_name);
@@ -875,7 +875,6 @@ DealWithMapNotify(Widget widget,XMapEvent *ev)
 void 
 DealWithUnmapNotify(Widget widget,XUnmapEvent *ev)
 {
-  WorkWindow *i_window;
   WorkWindow *w_window = GetWorkWindow(ev->window);
 #ifdef DEBUG
   PRINT("UnapNotify\n");

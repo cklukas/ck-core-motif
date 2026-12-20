@@ -61,7 +61,7 @@ static int done = 0;
 #define CODE "void\n\
 BuildHierarchy(Widget parent)\n\
 {\n\
-    Widget outline, hierarchy, w1, w2, w3;\n\
+    Widget outline, w1, w2, w3;\n\
 \n\
     outline = XtCreateManagedWidget(\"outline_widget\", xmOutlineWidgetClass,\n\
               parent, NULL, (Cardinal) 0);\n\
@@ -272,7 +272,7 @@ main(int argc, char **argv)
 static void
 BuildHierarchy(Widget parent, WidgetClass class)
 {
-    Widget outline, hierarchy, w1, w2, w3;
+    Widget outline, w1, w2, w3;
 
     G_outline = outline = XtCreateManagedWidget("outline_widget", class, 
 					  parent, NULL, (Cardinal) 0);
@@ -350,7 +350,6 @@ void WriteUpHype(Widget parent)
 {
     Arg args[5];
     Cardinal argcnt;
-    Widget w;
     XmString xmstring;
     
     xmstring = XmStringCreateLtoR(
@@ -371,7 +370,7 @@ Press \"Other Resources...\" for more information on the various resources.",
     XtSetArg(args[argcnt], XmNmarginWidth, 10); argcnt++;
     XtSetArg(args[argcnt], XmNalignment, XmALIGNMENT_BEGINNING); argcnt++;
     XtSetArg(args[argcnt], XmNlabelString, xmstring); argcnt++;
-    w = XtCreateManagedWidget("hypelabel", xmLabelWidgetClass,
+    (void)XtCreateManagedWidget("hypelabel", xmLabelWidgetClass,
 			      parent, args, argcnt);
     
     XmStringFree(xmstring);
@@ -590,8 +589,8 @@ void MakeControlPanel(Widget parent)
 {
     Arg args[5];
     Cardinal argcnt;
-    Widget big_rc, rc_1, rc_2, show_pb, explain_pb, ladder_tog, ladder_lab, 
-    callback_tog, callback_lab, quit_pb, autoclose_tog, sep, connect_tog;
+    Widget big_rc, rc_1, rc_2, show_pb, explain_pb,
+    callback_tog, callback_lab, quit_pb, autoclose_tog, connect_tog;
 
     /* Big Vertical Row Column for the control panel */
     argcnt = 0;
@@ -618,7 +617,7 @@ void MakeControlPanel(Widget parent)
 		  CallbackTogCB, (XtPointer) callback_lab);
 
     argcnt = 0;
-    sep = XtCreateManagedWidget("sep_two", xmSeparatorWidgetClass,
+    (void)XtCreateManagedWidget("sep_two", xmSeparatorWidgetClass,
 				rc_1, args, argcnt);
 
     argcnt = 0;
@@ -629,7 +628,7 @@ void MakeControlPanel(Widget parent)
 		  AutoCloseTogCB, NULL);
 
     argcnt = 0;
-    sep = XtCreateManagedWidget("sep_two", xmSeparatorWidgetClass,
+    (void)XtCreateManagedWidget("sep_two", xmSeparatorWidgetClass,
 				rc_1, args, argcnt);
 
     argcnt = 0;

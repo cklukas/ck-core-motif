@@ -93,7 +93,7 @@ MENU_POST(Widget p, XtPointer mw, XEvent *ev, Boolean *dispatch)
 {
     Arg	args[2];
     int	argcnt;
-    int	button;
+    unsigned int	button;
     Widget m = (Widget)mw;
     XButtonEvent *e = (XButtonEvent *)ev;
 

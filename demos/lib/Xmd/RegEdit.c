@@ -142,7 +142,7 @@ static Atom res_editor_command, res_editor_protocol, client_value;
 static Globals globals;
 
 static void SendFailure(Widget, Atom, ResIdent, char *);
-static void SendCommand(Widget, Atom, ResIdent, EditresCommand, ProtocolStream *);
+static void SendCommand(Widget, Atom, ResIdent, EditResError, ProtocolStream *);
 static void InsertWidget(ProtocolStream *, Widget);
 static void ExecuteCommand(Widget, Atom, ResIdent, EditresEvent *);
 static void FreeEvent(EditresEvent *);
@@ -553,7 +553,7 @@ SendFailure(Widget w, Atom sel, ResIdent ident, char *str)
  */
 
 static XtPointer
-BuildReturnPacket(ResIdent ident, EditresCommand command,
+BuildReturnPacket(ResIdent ident, EditResError command,
 		  ProtocolStream *stream)
 {
     long old_alloc, old_size;
@@ -599,7 +599,7 @@ BuildReturnPacket(ResIdent ident, EditresCommand command,
  */
 
 static void
-SendCommand(Widget w, Atom sel, ResIdent ident, EditresCommand command,
+SendCommand(Widget w, Atom sel, ResIdent ident, EditResError command,
 	    ProtocolStream *stream)
 {
     BuildReturnPacket(ident, command, stream);
@@ -635,7 +635,8 @@ static int
 FindChildren(Widget parent, Widget **children, Boolean normal, Boolean popup)
 {
     CompositeWidget cw = (CompositeWidget) parent;
-    int i, num_children, current = 0;
+    Cardinal i;
+    int num_children, current = 0;
     
     num_children = 0;
 
@@ -797,7 +798,9 @@ HandleToolkitErrors(String name, String type, String class, String msg,
 	sprintf(buf, "The `%s' resource is not used by this widget.", 
 		info->event->name); 
     else if ( streq(name, "noColormap") ) 
-	sprintf(buf, msg, params[0]);
+	snprintf(buf, sizeof(buf), "%s (%s)",
+		 msg ? msg : "noColormap",
+		 (num_params && *num_params > 0 && params && params[0]) ? params[0] : "");
     else if (streq(name, "conversionFailed") || streq(name, "conversionError"))
     {
 	if (streq(info->event->value, XtRString))
@@ -1474,7 +1477,8 @@ _XEditResResetStream(ProtocolStream *stream)
 static Boolean
 _XEditResGet8(ProtocolStream *stream, unsigned char *val)
 {
-    if (stream->size < (stream->current - stream->top)) 
+    if (stream->current < stream->top ||
+	stream->size < (unsigned long)(stream->current - stream->top)) 
 	return(FALSE);
 
     *val = *((stream->current)++);
