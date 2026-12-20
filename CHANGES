@@ -1,3 +1,14 @@
+- `demos/programs/periodic/periodic_actions.c`,
+  `tests/automated/check-extra-dist.py`, `scripts/run-source-checks.py`:
+  - Annotate `status()` in `demos/programs/periodic/periodic_actions.c` with
+    `format(printf, 2, 3)` (fixing Clang `-Werror=format-nonliteral`) and cast
+    `wchar_t` operands in `update_find()` to `wint_t` (fixing `x86_64` signed
+    `wchar_t` `-Werror=sign-compare`).
+  - Audit `Makefile.am` `EXTRA_DIST` against Git-tracked paths (accepting
+    autotools-generated `Makefile.in` and `*.in` outputs) in
+    `tests/automated/check-extra-dist.py` so clean CI checkouts pass without
+    relying on prior `autoreconf`/`configure` artifacts, and add
+    `from __future__ import annotations` for Python 3.9+ compatibility.
 - `.github/workflows/build.yml`, `tests/automated/run-suite.py`,
   `lib/Xm/DragC.c`, `lib/Xm/MessageB.c`, `lib/Xm/XmString.c`,
   `tests/automated/check-auto-suggest-box.c`,

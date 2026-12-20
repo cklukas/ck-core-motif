@@ -1,12 +1,51 @@
 #!/usr/bin/env python3
 """Check that every Makefile.am EXTRA_DIST entry exists and stays portable."""
+from __future__ import annotations
 from pathlib import Path
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def audit_makefile(makefile: Path) -> list[str]:
+def load_tracked_paths() -> tuple[set[str], set[str]] | None:
+    if not (ROOT / ".git").exists():
+        return None
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(ROOT), "ls-files"], text=True
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    files = set(out.splitlines())
+    dirs: set[str] = set()
+    for rel in files:
+        parent = Path(rel).parent
+        while str(parent) not in ("", "."):
+            dirs.add(parent.as_posix())
+            parent = parent.parent
+    return files, dirs
+
+
+def entry_exists(
+    parent: Path, token: str, tracked: tuple[set[str], set[str]] | None
+) -> bool:
+    rel_path = (parent / token).relative_to(ROOT).as_posix()
+    # Autotools-generated dist files created by autoreconf / configure from
+    # tracked templates (e.g. Makefile.in from Makefile.am, foo from foo.in).
+    if token == "Makefile.in":
+        am = (parent / "Makefile.am").relative_to(ROOT).as_posix()
+        return am in tracked[0] if tracked is not None else (parent / "Makefile.am").exists()
+    template = rel_path + ".in"
+    if tracked is not None:
+        files, dirs = tracked
+        return rel_path in files or rel_path in dirs or template in files
+    return (parent / token).exists() or (parent / (token + ".in")).exists()
+
+
+def audit_makefile(
+    makefile: Path, tracked: tuple[set[str], set[str]] | None
+) -> list[str]:
     errors: list[str] = []
     parent = makefile.parent
     rel = makefile.relative_to(ROOT)
@@ -37,7 +76,7 @@ def audit_makefile(makefile: Path) -> list[str]:
             if "*" in token or "?" in token:
                 errors.append(f"{rel}:{lineno}: wildcard token {token!r} in EXTRA_DIST")
                 continue
-            if not (parent / token).exists():
+            if not entry_exists(parent, token, tracked):
                 errors.append(f"{rel}:{lineno}: missing EXTRA_DIST path {token!r}")
         if not cont:
             in_extra_dist = False
@@ -45,9 +84,10 @@ def audit_makefile(makefile: Path) -> list[str]:
 
 
 def main() -> int:
+    tracked = load_tracked_paths()
     errors: list[str] = []
     for makefile in sorted(ROOT.rglob("Makefile.am")):
-        errors.extend(audit_makefile(makefile))
+        errors.extend(audit_makefile(makefile, tracked))
 
     wml_make = (ROOT / "tools/wml/Makefile.am").read_text(encoding="utf-8")
     if "wmluiltok.l" not in wml_make.split("EXTRA_DIST = ", 1)[1].split("\n", 1)[0]:

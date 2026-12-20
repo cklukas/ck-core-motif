@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run every zero-argument tests/automated/check-*.py source-contract guard."""
+from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import os

@@ -61,6 +61,9 @@ static void label(Widget widget,const char *text)
 { XmString value=XmStringCreateLocalized((char *)text);XtVaSetValues(widget,XmNlabelString,value,NULL);XmStringFree(value); }
 static void title(Widget dialog,const char *text)
 { XmString value=XmStringCreateLocalized((char *)text);XtVaSetValues(dialog,XmNdialogTitle,value,NULL);XmStringFree(value); }
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((format(printf, 2, 3)))
+#endif
 static void status(PeriodicActions *s,const char *format,...)
 {
     char buffer[512];va_list args;va_start(args,format);vsnprintf(buffer,sizeof(buffer),format,args);va_end(args);label(s->status,buffer);
@@ -153,7 +156,7 @@ static void update_find(PeriodicActions *s,Boolean advance)
     size_t length=wcslen(text),n=wcslen(query),matches=0;
     XmTextPosition next=-1,first=-1,start=XmTextGetInsertionPosition(s->editor_text);
     if(n)for(size_t i=0;i+n<=length;i++) {
-        size_t j=0;for(;j<n;j++)if((s->case_sensitive?text[i+j]:towlower(text[i+j]))!=(s->case_sensitive?query[j]:towlower(query[j])))break;
+        size_t j=0;for(;j<n;j++)if((s->case_sensitive?(wint_t)text[i+j]:towlower((wint_t)text[i+j]))!=(s->case_sensitive?(wint_t)query[j]:towlower((wint_t)query[j])))break;
         if(j==n){matches++;if(first<0)first=(XmTextPosition)i;if(next<0 && (XmTextPosition)i>=start)next=(XmTextPosition)i;}
     }
     char message[160];snprintf(message,sizeof(message),"%zu match%s — %s",matches,matches==1?"":"es",s->case_sensitive?"case sensitive":"ignore case");label(s->find_status,n?message:"Enter text to find.");
