@@ -1224,6 +1224,17 @@ NautoSuggestCommittedCallback
 CAutoSuggestDismissedCallback
 NautoSuggestDismissedCallback
 
+CLabeledScaleUnit
+NlabeledScaleUnit
+CLabeledScaleShowEndpoints
+NlabeledScaleShowEndpoints
+CLabeledScaleShowValue
+NlabeledScaleShowValue
+CLabeledScaleValueChangedCallback
+NlabeledScaleValueChangedCallback
+CLabeledScaleDragCallback
+NlabeledScaleDragCallback
+
 #table _XmStrings20
 
 NtearOffTitle

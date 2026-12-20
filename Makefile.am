@@ -1686,4 +1686,8 @@ EXTRA_DIST += tests/automated/check-extra-dist.py \
               tests/automated/check-dialog-icon-precedence.c \
               tests/automated/run-dialog-icon-precedence.py \
               tests/automated/check-dnd-finish-reentrancy.c \
-              tests/automated/run-dnd-finish-reentrancy.py
+              tests/automated/run-dnd-finish-reentrancy.py \
+              docs/labeled-scale.md \
+              tests/automated/check-labeled-scale.c \
+              tests/automated/run-labeled-scale.py \
+              tests/automated/check-labeled-scale-public-api.py

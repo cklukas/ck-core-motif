@@ -618,6 +618,12 @@ static void component_activate(Widget widget, XtPointer client, XtPointer call)
                 "Last event: committed quantity: %d", XmNumberBoxGetValue(widget));
         else if (XmIsStepper(widget))
             snprintf(message, sizeof(message), "Value: %d", XmStepperGetValue(widget));
+        else if (XmIsLabeledScale(widget)) {
+            char formatted[96];
+            XmLabeledScaleFormatValue(widget, XmLabeledScaleGetValue(widget),
+                                      formatted, sizeof(formatted));
+            snprintf(message, sizeof(message), "Value: %.120s", formatted);
+        }
         else if (XmIsRatingControl(widget))
             snprintf(message, sizeof(message), "Rating: %d", XmRatingControlGetValue(widget));
         else if (XmIsTabStack(widget)) {
@@ -713,6 +719,10 @@ static Boolean invoke_component_callback(Widget component, GalleryState *state)
                       XmNfirstPageNumber, &first, XmNlastPageNumber, &last, NULL);
         XtVaSetValues(component, XmNcurrentPageNumber,
                       current < last ? current + 1 : first, NULL);
+    } else if (XmIsLabeledScale(component)) {
+        int min_v = 0, max_v = 0, val = XmLabeledScaleGetValue(component);
+        XmLabeledScaleGetRange(component, &min_v, &max_v);
+        XmLabeledScaleSetValue(component, val < max_v ? val + 1 : min_v, True);
     } else if (XtHasCallbacks(component, XmNactivateCallback) == XtCallbackHasSome)
         XtCallCallbacks(component, XmNactivateCallback, NULL);
     else if (XtHasCallbacks(component, XmNvalueChangedCallback) == XtCallbackHasSome)

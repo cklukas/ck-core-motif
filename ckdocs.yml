@@ -104,6 +104,7 @@ nav:
       - docs/form-section.md
       - docs/gallery-ui-validation.md
       - docs/icon-label-divider.md
+      - docs/labeled-scale.md
       - docs/link.md
       - docs/mrm-fontlist-replacement-cleanup.md
       - docs/mrm-uid-input.md

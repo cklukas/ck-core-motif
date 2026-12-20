@@ -113,6 +113,7 @@ static GalleryManifestEntry gallery_manifest[] = {
     {"xm.rowcolumnwidgetclass", "rowcolumnwidgetclass", "layout", "xmRowColumnWidgetClass", "widget", NULL, 0, "gallery.source.rowcolumnwidgetclass", "gallery.interaction.rowcolumnwidgetclass", "gallery.component.rowcolumnwidgetclass", "gallery.screenshot.rowcolumnwidgetclass", 1},
     {"xm.simplespinboxwidgetclass", "simplespinboxwidgetclass", "buttons-selection", "xmSimpleSpinBoxWidgetClass", "widget", NULL, 0, "gallery.source.simplespinboxwidgetclass", "gallery.interaction.simplespinboxwidgetclass", "gallery.component.simplespinboxwidgetclass", "gallery.screenshot.simplespinboxwidgetclass", 1},
     {"xm.scalewidgetclass", "scalewidgetclass", "buttons-selection", "xmScaleWidgetClass", "widget", NULL, 0, "gallery.source.scalewidgetclass", "gallery.interaction.scalewidgetclass", "gallery.component.scalewidgetclass", "gallery.screenshot.scalewidgetclass", 1},
+    {"xm.labeledscalewidgetclass", "labeledscalewidgetclass", "buttons-selection", "xmLabeledScaleWidgetClass", "widget", NULL, 0, "gallery.source.labeledscalewidgetclass", "gallery.interaction.labeledscalewidgetclass", "gallery.component.labeledscalewidgetclass", "gallery.screenshot.labeledscalewidgetclass", 1},
     {"xm.spinnerwidgetclass", "spinnerwidgetclass", "buttons-selection", "xmSpinnerWidgetClass", "widget", NULL, 0, "gallery.source.spinnerwidgetclass", "gallery.interaction.spinnerwidgetclass", "gallery.component.spinnerwidgetclass", "gallery.screenshot.spinnerwidgetclass", 1},
     {"xm.stepperwidgetclass", "stepperwidgetclass", "buttons-selection", "xmStepperWidgetClass", "widget", NULL, 0, "gallery.source.stepperwidgetclass", "gallery.interaction.stepperwidgetclass", "gallery.component.stepperwidgetclass", "gallery.screenshot.stepperwidgetclass", 1},
     {"xm.screenclass", "screenclass", "layout", "xmScreenClass", "base", NULL, 0, "gallery.source.screenclass", "gallery.interaction.screenclass", "gallery.component.screenclass", "gallery.screenshot.screenclass", 0},
@@ -229,21 +230,22 @@ static void gallery_manifest_initialize(void)
     gallery_manifest[86].class = xmRowColumnWidgetClass;
     gallery_manifest[87].class = xmSimpleSpinBoxWidgetClass;
     gallery_manifest[88].class = xmScaleWidgetClass;
-    gallery_manifest[89].class = xmSpinnerWidgetClass;
-    gallery_manifest[90].class = xmStepperWidgetClass;
-    gallery_manifest[92].class = xmScrollBarWidgetClass;
-    gallery_manifest[93].class = xmScrolledWindowWidgetClass;
-    gallery_manifest[94].class = xmSelectionBoxWidgetClass;
-    gallery_manifest[95].class = xmSeparatorGadgetClass;
-    gallery_manifest[96].class = xmSeparatorWidgetClass;
-    gallery_manifest[97].class = xmSpinBoxWidgetClass;
-    gallery_manifest[98].class = xmTabBoxWidgetClass;
-    gallery_manifest[99].class = xmTabStackWidgetClass;
-    gallery_manifest[100].class = xmTextWidgetClass;
-    gallery_manifest[101].class = xmTextFieldWidgetClass;
-    gallery_manifest[102].class = xmToggleButtonWidgetClass;
-    gallery_manifest[103].class = xmToggleSwitchWidgetClass;
-    gallery_manifest[104].class = xmToggleButtonGadgetClass;
+    gallery_manifest[89].class = xmLabeledScaleWidgetClass;
+    gallery_manifest[90].class = xmSpinnerWidgetClass;
+    gallery_manifest[91].class = xmStepperWidgetClass;
+    gallery_manifest[93].class = xmScrollBarWidgetClass;
+    gallery_manifest[94].class = xmScrolledWindowWidgetClass;
+    gallery_manifest[95].class = xmSelectionBoxWidgetClass;
+    gallery_manifest[96].class = xmSeparatorGadgetClass;
+    gallery_manifest[97].class = xmSeparatorWidgetClass;
+    gallery_manifest[98].class = xmSpinBoxWidgetClass;
+    gallery_manifest[99].class = xmTabBoxWidgetClass;
+    gallery_manifest[100].class = xmTabStackWidgetClass;
+    gallery_manifest[101].class = xmTextWidgetClass;
+    gallery_manifest[102].class = xmTextFieldWidgetClass;
+    gallery_manifest[103].class = xmToggleButtonWidgetClass;
+    gallery_manifest[104].class = xmToggleSwitchWidgetClass;
+    gallery_manifest[105].class = xmToggleButtonGadgetClass;
 }
 #pragma GCC diagnostic pop
 #endif

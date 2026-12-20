@@ -16,6 +16,7 @@
 #include <Xm/Toolbar.h>
 #include <Xm/TreeView.h>
 #include <Xm/DataGrid.h>
+#include <Xm/LabeledScale.h>
 #include <Xm/Calendar.h>
 #include <Xm/Appearance.h>
 #include <X11/Xlib.h>
@@ -273,7 +274,8 @@ gallery_attach_public_callback(Widget example, XtCallbackProc callback,
         XmNexpandedCallback, XmNtoolbarActivateCallback,
         "commandPaletteInvokeCallback", "rowActionsInvokeCallback",
         XmNtoastActionCallback,
-        XmNstepperValueChangedCallback, XmNcalendarDateChangedCallback,
+        XmNstepperValueChangedCallback, XmNlabeledScaleValueChangedCallback,
+        XmNcalendarDateChangedCallback,
         XmNdatePickerDateChangedCallback, XmNtimePickerValueChangedCallback,
         XmNratingValueChangedCallback, XmNcolorPickerValueChangedCallback,
         XmNbreadcrumbActivateCallback, XmNautoSuggestCommittedCallback,
@@ -526,6 +528,17 @@ gallery_create_component_example(Widget parent, WidgetClass class,
         example = XtVaCreateManagedWidget((char *)name, class, parent, NULL);
         XmStepperSetRange(example, 0, 100, False);
         XmStepperSetValue(example, 7, False);
+        /* GALLERY-SOURCE-END */
+    } else if (class == xmLabeledScaleWidgetClass) {
+        /* GALLERY-SOURCE-BEGIN: construction xmLabeledScaleWidgetClass */
+        label = XmStringCreateLocalized((char *)"Playback volume");
+        example = XtVaCreateManagedWidget((char *)name, class, parent,
+            XmNlabelString, label,
+            XmNminimum, 0,
+            XmNmaximum, 100,
+            XmNvalue, 65,
+            XmNlabeledScaleUnit, (char *)"%",
+            NULL);
         /* GALLERY-SOURCE-END */
     } else if (class == xmColorPickerWidgetClass) {
         /* GALLERY-SOURCE-BEGIN: construction xmColorPickerWidgetClass */

@@ -124,6 +124,7 @@
 #include <Xm/RowColumn.h>
 #include <Xm/SSpinB.h>
 #include <Xm/Scale.h>
+#include <Xm/LabeledScale.h>
 #include <Xm/Spinner.h>
 #include <Xm/Stepper.h>
 #include <Xm/Screen.h>

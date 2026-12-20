@@ -1,3 +1,19 @@
+- `lib/Xm/LabeledScale.h`, `lib/Xm/LabeledScaleP.h`, `lib/Xm/LabeledScale.c`,
+  `lib/Xm/Accessible.c`, `lib/Xm/Appearance.c`, `lib/Xm/Makefile.am`,
+  `lib/Xm/XmAll.h`, `lib/Xm/libXm.elist`, `lib/Xm/xmstring.list.in`,
+  `demos/programs/ckmotif-gallery/`, `docs/labeled-scale.md`,
+  `docs/modern-gallery-manifest.*`, `docs/modern-gallery-components.md`,
+  `docs/gallery-screenshots/`, `ckdocs.yml`, `Makefile.am`,
+  `modernization_plan.md`, `tests/automated/check-labeled-scale.c`,
+  `tests/automated/run-labeled-scale.py`,
+  `tests/automated/check-labeled-scale-public-api.py`:
+  - Add WP-18 `XmLabeledScale` additive companion widget over public `XmScale`
+    APIs with visible title, formatted value, and minimum/maximum endpoint
+    labels, exact 64-bit decimal/unit/locale formatting, jitter-free value
+    width reservation, automatic resynchronization from direct `XmScale`
+    changes, horizontal/vertical/RTL layout, appearance/density/DPI reflow,
+    `XmACCESSIBLE_SLIDER` accessibility projection, gallery demo/screenshot
+    coverage, and installed-prefix hardening + ASan/UBSan tests.
 - `lib/Xm/ImageCache.c`, `lib/Xm/ImageCachI.h`, `lib/Xm/libXm.elist`,
   `lib/Xm/MessageB.c`, `lib/Xm/DragC.c`, `lib/Xm/TextF.c`,
   `tests/automated/run-suite.py`, `tests/automated/check-extra-dist.py`,

@@ -470,6 +470,7 @@ static const AppearanceDensityResource density_resources[] = {
     {"*XmDivider.dividerSpacing", 8, 6},
     {"*XmNumberBox.spacing", 4, 2},
     {"*XmStepper.spacing", 4, 2},
+    {"*XmLabeledScale.spacing", 6, 4},
     {"*XmColorPicker.spacing", 8, 6},
     {"*XmFormSection.content.spacing", 8, 6},
     {"*XmNotebook.innerMarginWidth", 8, 4},

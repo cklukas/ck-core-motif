@@ -168,6 +168,7 @@ public XmCreateTreeView
 public XmCreateCalendar
 public XmCreateDatePicker
 public XmCreateNumberBox
+public XmCreateLabeledScale
 public XmCreateSpinner
 public XmCreateStepper
 public XmCreateWarningDialog
@@ -724,6 +725,17 @@ public XmStepperGetValue
 public XmStepperSetRange
 public XmStepperSetValue
 public XmStepperStep
+public XmLabeledScaleGetRange
+public XmLabeledScaleGetValue
+public XmLabeledScaleSetRange
+public XmLabeledScaleSetValue
+public XmLabeledScaleSyncFromScale
+public XmLabeledScaleFormatValue
+public XmLabeledScaleGetScale
+public XmLabeledScaleGetTitleLabel
+public XmLabeledScaleGetValueLabel
+public XmLabeledScaleGetMinimumLabel
+public XmLabeledScaleGetMaximumLabel
 public XmTrackingEvent
 public XmTrackingLocate
 public XmTransferDone
@@ -833,6 +845,8 @@ public XmVaCreateNumberBox
 public XmVaCreateSpinner
 public XmVaCreateManagedStepper
 public XmVaCreateStepper
+public XmVaCreateManagedLabeledScale
+public XmVaCreateLabeledScale
 
 public XmVaCreateSimpleCheckBox
 public XmVaCreateSimpleMenuBar
@@ -1040,6 +1054,8 @@ public xmSpinnerClassRec
 public xmSpinnerWidgetClass
 public xmStepperClassRec
 public xmStepperWidgetClass
+public xmLabeledScaleClassRec
+public xmLabeledScaleWidgetClass
 public xmUseVersion
 public xmVendorShellExtClassRec
 public xmVendorShellExtObjectClass

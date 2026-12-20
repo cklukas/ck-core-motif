@@ -64,6 +64,7 @@
 #include <Xm/ScrollBar.h>
 #include <Xm/Spinner.h>
 #include <Xm/StepperP.h>
+#include <Xm/LabeledScaleP.h>
 #include <Xm/Text.h>
 #include <Xm/TextP.h>
 #include <Xm/TextF.h>
@@ -911,6 +912,12 @@ static void add_widgets(XmAccessibility *a, Widget w, XmAccessibleId parent) {
     if (XmIsStepper(w))
       XtAddCallback(w, XmNstepperValueChangedCallback, text_value_changed,
                     (XtPointer)a);
+    if (XmIsLabeledScale(w)) {
+      XtAddCallback(w, XmNlabeledScaleValueChangedCallback, text_value_changed,
+                    (XtPointer)a);
+      XtAddCallback(w, XmNlabeledScaleDragCallback, text_value_changed,
+                    (XtPointer)a);
+    }
     if (XtIsWidget(w)) {
       XtAddEventHandler(w,
                         FocusChangeMask | StructureNotifyMask |
@@ -1168,6 +1175,12 @@ static void remove_callbacks(XmAccessibility *a, XmAccessibleNode *n) {
     if (XmIsStepper(n->widget))
       XtRemoveCallback(n->widget, XmNstepperValueChangedCallback,
                        text_value_changed, (XtPointer)a);
+    if (XmIsLabeledScale(n->widget)) {
+      XtRemoveCallback(n->widget, XmNlabeledScaleValueChangedCallback,
+                       text_value_changed, (XtPointer)a);
+      XtRemoveCallback(n->widget, XmNlabeledScaleDragCallback,
+                       text_value_changed, (XtPointer)a);
+    }
     if (XtIsWidget(n->widget)) {
       XtRemoveRawEventHandler(n->widget, KeyPressMask | KeyReleaseMask, False,
                               native_key_event, (XtPointer)a);
@@ -2019,6 +2032,36 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
     XtVaGetValues(w, XmNtraversalOn, &traversal, NULL);
     if (traversal) i->states |= XmACCESSIBLE_STATE(11);
   }
+  if (XmIsLabeledScale(w)) {
+    XmLabeledScaleWidget ls = (XmLabeledScaleWidget)w;
+    int minimum, maximum;
+    unsigned char orientation = XmHORIZONTAL;
+    Boolean traversal = False;
+    char formatted[96];
+    i->role = XmACCESSIBLE_SLIDER;
+    i->has_value = True;
+    XmLabeledScaleGetRange(w, &minimum, &maximum);
+    i->minimum_value = minimum;
+    i->maximum_value = maximum;
+    i->current_value = XmLabeledScaleGetValue(w);
+    i->minimum_increment = 1;
+    i->action_count = 4;
+    XmLabeledScaleFormatValue(w, (int)i->current_value, formatted,
+                              sizeof(formatted));
+    if (formatted[0])
+      i->value_text = locale_utf8(formatted);
+    XtVaGetValues(w, XmNorientation, &orientation, XmNtraversalOn, &traversal,
+                  NULL);
+    i->states |= XmACCESSIBLE_STATE(7); /* editable */
+    i->states |= XmACCESSIBLE_STATE(orientation == XmHORIZONTAL ? 14 : 29);
+    if (traversal)
+      i->states |= XmACCESSIBLE_STATE(11);
+    if (ls->labeled_scale.title && !XmStringEmpty(ls->labeled_scale.title)) {
+      XtFree(local);
+      local = XmStringUnparse(ls->labeled_scale.title, NULL, XmCHARSET_TEXT,
+                              XmCHARSET_TEXT, NULL, 0, XmOUTPUT_ALL);
+    }
+  }
   if (XmIsText(w) || XmIsTextField(w)) {
     i->role = XmACCESSIBLE_TEXT;
     i->states |= XmACCESSIBLE_STATE(11) | XmACCESSIBLE_STATE(38);
@@ -2244,6 +2287,30 @@ static Boolean action_impl(XmAccessibility *a, XmAccessibleId id,
     else XmStepperStep(widget, action ? -1 : 1, True);
     return True;
   }
+  if (n->widget && XmIsLabeledScale(n->widget)) {
+    Widget widget = n->widget;
+    int minimum, maximum, value, step = 1, multiple = 0;
+    int64_t next;
+    if (!XtIsSensitive(widget) || action >= 4u)
+      return False;
+    XmLabeledScaleGetRange(widget, &minimum, &maximum);
+    value = XmLabeledScaleGetValue(widget);
+    if (action >= 2u) {
+      int64_t span = (int64_t)maximum - (int64_t)minimum;
+      XtVaGetValues(widget, XmNscaleMultiple, &multiple, NULL);
+      if (multiple > 0)
+        step = multiple;
+      else
+        step = (int)MAX(1, span / 10);
+    }
+    next = (int64_t)value + ((action & 1u) ? -(int64_t)step : (int64_t)step);
+    if (next < minimum)
+      next = minimum;
+    if (next > maximum)
+      next = maximum;
+    XmLabeledScaleSetValue(widget, (int)next, True);
+    return True;
+  }
   if (n->widget && XmIsColorPicker(n->widget)) {
     if (action > 1 || !XtIsSensitive(n->widget)) return False;
     if (action == 0) return XmColorPickerCommit(n->widget, True);
@@ -2411,7 +2478,8 @@ static char *action_name_impl(XmAccessibility *a, XmAccessibleId id,
   {
     const char *name =
         n->widget && (XmIsScrollBar(n->widget) || XmIsNumberBox(n->widget) ||
-                      XmIsStepper(n->widget)) ? names[action] : "activate";
+                      XmIsStepper(n->widget) || XmIsLabeledScale(n->widget))
+            ? names[action] : "activate";
     return XtNewString(name);
   }
 }
@@ -2515,6 +2583,8 @@ static Boolean set_value_impl(XmAccessibility *a, XmAccessibleId id,
     XmNumberBoxSetValue(n->widget, (int)value, True);
   else if (XmIsStepper(n->widget))
     XmStepperSetValue(n->widget, (int)value, True);
+  else if (XmIsLabeledScale(n->widget))
+    XmLabeledScaleSetValue(n->widget, (int)value, True);
   else if (XmIsScrollBar(n->widget))
     XmScrollBarSetValues(n->widget, (int)value, 0, 0, 0, True);
   else return False;
@@ -2542,7 +2612,9 @@ static Boolean focus_impl(XmAccessibility *a, XmAccessibleId id) {
     return n->provider.focus(n->data);
   if (n->widget) {
     Widget target = XmIsDisclosure(n->widget) ? XmDisclosureGetHeader(n->widget)
-                                              : n->widget;
+                    : (XmIsLabeledScale(n->widget) && XmLabeledScaleGetScale(n->widget))
+                        ? XmLabeledScaleGetScale(n->widget)
+                        : n->widget;
     Boolean success = XmProcessTraversal(target, XmTRAVERSE_CURRENT);
     if (!input_allowed(a, id, n)) return False;
     notify_focus(a);

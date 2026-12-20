@@ -1160,6 +1160,19 @@
     {
       "capability": "standard",
       "category": "buttons-selection",
+      "class_symbol": "xmLabeledScaleWidgetClass",
+      "constructible": true,
+      "docs_anchor": "gallery.component.labeledscalewidgetclass",
+      "example": "gallery.component.labeledscalewidgetclass",
+      "id": "xm.labeledscalewidgetclass",
+      "interaction_scenario": "gallery.interaction.labeledscalewidgetclass",
+      "qualification": "scaffolded",
+      "screenshot_scenario": "gallery.screenshot.labeledscalewidgetclass",
+      "source_fragment": "gallery.source.labeledscalewidgetclass"
+    },
+    {
+      "capability": "standard",
+      "category": "buttons-selection",
       "class_symbol": "xmSpinnerWidgetClass",
       "constructible": true,
       "docs_anchor": "gallery.component.spinnerwidgetclass",
@@ -1366,7 +1379,7 @@
       "source_fragment": "gallery.source.togglebuttongadgetclass"
     }
   ],
-  "examples_sha256": "afabbbf423beb06ab72cf6744e8b44b540f77ed196169468e94f7e93b0424aad",
-  "manifest_sha256": "b12695e62dc786f345fa4eba11bc0e2b83f651c7abec7fddb390d961a8286da7",
+  "examples_sha256": "eab67cfc7b66dc85b8c46a5b4f7b8e18dcb5f9521fbb95f968665cbeec8e1381",
+  "manifest_sha256": "979302e99c99abdc54253c48f9e1b62c0821895afe8e51f393ab195d77a3ebc1",
   "schema": 1
 }

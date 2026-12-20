@@ -1250,6 +1250,20 @@
       "disposition": "planned-example"
     },
     {
+      "id": "xm.labeledscalewidgetclass",
+      "header": "lib/Xm/LabeledScale.h",
+      "class_symbol": "xmLabeledScaleWidgetClass",
+      "kind": "widget",
+      "constructible": true,
+      "category": "buttons-selection",
+      "construction_owner": "gallery.component.labeledscalewidgetclass",
+      "source_fragment": "gallery.source.labeledscalewidgetclass",
+      "interaction_scenario": "gallery.interaction.labeledscalewidgetclass",
+      "docs_anchor": "gallery.component.labeledscalewidgetclass",
+      "screenshot_scenario": "gallery.screenshot.labeledscalewidgetclass",
+      "disposition": "planned-example"
+    },
+    {
       "id": "xm.spinnerwidgetclass",
       "header": "lib/Xm/Spinner.h",
       "class_symbol": "xmSpinnerWidgetClass",
