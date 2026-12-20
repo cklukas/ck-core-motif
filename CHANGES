@@ -1,3 +1,15 @@
+- `lib/Xm/HeaderBar.c`, `docs/header-bar.md`,
+  `tests/automated/check-header-bar.c`, `tests/automated/run-header-bar.py`:
+  - Harden `XmHeaderBar` overflow popup and internal-child lifecycle to parity
+    with `XmToolbar`: auto-dismiss a posted `overflow_menu` when widening clears
+    overflow, when `XmHeaderBar` or an ancestor becomes insensitive, when
+    `overflow_button` is toggled or destroyed, or on teardown; track
+    `XmNdestroyCallback` on `overflow_button` and each synchronized
+    `overflow_item` (and clear all `overflow_item` pointers when `overflow_menu`
+    is destroyed) so external destruction never leaves dangling pointers or ASan
+    heap-use-after-free; guard `being_destroyed` across layout, label sync, and
+    getter APIs; and extend `check-header-bar.c` with ASan popup-dismissal and
+    external-destruction regressions plus clean display/app-context teardown.
 - `lib/Xm/Toolbar.c`, `lib/Xm/SplitLayout.c`, `docs/toolbar.md`,
   `modernization_plan.md`, `tests/automated/check-toolbar.c`,
   `tests/automated/run-toolbar.py`, `tests/automated/check-split-layout.c`,

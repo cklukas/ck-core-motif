@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import select
 import shlex
 import shutil
 import signal
@@ -88,7 +89,13 @@ def run_with_xvfb(output: Path, env: dict[str, str], receipt: dict,
     try:
         chunks = []
         deadline = time.monotonic() + 15.0
-        while time.monotonic() < deadline:
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            ready, _, _ = select.select([r_fd], [], [], remaining)
+            if not ready:
+                break
             data = os.read(r_fd, 64)
             if not data:
                 break

@@ -55,8 +55,11 @@ windowed widgets and moving gadget controls offscreen), and manages
 its owned `overflow` `XmPushButton` (`XmNheaderBarOverflowLabel`, default
 `"More"`) backed by a synchronized `XmRowColumn` popup menu (`XmCreatePopupMenu`).
 Overflow menu items track dynamic label and sensitivity updates on overflowed
-controls automatically.  Activating an overflow menu item dispatches the
-original control's `XmNactivateCallback` (or toggles an
+controls automatically.  Activating the overflow button toggles the popup menu
+open and closed; widening the bar so overflow clears, making `XmHeaderBar` or an
+ancestor insensitive, destroying the overflow button, or tearing down the bar
+automatically dismisses an open overflow popup.  Activating an overflow menu
+item dispatches the original control's `XmNactivateCallback` (or toggles an
 `XmToggleButton`/`XmToggleButtonGadget`) and emits
 `XmNheaderBarOverflowCallback` with an `XmHeaderBarCallbackStruct`.  Callers
 can also query overflow state and invoke overflowed controls programmatically

@@ -38,10 +38,25 @@ static void ConstraintDestroy(Widget);
 static Boolean ConstraintSetValues(Widget, Widget, Widget, ArgList, Cardinal *);
 static void schedule_layout(XmHeaderBarWidget);
 static void overflow_item_activated(Widget, XtPointer, XtPointer);
+static void overflow_item_destroyed(Widget, XtPointer, XtPointer);
 static void overflow_button_activated(Widget, XtPointer, XtPointer);
+static void overflow_button_destroyed(Widget, XtPointer, XtPointer);
 static void overflow_menu_map(Widget, XtPointer, XtPointer);
 static void overflow_menu_destroyed(Widget, XtPointer, XtPointer);
 static void child_change_hook(Widget, XtPointer, XtPointer);
+
+static Boolean is_live_widget(Widget w)
+{
+    return w != NULL && !w->core.being_destroyed;
+}
+
+static void dismiss_overflow_menu(XmHeaderBarWidget hb)
+{
+    if (hb != NULL &&
+        is_live_widget(hb->header_bar.overflow_menu) &&
+        XtIsManaged(hb->header_bar.overflow_menu))
+        XtUnmanageChild(hb->header_bar.overflow_menu);
+}
 
 static void CheckSetRenderTable(Widget widget, int offset, XrmValue *value)
 {
@@ -289,7 +304,7 @@ static void sync_title_labels(XmHeaderBarWidget hb)
         xm_align = XmALIGNMENT_END;
 
     hb->header_bar.updating = True;
-    if (hb->header_bar.title_label) {
+    if (is_live_widget(hb->header_bar.title_label)) {
         if (show_t) {
             XtVaSetValues(hb->header_bar.title_label,
                           XmNlabelString, hb->header_bar.title,
@@ -301,7 +316,7 @@ static void sync_title_labels(XmHeaderBarWidget hb)
             XtUnmanageChild(hb->header_bar.title_label);
         }
     }
-    if (hb->header_bar.subtitle_label) {
+    if (is_live_widget(hb->header_bar.subtitle_label)) {
         if (show_s) {
             XtVaSetValues(hb->header_bar.subtitle_label,
                           XmNlabelString, hb->header_bar.subtitle,
@@ -333,17 +348,15 @@ static void sync_overflow_item(XmHeaderBarWidget hb, Widget child, Boolean visib
 {
     XmHeaderBarConstraintPart *c = HB_CONSTR(child);
     if (!visible) {
-        if (c->overflow_item && !c->overflow_item->core.being_destroyed &&
-            XtIsManaged(c->overflow_item))
+        if (is_live_widget(c->overflow_item) && XtIsManaged(c->overflow_item))
             XtUnmanageChild(c->overflow_item);
         return;
     }
-    if (!hb->header_bar.overflow_menu ||
-        hb->header_bar.overflow_menu->core.being_destroyed)
+    if (!is_live_widget(hb->header_bar.overflow_menu))
         return;
     {
         XmString label = label_for_control(child);
-        if (!c->overflow_item || c->overflow_item->core.being_destroyed) {
+        if (!is_live_widget(c->overflow_item)) {
             c->overflow_item = XtVaCreateManagedWidget(
                 "overflowItem", xmPushButtonWidgetClass,
                 hb->header_bar.overflow_menu,
@@ -356,6 +369,8 @@ static void sync_overflow_item(XmHeaderBarWidget hb, Widget child, Boolean visib
                 _XmAppearanceInheritFont(c->overflow_item, (Widget)hb);
                 XtAddCallback(c->overflow_item, XmNactivateCallback,
                               overflow_item_activated, hb);
+                XtAddCallback(c->overflow_item, XmNdestroyCallback,
+                              overflow_item_destroyed, hb);
             }
         } else {
             XtVaSetValues(c->overflow_item,
@@ -404,9 +419,9 @@ static void title_metrics(XmHeaderBarWidget hb, Dimension *out_w,
         *out_gap = 0;
         return;
     }
-    if (has_title_text(hb) && hb->header_bar.title_label)
+    if (has_title_text(hb) && is_live_widget(hb->header_bar.title_label))
         preferred(hb->header_bar.title_label, &tw, &th);
-    if (has_subtitle_text(hb) && hb->header_bar.subtitle_label)
+    if (has_subtitle_text(hb) && is_live_widget(hb->header_bar.subtitle_label))
         preferred(hb->header_bar.subtitle_label, &sw, &sh);
     *out_w = MAX(tw, sw);
     *out_th = th;
@@ -526,8 +541,13 @@ static void Resize(Widget widget)
 
     for (Cardinal i = 0; i < hb->composite.num_children; ++i) {
         Widget child = hb->composite.children[i];
-        if (!child || child->core.being_destroyed || !child->core.constraints)
+        if (!child || !child->core.constraints)
             continue;
+        if (child->core.being_destroyed) {
+            HB_CONSTR(child)->overflowed = False;
+            sync_overflow_item(hb, child, False);
+            continue;
+        }
         if (HB_CONSTR(child)->is_internal)
             continue;
         if (is_user_control(child)) {
@@ -545,6 +565,7 @@ static void Resize(Widget widget)
         is_trail = (Boolean *)XtCalloc(total_ctrl, sizeof(*is_trail));
         ov = (Boolean *)XtCalloc(total_ctrl, sizeof(*ov));
         if (!ctrls || !cw || !ch || !is_trail || !ov) {
+            dismiss_overflow_menu(hb);
             XtFree((char *)ctrls);
             XtFree((char *)cw);
             XtFree((char *)ch);
@@ -571,149 +592,157 @@ static void Resize(Widget widget)
         }
     }
 
-    if (hb->header_bar.overflow_button)
-        preferred(hb->header_bar.overflow_button, &ov_w, &ov_h);
+    {
+        Boolean has_ov_btn = is_live_widget(hb->header_bar.overflow_button);
+        if (has_ov_btn)
+            preferred(hb->header_bar.overflow_button, &ov_w, &ov_h);
 
-    /* Evict lowest-priority overflowable controls until controls + min_title fit. */
-    for (;;) {
-        unsigned long lw = controls_width(ctrls, cw, ov, lead_n, (Dimension)gap, &lead_vis);
-        unsigned long tw = controls_width(ctrls + lead_n, cw + lead_n,
-                                          ov + lead_n, trail_n, (Dimension)gap, &trail_vis);
-        unsigned long needed = lw + tw + min_title_w;
-        unsigned long right_w = tw;
-        if (ov_count > 0)
-            right_w += (trail_vis > 0 ? (unsigned long)gap : 0UL) + ov_w;
-        needed = lw + right_w + min_title_w;
-        if (lw > 0 && (min_title_w > 0 || right_w > 0))
-            needed += (unsigned long)gap;
-        if (min_title_w > 0 && right_w > 0)
-            needed += (unsigned long)gap;
+        /* Evict lowest-priority overflowable controls until controls + min_title fit. */
+        for (;;) {
+            unsigned long lw = controls_width(ctrls, cw, ov, lead_n, (Dimension)gap, &lead_vis);
+            unsigned long tw = controls_width(ctrls + lead_n, cw + lead_n,
+                                              ov + lead_n, trail_n, (Dimension)gap, &trail_vis);
+            unsigned long needed = lw + tw + min_title_w;
+            unsigned long right_w = tw;
+            if (ov_count > 0 && has_ov_btn)
+                right_w += (trail_vis > 0 ? (unsigned long)gap : 0UL) + ov_w;
+            needed = lw + right_w + min_title_w;
+            if (lw > 0 && (min_title_w > 0 || right_w > 0))
+                needed += (unsigned long)gap;
+            if (min_title_w > 0 && right_w > 0)
+                needed += (unsigned long)gap;
 
-        if (needed <= (unsigned long)inner_w)
-            break;
+            if (needed <= (unsigned long)inner_w)
+                break;
 
-        /* Pick lowest-priority visible overflowable control (prefer trailing
-         * outermost on priority ties so leading navigation stays accessible). */
-        Cardinal victim = total_ctrl;
-        unsigned char best_prio = UCHAR_MAX;
-        for (Cardinal i = total_ctrl; i > 0; --i) {
-            Cardinal idx = i - 1;
-            XmHeaderBarConstraintPart *c;
-            if (ov[idx])
-                continue;
-            c = HB_CONSTR(ctrls[idx]);
-            if (!c->overflowable)
-                continue;
-            if (victim == total_ctrl || c->priority < best_prio) {
-                victim = idx;
-                best_prio = c->priority;
+            /* Pick lowest-priority visible overflowable control (prefer trailing
+             * outermost on priority ties so leading navigation stays accessible). */
+            Cardinal victim = total_ctrl;
+            unsigned char best_prio = UCHAR_MAX;
+            for (Cardinal i = total_ctrl; i > 0; --i) {
+                Cardinal idx = i - 1;
+                XmHeaderBarConstraintPart *c;
+                if (ov[idx])
+                    continue;
+                c = HB_CONSTR(ctrls[idx]);
+                if (!c->overflowable)
+                    continue;
+                if (victim == total_ctrl || c->priority < best_prio) {
+                    victim = idx;
+                    best_prio = c->priority;
+                }
+            }
+            if (victim == total_ctrl)
+                break;
+            ov[victim] = True;
+            ++ov_count;
+        }
+
+        vis_count = total_ctrl - ov_count;
+        hb->header_bar.visible_control_count = vis_count;
+        hb->header_bar.overflow_count = ov_count;
+
+        /* Sync overflow menu button, auto-dismiss menu when overflow clears,
+         * and synchronize individual overflow items. */
+        if (ov_count == 0)
+            dismiss_overflow_menu(hb);
+        if (has_ov_btn) {
+            if (ov_count > 0) {
+                if (!XtIsManaged(hb->header_bar.overflow_button))
+                    XtManageChild(hb->header_bar.overflow_button);
+                XtSetMappedWhenManaged(hb->header_bar.overflow_button, True);
+            } else {
+                if (XtIsManaged(hb->header_bar.overflow_button))
+                    XtUnmanageChild(hb->header_bar.overflow_button);
             }
         }
-        if (victim == total_ctrl)
-            break;
-        ov[victim] = True;
-        ++ov_count;
-    }
 
-    vis_count = total_ctrl - ov_count;
-    hb->header_bar.visible_control_count = vis_count;
-    hb->header_bar.overflow_count = ov_count;
+        for (Cardinal i = 0; i < total_ctrl; ++i) {
+            XmHeaderBarConstraintPart *c = HB_CONSTR(ctrls[i]);
+            c->overflowed = ov[i];
+            set_child_visible(ctrls[i], !ov[i]);
+            sync_overflow_item(hb, ctrls[i], ov[i]);
+        }
 
-    /* Sync overflow menu button and individual overflow items. */
-    if (hb->header_bar.overflow_button) {
-        if (ov_count > 0) {
-            if (!XtIsManaged(hb->header_bar.overflow_button))
-                XtManageChild(hb->header_bar.overflow_button);
-            XtSetMappedWhenManaged(hb->header_bar.overflow_button, True);
+        /* Lay out visible leading controls, trailing controls, and overflow button. */
+        if (!rtl) {
+            int lx = mw;
+            int rx = width - mw;
+            for (Cardinal i = 0; i < lead_n; ++i) {
+                int w_i, h_i, y_i;
+                if (ov[i])
+                    continue;
+                w_i = MIN((int)cw[i], MAX(1, rx - lx));
+                h_i = MIN((int)ch[i], avail_h);
+                y_i = mh + (avail_h - h_i) / 2;
+                XmeConfigureObject(ctrls[i], (Position)lx, (Position)y_i,
+                                   (Dimension)w_i, (Dimension)h_i, 0);
+                lx += w_i + gap;
+            }
+            if (ov_count > 0 && has_ov_btn) {
+                int w_o = MIN((int)ov_w, MAX(1, rx - mw));
+                int h_o = MIN((int)ov_h, avail_h);
+                int y_o = mh + (avail_h - h_o) / 2;
+                rx = MAX(mw, rx - w_o);
+                XtConfigureWidget(hb->header_bar.overflow_button, (Position)rx,
+                                  (Position)y_o, (Dimension)w_o, (Dimension)h_o, 0);
+                rx -= gap;
+            }
+            for (Cardinal i = trail_n; i > 0; --i) {
+                Cardinal idx = lead_n + i - 1;
+                int w_i, h_i, y_i;
+                if (ov[idx])
+                    continue;
+                w_i = MIN((int)cw[idx], MAX(1, rx - mw));
+                h_i = MIN((int)ch[idx], avail_h);
+                y_i = mh + (avail_h - h_i) / 2;
+                rx = MAX(mw, rx - w_i);
+                XmeConfigureObject(ctrls[idx], (Position)rx, (Position)y_i,
+                                   (Dimension)w_i, (Dimension)h_i, 0);
+                rx -= gap;
+            }
+            zone_left = (lead_vis > 0) ? lx : mw;
+            zone_right = (trail_vis > 0 || (ov_count > 0 && has_ov_btn))
+                             ? rx : (width - mw);
         } else {
-            if (XtIsManaged(hb->header_bar.overflow_button))
-                XtUnmanageChild(hb->header_bar.overflow_button);
+            int rx = width - mw;
+            int lx = mw;
+            for (Cardinal i = 0; i < lead_n; ++i) {
+                int w_i, h_i, y_i;
+                if (ov[i])
+                    continue;
+                w_i = MIN((int)cw[i], MAX(1, rx - mw));
+                h_i = MIN((int)ch[i], avail_h);
+                y_i = mh + (avail_h - h_i) / 2;
+                rx = MAX(mw, rx - w_i);
+                XmeConfigureObject(ctrls[i], (Position)rx, (Position)y_i,
+                                   (Dimension)w_i, (Dimension)h_i, 0);
+                rx -= gap;
+            }
+            if (ov_count > 0 && has_ov_btn) {
+                int w_o = MIN((int)ov_w, MAX(1, width - mw - lx));
+                int h_o = MIN((int)ov_h, avail_h);
+                int y_o = mh + (avail_h - h_o) / 2;
+                XtConfigureWidget(hb->header_bar.overflow_button, (Position)lx,
+                                  (Position)y_o, (Dimension)w_o, (Dimension)h_o, 0);
+                lx += w_o + gap;
+            }
+            for (Cardinal i = trail_n; i > 0; --i) {
+                Cardinal idx = lead_n + i - 1;
+                int w_i, h_i, y_i;
+                if (ov[idx])
+                    continue;
+                w_i = MIN((int)cw[idx], MAX(1, width - mw - lx));
+                h_i = MIN((int)ch[idx], avail_h);
+                y_i = mh + (avail_h - h_i) / 2;
+                XmeConfigureObject(ctrls[idx], (Position)lx, (Position)y_i,
+                                   (Dimension)w_i, (Dimension)h_i, 0);
+                lx += w_i + gap;
+            }
+            zone_left = (trail_vis > 0 || (ov_count > 0 && has_ov_btn))
+                            ? lx : mw;
+            zone_right = (lead_vis > 0) ? rx : (width - mw);
         }
-    }
-
-    for (Cardinal i = 0; i < total_ctrl; ++i) {
-        XmHeaderBarConstraintPart *c = HB_CONSTR(ctrls[i]);
-        c->overflowed = ov[i];
-        set_child_visible(ctrls[i], !ov[i]);
-        sync_overflow_item(hb, ctrls[i], ov[i]);
-    }
-
-    /* Lay out visible leading controls, trailing controls, and overflow button. */
-    if (!rtl) {
-        int lx = mw;
-        int rx = width - mw;
-        for (Cardinal i = 0; i < lead_n; ++i) {
-            int w_i, h_i, y_i;
-            if (ov[i])
-                continue;
-            w_i = MIN((int)cw[i], MAX(1, rx - lx));
-            h_i = MIN((int)ch[i], avail_h);
-            y_i = mh + (avail_h - h_i) / 2;
-            XmeConfigureObject(ctrls[i], (Position)lx, (Position)y_i,
-                               (Dimension)w_i, (Dimension)h_i, 0);
-            lx += w_i + gap;
-        }
-        if (ov_count > 0 && hb->header_bar.overflow_button) {
-            int w_o = MIN((int)ov_w, MAX(1, rx - mw));
-            int h_o = MIN((int)ov_h, avail_h);
-            int y_o = mh + (avail_h - h_o) / 2;
-            rx = MAX(mw, rx - w_o);
-            XtConfigureWidget(hb->header_bar.overflow_button, (Position)rx,
-                              (Position)y_o, (Dimension)w_o, (Dimension)h_o, 0);
-            rx -= gap;
-        }
-        for (Cardinal i = trail_n; i > 0; --i) {
-            Cardinal idx = lead_n + i - 1;
-            int w_i, h_i, y_i;
-            if (ov[idx])
-                continue;
-            w_i = MIN((int)cw[idx], MAX(1, rx - mw));
-            h_i = MIN((int)ch[idx], avail_h);
-            y_i = mh + (avail_h - h_i) / 2;
-            rx = MAX(mw, rx - w_i);
-            XmeConfigureObject(ctrls[idx], (Position)rx, (Position)y_i,
-                               (Dimension)w_i, (Dimension)h_i, 0);
-            rx -= gap;
-        }
-        zone_left = (lead_vis > 0) ? lx : mw;
-        zone_right = (trail_vis > 0 || ov_count > 0) ? rx : (width - mw);
-    } else {
-        int rx = width - mw;
-        int lx = mw;
-        for (Cardinal i = 0; i < lead_n; ++i) {
-            int w_i, h_i, y_i;
-            if (ov[i])
-                continue;
-            w_i = MIN((int)cw[i], MAX(1, rx - mw));
-            h_i = MIN((int)ch[i], avail_h);
-            y_i = mh + (avail_h - h_i) / 2;
-            rx = MAX(mw, rx - w_i);
-            XmeConfigureObject(ctrls[i], (Position)rx, (Position)y_i,
-                               (Dimension)w_i, (Dimension)h_i, 0);
-            rx -= gap;
-        }
-        if (ov_count > 0 && hb->header_bar.overflow_button) {
-            int w_o = MIN((int)ov_w, MAX(1, width - mw - lx));
-            int h_o = MIN((int)ov_h, avail_h);
-            int y_o = mh + (avail_h - h_o) / 2;
-            XtConfigureWidget(hb->header_bar.overflow_button, (Position)lx,
-                              (Position)y_o, (Dimension)w_o, (Dimension)h_o, 0);
-            lx += w_o + gap;
-        }
-        for (Cardinal i = trail_n; i > 0; --i) {
-            Cardinal idx = lead_n + i - 1;
-            int w_i, h_i, y_i;
-            if (ov[idx])
-                continue;
-            w_i = MIN((int)cw[idx], MAX(1, width - mw - lx));
-            h_i = MIN((int)ch[idx], avail_h);
-            y_i = mh + (avail_h - h_i) / 2;
-            XmeConfigureObject(ctrls[idx], (Position)lx, (Position)y_i,
-                               (Dimension)w_i, (Dimension)h_i, 0);
-            lx += w_i + gap;
-        }
-        zone_left = (trail_vis > 0 || ov_count > 0) ? lx : mw;
-        zone_right = (lead_vis > 0) ? rx : (width - mw);
     }
 
     /* Lay out title/subtitle or custom title widget inside [zone_left, zone_right]. */
@@ -741,8 +770,8 @@ static void Resize(Widget widget)
                 set_child_visible(hb->header_bar.custom_title, False);
             }
         } else {
-            Boolean show_t = has_title_text(hb) && hb->header_bar.title_label != NULL;
-            Boolean show_s = has_subtitle_text(hb) && hb->header_bar.subtitle_label != NULL;
+            Boolean show_t = has_title_text(hb) && is_live_widget(hb->header_bar.title_label);
+            Boolean show_s = has_subtitle_text(hb) && is_live_widget(hb->header_bar.subtitle_label);
             if (zone_w >= 2 && (show_t || show_s)) {
                 int eff_w = MIN((int)title_w, zone_w);
                 int tx;
@@ -771,7 +800,7 @@ static void Resize(Widget widget)
                     XtConfigureWidget(hb->header_bar.title_label, (Position)tx,
                                       (Position)(mh + (avail_h - h_t) / 2),
                                       (Dimension)eff_w, (Dimension)h_t, 0);
-                    if (hb->header_bar.subtitle_label)
+                    if (is_live_widget(hb->header_bar.subtitle_label))
                         XtSetMappedWhenManaged(hb->header_bar.subtitle_label, False);
                 } else {
                     int h_s = MIN((int)sh, avail_h);
@@ -779,13 +808,13 @@ static void Resize(Widget widget)
                     XtConfigureWidget(hb->header_bar.subtitle_label, (Position)tx,
                                       (Position)(mh + (avail_h - h_s) / 2),
                                       (Dimension)eff_w, (Dimension)h_s, 0);
-                    if (hb->header_bar.title_label)
+                    if (is_live_widget(hb->header_bar.title_label))
                         XtSetMappedWhenManaged(hb->header_bar.title_label, False);
                 }
             } else {
-                if (hb->header_bar.title_label)
+                if (is_live_widget(hb->header_bar.title_label))
                     XtSetMappedWhenManaged(hb->header_bar.title_label, False);
-                if (hb->header_bar.subtitle_label)
+                if (is_live_widget(hb->header_bar.subtitle_label))
                     XtSetMappedWhenManaged(hb->header_bar.subtitle_label, False);
             }
         }
@@ -904,15 +933,25 @@ static void ConstraintDestroy(Widget child)
             hb->header_bar.title_label = NULL;
         if (hb->header_bar.subtitle_label == child)
             hb->header_bar.subtitle_label = NULL;
-        if (hb->header_bar.overflow_button == child)
+        if (hb->header_bar.overflow_button == child) {
             hb->header_bar.overflow_button = NULL;
+            if (!hb->core.being_destroyed)
+                dismiss_overflow_menu(hb);
+        }
         if (hb->header_bar.custom_title == child)
             hb->header_bar.custom_title = NULL;
         if (c->overflow_item) {
             Widget item = c->overflow_item;
             c->overflow_item = NULL;
-            if (!hb->core.being_destroyed && !item->core.being_destroyed)
+            if (!hb->core.being_destroyed && is_live_widget(item)) {
+                XtRemoveCallback(item, XmNactivateCallback,
+                                 overflow_item_activated, hb);
+                XtRemoveCallback(item, XmNdestroyCallback,
+                                 overflow_item_destroyed, hb);
+                if (XtIsManaged(item))
+                    XtUnmanageChild(item);
                 XtDestroyWidget(item);
+            }
         }
         if (!hb->core.being_destroyed)
             schedule_layout(hb);
@@ -1008,6 +1047,22 @@ static void overflow_item_activated(Widget item, XtPointer client, XtPointer cal
     (void)invoke_control(hb, target, pb ? pb->event : NULL);
 }
 
+static void overflow_item_destroyed(Widget item, XtPointer client, XtPointer call)
+{
+    XmHeaderBarWidget hb = (XmHeaderBarWidget)client;
+    (void)call;
+    if (!hb || !XmIsHeaderBar((Widget)hb) || hb->core.being_destroyed)
+        return;
+    for (Cardinal i = 0; i < hb->composite.num_children; ++i) {
+        Widget child = hb->composite.children[i];
+        if (child && !child->core.being_destroyed && child->core.constraints &&
+            HB_CONSTR(child)->overflow_item == item) {
+            HB_CONSTR(child)->overflow_item = NULL;
+            break;
+        }
+    }
+}
+
 static void overflow_menu_map(Widget menu, XtPointer client, XtPointer call)
 {
     XmHeaderBarWidget hb = (XmHeaderBarWidget)client;
@@ -1022,8 +1077,29 @@ static void overflow_menu_destroyed(Widget menu, XtPointer client, XtPointer cal
 {
     XmHeaderBarWidget hb = (XmHeaderBarWidget)client;
     (void)call;
-    if (hb && XmIsHeaderBar((Widget)hb) && hb->header_bar.overflow_menu == menu)
-        hb->header_bar.overflow_menu = NULL;
+    if (!hb || !XmIsHeaderBar((Widget)hb) ||
+        hb->header_bar.overflow_menu != menu)
+        return;
+    hb->header_bar.overflow_menu = NULL;
+    if (hb->core.being_destroyed)
+        return;
+    for (Cardinal i = 0; i < hb->composite.num_children; ++i) {
+        Widget child = hb->composite.children[i];
+        if (child && !child->core.being_destroyed && child->core.constraints)
+            HB_CONSTR(child)->overflow_item = NULL;
+    }
+}
+
+static void overflow_button_destroyed(Widget btn, XtPointer client, XtPointer call)
+{
+    XmHeaderBarWidget hb = (XmHeaderBarWidget)client;
+    (void)call;
+    if (hb && XmIsHeaderBar((Widget)hb) &&
+        hb->header_bar.overflow_button == btn) {
+        hb->header_bar.overflow_button = NULL;
+        if (!hb->core.being_destroyed)
+            dismiss_overflow_menu(hb);
+    }
 }
 
 static void overflow_button_activated(Widget btn, XtPointer client, XtPointer call)
@@ -1032,15 +1108,34 @@ static void overflow_button_activated(Widget btn, XtPointer client, XtPointer ca
     XmAnyCallbackStruct *cb = (XmAnyCallbackStruct *)call;
     Position rx = 0, ry = 0;
     XButtonPressedEvent bev;
+    Boolean has_live_item = False;
 
     if (!hb || !XmIsHeaderBar((Widget)hb) || hb->core.being_destroyed ||
-        !XtIsSensitive((Widget)hb) || !btn || !XtIsRealized(btn) ||
-        !XtIsSensitive(btn) || !hb->header_bar.overflow_menu ||
-        hb->header_bar.overflow_menu->core.being_destroyed ||
+        !XtIsSensitive((Widget)hb) || !is_live_widget(btn) ||
+        !XtIsRealized(btn) || !XtIsSensitive(btn) ||
+        !is_live_widget(hb->header_bar.overflow_menu) ||
         hb->header_bar.overflow_count == 0)
         return;
 
+    if (XtIsManaged(hb->header_bar.overflow_menu)) {
+        dismiss_overflow_menu(hb);
+        return;
+    }
+
     refresh_overflow_items(hb);
+    for (Cardinal i = 0; i < hb->composite.num_children; ++i) {
+        Widget child = hb->composite.children[i];
+        Widget item;
+        if (!is_user_control(child) || !HB_CONSTR(child)->overflowed)
+            continue;
+        item = HB_CONSTR(child)->overflow_item;
+        if (is_live_widget(item) && XtIsManaged(item)) {
+            has_live_item = True;
+            break;
+        }
+    }
+    if (!has_live_item)
+        return;
 
     XtTranslateCoords(btn, 0, (Position)btn->core.height, &rx, &ry);
     memset(&bev, 0, sizeof(bev));
@@ -1108,6 +1203,9 @@ static void Initialize(Widget request, Widget widget, ArgList args,
     hb->header_bar.overflow_count = 0;
     hb->header_bar.automatic_width = request->core.width == 0;
     hb->header_bar.automatic_height = request->core.height == 0;
+    if (!XtIsSensitive(widget))
+        dismiss_overflow_menu(hb);
+
     hb->header_bar.title_alignment = normalize_alignment(hb->header_bar.title_alignment);
 
     hb->header_bar.title = hb->header_bar.title
@@ -1162,9 +1260,12 @@ static void Initialize(Widget request, Widget widget, ArgList args,
         XmNlabelString, ov_str,
         XmNrenderTable, hb->header_bar.render_table,
         NULL);
-    if (hb->header_bar.overflow_button)
+    if (hb->header_bar.overflow_button) {
         XtAddCallback(hb->header_bar.overflow_button, XmNactivateCallback,
                       overflow_button_activated, hb);
+        XtAddCallback(hb->header_bar.overflow_button, XmNdestroyCallback,
+                      overflow_button_destroyed, hb);
+    }
     if (ov_str)
         XmStringFree(ov_str);
     hb->header_bar.creating_internal = False;
@@ -1204,12 +1305,18 @@ static void Destroy(Widget widget)
     }
     XtRemoveCallback(XtHooksOfDisplay(XtDisplay(widget)), XtNchangeHook,
                      child_change_hook, hb);
-    if (hb->header_bar.overflow_menu &&
-        !hb->header_bar.overflow_menu->core.being_destroyed) {
+    dismiss_overflow_menu(hb);
+    if (is_live_widget(hb->header_bar.overflow_menu)) {
         XtRemoveCallback(hb->header_bar.overflow_menu, XmNmapCallback,
                          overflow_menu_map, hb);
         XtRemoveCallback(hb->header_bar.overflow_menu, XmNdestroyCallback,
                          overflow_menu_destroyed, hb);
+    }
+    if (is_live_widget(hb->header_bar.overflow_button)) {
+        XtRemoveCallback(hb->header_bar.overflow_button, XmNactivateCallback,
+                         overflow_button_activated, hb);
+        XtRemoveCallback(hb->header_bar.overflow_button, XmNdestroyCallback,
+                         overflow_button_destroyed, hb);
     }
     if (hb->header_bar.divider_gc) {
         XtReleaseGC(widget, hb->header_bar.divider_gc);
@@ -1252,6 +1359,9 @@ static Boolean SetValues(Widget old_widget, Widget request, Widget widget,
                 hb->header_bar.automatic_height = (Dimension)args[i].value == 0;
         }
     }
+
+    if (!XtIsSensitive(widget))
+        dismiss_overflow_menu(hb);
 
     hb->header_bar.title_alignment = normalize_alignment(hb->header_bar.title_alignment);
 
@@ -1449,34 +1559,42 @@ Widget XmHeaderBarGetTitleWidget(Widget header_bar)
 
 Widget XmHeaderBarGetTitleLabel(Widget header_bar)
 {
-    return (header_bar && XmIsHeaderBar(header_bar) &&
-            !header_bar->core.being_destroyed)
-               ? ((XmHeaderBarWidget)header_bar)->header_bar.title_label
-               : NULL;
+    Widget result;
+    if (!header_bar || !XmIsHeaderBar(header_bar) ||
+        header_bar->core.being_destroyed)
+        return NULL;
+    result = ((XmHeaderBarWidget)header_bar)->header_bar.title_label;
+    return is_live_widget(result) ? result : NULL;
 }
 
 Widget XmHeaderBarGetSubtitleLabel(Widget header_bar)
 {
-    return (header_bar && XmIsHeaderBar(header_bar) &&
-            !header_bar->core.being_destroyed)
-               ? ((XmHeaderBarWidget)header_bar)->header_bar.subtitle_label
-               : NULL;
+    Widget result;
+    if (!header_bar || !XmIsHeaderBar(header_bar) ||
+        header_bar->core.being_destroyed)
+        return NULL;
+    result = ((XmHeaderBarWidget)header_bar)->header_bar.subtitle_label;
+    return is_live_widget(result) ? result : NULL;
 }
 
 Widget XmHeaderBarGetOverflowButton(Widget header_bar)
 {
-    return (header_bar && XmIsHeaderBar(header_bar) &&
-            !header_bar->core.being_destroyed)
-               ? ((XmHeaderBarWidget)header_bar)->header_bar.overflow_button
-               : NULL;
+    Widget result;
+    if (!header_bar || !XmIsHeaderBar(header_bar) ||
+        header_bar->core.being_destroyed)
+        return NULL;
+    result = ((XmHeaderBarWidget)header_bar)->header_bar.overflow_button;
+    return is_live_widget(result) ? result : NULL;
 }
 
 Widget XmHeaderBarGetOverflowMenu(Widget header_bar)
 {
-    return (header_bar && XmIsHeaderBar(header_bar) &&
-            !header_bar->core.being_destroyed)
-               ? ((XmHeaderBarWidget)header_bar)->header_bar.overflow_menu
-               : NULL;
+    Widget result;
+    if (!header_bar || !XmIsHeaderBar(header_bar) ||
+        header_bar->core.being_destroyed)
+        return NULL;
+    result = ((XmHeaderBarWidget)header_bar)->header_bar.overflow_menu;
+    return is_live_widget(result) ? result : NULL;
 }
 
 Cardinal XmHeaderBarGetVisibleControlCount(Widget header_bar)

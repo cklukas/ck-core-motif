@@ -74,6 +74,43 @@ static void pump(XtAppContext app, Display *dpy)
     XSync(dpy, False);
 }
 
+static void click_widget(Display *dpy, Widget w)
+{
+    Position rx = 0, ry = 0;
+    XEvent ev;
+
+    XtTranslateCoords(w, 4, 4, &rx, &ry);
+    memset(&ev, 0, sizeof(ev));
+    ev.xcrossing.type = EnterNotify;
+    ev.xcrossing.display = dpy;
+    ev.xcrossing.window = XtWindow(w);
+    ev.xcrossing.root = RootWindowOfScreen(XtScreen(w));
+    ev.xcrossing.same_screen = True;
+    ev.xcrossing.x = 4;
+    ev.xcrossing.y = 4;
+    ev.xcrossing.x_root = rx;
+    ev.xcrossing.y_root = ry;
+    XtDispatchEvent(&ev);
+
+    memset(&ev, 0, sizeof(ev));
+    ev.xbutton.type = ButtonPress;
+    ev.xbutton.display = dpy;
+    ev.xbutton.window = XtWindow(w);
+    ev.xbutton.root = RootWindowOfScreen(XtScreen(w));
+    ev.xbutton.same_screen = True;
+    ev.xbutton.button = Button1;
+    ev.xbutton.x = 4;
+    ev.xbutton.y = 4;
+    ev.xbutton.x_root = rx;
+    ev.xbutton.y_root = ry;
+    ev.xbutton.time = CurrentTime;
+    XtDispatchEvent(&ev);
+
+    ev.xbutton.type = ButtonRelease;
+    ev.xbutton.state = Button1Mask;
+    XtDispatchEvent(&ev);
+}
+
 static Boolean rects_overlap(Widget a, Widget b)
 {
     Position ax, ay, bx, by;
@@ -404,7 +441,9 @@ int main(int argc, char **argv)
             XtUnmanageChild(ov_menu);
             pump(app, dpy);
 
-            /* Keyboard space on overflow button also pops up the menu. */
+            /* Keyboard space on overflow button pops up the menu; invoking
+             * the overflow button activation again while open toggles it
+             * closed cleanly. */
             memset(&ev, 0, sizeof(ev));
             ev.xkey.type = KeyPress;
             ev.xkey.display = dpy;
@@ -416,7 +455,73 @@ int main(int argc, char **argv)
             XtDispatchEvent(&ev);
             pump(app, dpy);
             CHECK(((ShellWidget)menu_shell)->shell.popped_up);
-            XtUnmanageChild(ov_menu);
+            XtCallCallbacks(ov_btn, XmNactivateCallback, NULL);
+            pump(app, dpy);
+            CHECK(!((ShellWidget)menu_shell)->shell.popped_up);
+
+            /* Widening the header bar so overflow clears auto-dismisses an
+             * open overflow popup menu. */
+            click_widget(dpy, ov_btn);
+            pump(app, dpy);
+            CHECK(((ShellWidget)menu_shell)->shell.popped_up);
+            {
+                /* Real pointer click on an overflow menu entry dispatches the
+                 * control and pops the overflow menu down cleanly. */
+                Widget share_item = NULL;
+                unsigned before_share = share_log.count;
+                unsigned before_ov = ov_log.count;
+                XtVaGetValues(ov_menu, XmNchildren, &items, XmNnumChildren, &nitems, NULL);
+                for (Cardinal i = 0; i < nitems; ++i) {
+                    XtPointer ud = NULL;
+                    if (!XtIsManaged(items[i]))
+                        continue;
+                    XtVaGetValues(items[i], XmNuserData, &ud, NULL);
+                    if ((Widget)ud == share) {
+                        share_item = items[i];
+                        break;
+                    }
+                }
+                CHECK(share_item != NULL);
+                click_widget(dpy, share_item);
+                pump(app, dpy);
+                CHECK(share_log.count == before_share + 1);
+                CHECK(ov_log.count == before_ov + 1);
+                CHECK(!((ShellWidget)menu_shell)->shell.popped_up);
+            }
+
+            click_widget(dpy, ov_btn);
+            pump(app, dpy);
+            CHECK(((ShellWidget)menu_shell)->shell.popped_up);
+            XtVaSetValues(hb, XmNwidth, 580, NULL);
+            pump(app, dpy);
+            CHECK(XmHeaderBarGetOverflowCount(hb) == 0);
+            CHECK(!((ShellWidget)menu_shell)->shell.popped_up);
+
+            /* Shrink back and verify making XmHeaderBar (or an ancestor)
+             * insensitive while the overflow popup is posted auto-dismisses
+             * the popup and blocks re-posting. */
+            XtVaSetValues(hb, XmNwidth, 220, NULL);
+            pump(app, dpy);
+            CHECK(XmHeaderBarGetOverflowCount(hb) >= 2);
+            click_widget(dpy, ov_btn);
+            pump(app, dpy);
+            CHECK(((ShellWidget)menu_shell)->shell.popped_up);
+            XtSetSensitive(hb, False);
+            pump(app, dpy);
+            CHECK(!((ShellWidget)menu_shell)->shell.popped_up);
+            XtCallCallbacks(ov_btn, XmNactivateCallback, NULL);
+            pump(app, dpy);
+            CHECK(!((ShellWidget)menu_shell)->shell.popped_up);
+            XtSetSensitive(hb, True);
+            pump(app, dpy);
+
+            click_widget(dpy, ov_btn);
+            pump(app, dpy);
+            CHECK(((ShellWidget)menu_shell)->shell.popped_up);
+            XtSetSensitive(board, False);
+            pump(app, dpy);
+            CHECK(!((ShellWidget)menu_shell)->shell.popped_up);
+            XtSetSensitive(board, True);
             pump(app, dpy);
         }
 
@@ -624,7 +729,142 @@ int main(int argc, char **argv)
         pump(app, dpy);
     }
 
-    XtDestroyWidget(shell);
+    /* 11. Adversarial overflow popup & external-destruction lifecycle under ASan:
+     * destroying an overflowed control, an overflow menu item, the overflow
+     * button, the overflow menu, or the HeaderBar itself while the popup is
+     * posted must auto-dismiss cleanly and never trigger heap-use-after-free. */
+    {
+        XmString lt = XmStringCreateLocalized((char *)"Long Lifecycle Title");
+        Widget lhb = XmVaCreateManagedHeaderBar(
+            board, (char *)"lifeBar", XmNheaderBarTitle, lt,
+            XmNwidth, 130, XmNy, 200, NULL);
+        Widget la1 = XtVaCreateManagedWidget("la1", xmPushButtonWidgetClass, lhb,
+                                             XmNheaderBarSlot, XmHEADER_BAR_SLOT_TRAILING,
+                                             XmNheaderBarOverflowable, True,
+                                             XmNheaderBarPriority, 3, NULL);
+        Widget la2 = XtVaCreateManagedWidget("la2", xmPushButtonWidgetClass, lhb,
+                                             XmNheaderBarSlot, XmHEADER_BAR_SLOT_TRAILING,
+                                             XmNheaderBarOverflowable, True,
+                                             XmNheaderBarPriority, 2, NULL);
+        Widget la3 = XtVaCreateManagedWidget("la3", xmPushButtonWidgetClass, lhb,
+                                             XmNheaderBarSlot, XmHEADER_BAR_SLOT_TRAILING,
+                                             XmNheaderBarOverflowable, True,
+                                             XmNheaderBarPriority, 1, NULL);
+        Widget l_btn, l_menu, l_shell;
+        WidgetList items = NULL;
+        Cardinal nitems = 0;
+        Widget la2_item = NULL;
+
+        pump(app, dpy);
+        CHECK(XmHeaderBarGetOverflowCount(lhb) >= 2);
+        CHECK(XmHeaderBarIsChildOverflowed(lhb, la3));
+        CHECK(XmHeaderBarIsChildOverflowed(lhb, la2));
+        l_btn = XmHeaderBarGetOverflowButton(lhb);
+        l_menu = XmHeaderBarGetOverflowMenu(lhb);
+        CHECK(l_btn != NULL && l_menu != NULL);
+        l_shell = XtParent(l_menu);
+
+        /* Post overflow popup and externally destroy overflowed child la3. */
+        click_widget(dpy, l_btn);
+        pump(app, dpy);
+        CHECK(((ShellWidget)l_shell)->shell.popped_up);
+        XtDestroyWidget(la3);
+        pump(app, dpy);
+        XtVaSetValues(lhb, XmNwidth, 128, NULL);
+        pump(app, dpy);
+
+        /* Externally destroy an overflow menu item directly, then resize & repost. */
+        XtVaGetValues(l_menu, XmNchildren, &items, XmNnumChildren, &nitems, NULL);
+        for (Cardinal i = 0; i < nitems; ++i) {
+            XtPointer ud = NULL;
+            XtVaGetValues(items[i], XmNuserData, &ud, NULL);
+            if ((Widget)ud == la2) {
+                la2_item = items[i];
+                break;
+            }
+        }
+        CHECK(la2_item != NULL);
+        XtDestroyWidget(la2_item);
+        pump(app, dpy);
+        XtVaSetValues(lhb, XmNwidth, 126, NULL);
+        pump(app, dpy);
+
+        /* Repost overflow popup if closed, then externally destroy overflow_button. */
+        if (!((ShellWidget)l_shell)->shell.popped_up &&
+            XmHeaderBarGetOverflowCount(lhb) > 0) {
+            click_widget(dpy, l_btn);
+            pump(app, dpy);
+        }
+        CHECK(((ShellWidget)l_shell)->shell.popped_up);
+        XtDestroyWidget(l_btn);
+        pump(app, dpy);
+        CHECK(XmHeaderBarGetOverflowButton(lhb) == NULL);
+        CHECK(!((ShellWidget)l_shell)->shell.popped_up);
+        XtVaSetValues(lhb, XmNheaderBarOverflowLabel, (char *)"Menu", NULL);
+        XtVaSetValues(lhb, XmNwidth, 520, NULL);
+        pump(app, dpy);
+        XtVaSetValues(lhb, XmNwidth, 120, NULL);
+        pump(app, dpy);
+        (void)la1;
+        XtDestroyWidget(lhb);
+        pump(app, dpy);
+
+        /* Externally destroy overflow_menu itself while posted, then resize & destroy bar. */
+        Widget lhb2 = XmVaCreateManagedHeaderBar(
+            board, (char *)"lifeBar2", XmNheaderBarTitle, lt,
+            XmNwidth, 130, XmNy, 240, NULL);
+        (void)XtVaCreateManagedWidget("lb1", xmPushButtonWidgetClass, lhb2,
+                                      XmNheaderBarSlot, XmHEADER_BAR_SLOT_TRAILING,
+                                      XmNheaderBarOverflowable, True, NULL);
+        (void)XtVaCreateManagedWidget("lb2", xmPushButtonWidgetClass, lhb2,
+                                      XmNheaderBarSlot, XmHEADER_BAR_SLOT_TRAILING,
+                                      XmNheaderBarOverflowable, True, NULL);
+        pump(app, dpy);
+        CHECK(XmHeaderBarGetOverflowCount(lhb2) >= 1);
+        l_btn = XmHeaderBarGetOverflowButton(lhb2);
+        l_menu = XmHeaderBarGetOverflowMenu(lhb2);
+        l_shell = XtParent(l_menu);
+        click_widget(dpy, l_btn);
+        pump(app, dpy);
+        CHECK(((ShellWidget)l_shell)->shell.popped_up);
+        XtDestroyWidget(l_menu);
+        pump(app, dpy);
+        CHECK(XmHeaderBarGetOverflowMenu(lhb2) == NULL);
+        XtVaSetValues(lhb2, XmNwidth, 120, NULL);
+        pump(app, dpy);
+        click_widget(dpy, l_btn);
+        pump(app, dpy);
+        XtVaSetValues(lhb2, XmNwidth, 520, NULL);
+        pump(app, dpy);
+        XtDestroyWidget(lhb2);
+        pump(app, dpy);
+
+        /* Destroy XmHeaderBar itself while its overflow popup is posted. */
+        Widget lhb3 = XmVaCreateManagedHeaderBar(
+            board, (char *)"lifeBar3", XmNheaderBarTitle, lt,
+            XmNwidth, 130, XmNy, 280, NULL);
+        (void)XtVaCreateManagedWidget("lc1", xmPushButtonWidgetClass, lhb3,
+                                      XmNheaderBarSlot, XmHEADER_BAR_SLOT_TRAILING,
+                                      XmNheaderBarOverflowable, True, NULL);
+        pump(app, dpy);
+        CHECK(XmHeaderBarGetOverflowCount(lhb3) >= 1);
+        l_btn = XmHeaderBarGetOverflowButton(lhb3);
+        l_menu = XmHeaderBarGetOverflowMenu(lhb3);
+        l_shell = XtParent(l_menu);
+        click_widget(dpy, l_btn);
+        pump(app, dpy);
+        CHECK(((ShellWidget)l_shell)->shell.popped_up);
+        XtDestroyWidget(lhb3);
+        pump(app, dpy);
+        XmStringFree(lt);
+    }
+
+    {
+        Display *display = XtDisplay(shell);
+        XtDestroyWidget(shell);
+        XtCloseDisplay(display);
+    }
+    XtDestroyApplicationContext(app);
     printf("PASS header-bar: %u checks\n", checks);
     return EXIT_SUCCESS;
 }
