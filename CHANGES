@@ -1,3 +1,6 @@
+- `tests/automated/run-modern-c-portability.py`:
+  - Permit `RUNNER_TEMP` on macOS when running under `GITHUB_ACTIONS=true`
+    while keeping the mounted scratch-volume guard for local macOS runs.
 - `tools/wml/wmluiltok.l`, `tools/wml/wmllex.l`:
   - Ignore `-Wsign-compare` in `%top{}` for the flex-generated scanner skeleton
     so unpatched/Apple flex 2.6.4 (`yy_size_t` vs `int` in

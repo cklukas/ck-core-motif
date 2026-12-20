@@ -23,10 +23,18 @@ def main():
     args = parser.parse_args()
     if not args.build.is_absolute() or not args.results.is_absolute():
         parser.error("use absolute build and fresh results paths")
-    if sys.platform == "darwin" and not any(
-            base.parent.is_mount() and args.results.is_relative_to(base)
-            for base in [Path("/Volumes/S8T/tmp"), Path("/Volumes/PRO-BLADE/tmp")]):
-        parser.error("macOS results must be on a mounted project scratch volume")
+    if sys.platform == "darwin":
+        allowed = [
+            base.resolve()
+            for base in (Path("/Volumes/S8T/tmp"), Path("/Volumes/PRO-BLADE/tmp"))
+            if base.parent.is_mount()
+        ]
+        runner_temp = os.environ.get("RUNNER_TEMP")
+        if os.environ.get("GITHUB_ACTIONS") == "true" and runner_temp:
+            allowed.append(Path(runner_temp).resolve())
+        resolved_results = args.results.resolve()
+        if not any(resolved_results.is_relative_to(base) for base in allowed):
+            parser.error("macOS results must be on a mounted project scratch volume")
     work = args.results
     work.mkdir(parents=True, exist_ok=False)
     (work / "tmp").mkdir()
