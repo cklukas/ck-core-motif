@@ -99,10 +99,10 @@
 
 typedef struct
 {
-    char                b_tag;
+    unsigned char       b_tag;
 	/* type of entry The values of this field ia a sym_k_XXX_entry as   */
 	/* defined above.						    */
-    char		b_type;
+    unsigned char	b_type;
 	/*  generic subtype field usage depends on value of b_tag field	    */
 	/*  above (sym_k_value_entry -> b_type is a sym_k_XXX_value as	    */
 	/*  defined in UilSymGen.h, sym_k_list_entry -> b_type is a	    */

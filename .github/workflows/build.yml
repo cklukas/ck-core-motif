@@ -381,7 +381,8 @@ jobs:
             grid-layout \
             overlay-layout \
             split-layout \
-            dock-layout
+            dock-layout \
+            uil-additive-widgets
       - name: Upload the failure logs
         if: failure()
         uses: actions/upload-artifact@v5
@@ -736,7 +737,8 @@ jobs:
             grid-layout \
             overlay-layout \
             split-layout \
-            dock-layout; do
+            dock-layout \
+            uil-additive-widgets; do
             python3 "tests/automated/run-$s.py" \
               --prefix "$prefix" --out "$out/$s"
           done

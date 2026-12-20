@@ -1,0 +1,525 @@
+! End-to-end UIL coverage for all 46 CK Core Motif ABI 9 additive widgets and
+! layout managers plus the XmFlowLayout convenience alias (47 UIL classes).
+module additive_widgets
+    names = case_sensitive
+
+procedure
+    on_toggle_changed();
+    on_header_overflow();
+    on_split_changed();
+
+object
+    rootDock : XmDockLayout {
+        arguments {
+            XmNdockCornerPolicy = XmDOCK_CORNER_VERTICAL_FIRST;
+            XmNdockCenterPolicy = XmDOCK_CENTER_LAST_WINS;
+            XmNdockMinCenterWidth = 160;
+            XmNdockMinCenterHeight = 120;
+            XmNspacing = 4;
+        };
+        controls {
+            XmHeaderBar topHeader;
+            XmSidebar leftSidebar;
+            XmStatusBar bottomStatus;
+            XmSplitLayout centerSplit;
+        };
+    };
+
+    topHeader : XmHeaderBar {
+        arguments {
+            XmNdockArea = XmDOCK_AREA_TOP;
+            XmNheaderBarTitle = compound_string('UIL Additive Demo');
+            XmNheaderBarSubtitle = compound_string('ABI 9');
+            XmNheaderBarTitleAlignment = XmHEADER_BAR_TITLE_CENTER;
+            XmNheaderBarShowDivider = true;
+            XmNheaderBarOverflowLabel = 'More';
+        };
+        controls {
+            XmPushButton hdrBack;
+            XmPushButton hdrSave;
+        };
+        callbacks {
+            XmNheaderBarOverflowCallback = procedure on_header_overflow();
+        };
+    };
+
+    hdrBack : XmPushButton {
+        arguments {
+            XmNlabelString = compound_string('Back');
+            XmNheaderBarSlot = XmHEADER_BAR_SLOT_LEADING;
+            XmNheaderBarOverflowable = false;
+            XmNheaderBarPriority = 10;
+        };
+    };
+
+    hdrSave : XmPushButton {
+        arguments {
+            XmNlabelString = compound_string('Save');
+            XmNheaderBarSlot = XmHEADER_BAR_SLOT_TRAILING;
+            XmNheaderBarOverflowable = true;
+            XmNheaderBarPriority = 5;
+        };
+    };
+
+    leftSidebar : XmSidebar {
+        arguments {
+            XmNdockArea = XmDOCK_AREA_LEADING;
+            XmNlabelString = compound_string('Navigation');
+            XmNsidebarExpanded = true;
+            XmNsidebarExpandedWidth = 180;
+            XmNsidebarCollapsedWidth = 40;
+        };
+    };
+
+    bottomStatus : XmStatusBar {
+        arguments {
+            XmNdockArea = XmDOCK_AREA_BOTTOM;
+            XmNstatusBarSpacing = 6;
+        };
+    };
+
+    centerSplit : XmSplitLayout {
+        arguments {
+            XmNdockArea = XmDOCK_AREA_CENTER;
+            XmNorientation = XmHORIZONTAL;
+            XmNsplitResizePolicy = XmSPLIT_RESIZE_PROPORTIONAL;
+            XmNsplitRatio = 400;
+            XmNsplitDividerThickness = 6;
+            XmNsplitLiveResize = true;
+        };
+        controls {
+            XmStackLayout leftStack;
+            XmOverlayLayout rightOverlay;
+        };
+        callbacks {
+            XmNsplitPositionChangedCallback = procedure on_split_changed();
+        };
+    };
+
+    leftStack : XmStackLayout {
+        arguments {
+            XmNsplitPaneMinSize = 80;
+            XmNsplitPaneCollapsible = true;
+            XmNorientation = XmVERTICAL;
+            XmNspacing = 6;
+            XmNstackMainAlignment = XmSTACK_ALIGN_START;
+            XmNstackCrossAlignment = XmSTACK_CROSS_STRETCH;
+            XmNstackOverflowPolicy = XmSTACK_OVERFLOW_SHRINK;
+        };
+        controls {
+            XmToggleSwitch wToggleSwitch;
+            XmProgressBar wProgressBar;
+            XmProgressRing wProgressRing;
+            XmLabeledScale wLabeledScale;
+            XmTreeView wTreeView;
+            XmDataGrid wDataGrid;
+            XmToolbar wToolbar;
+            XmFlexLayout wFlex;
+            XmFlowLayout wFlow;
+            XmGridLayout wGrid;
+        };
+    };
+
+    wToggleSwitch : XmToggleSwitch {
+        arguments {
+            XmNlabelString = compound_string('Dark mode');
+            XmNset = true;
+            XmNstackExpand = true;
+            XmNstackWeight = 2;
+            XmNstackCrossAlignment = XmSTACK_CROSS_CENTER;
+        };
+        callbacks {
+            XmNvalueChangedCallback = procedure on_toggle_changed();
+        };
+    };
+
+    wProgressBar : XmProgressBar {
+        arguments {
+            XmNprogressMinimum = 0;
+            XmNprogressMaximum = 100;
+            XmNprogressValue = 42;
+            XmNprogressTextVisible = true;
+            XmNprogressLabelString = compound_string('Syncing');
+        };
+    };
+
+    wProgressRing : XmProgressRing {
+        arguments {
+            XmNprogressMinimum = 0;
+            XmNprogressMaximum = 100;
+            XmNprogressValue = 75;
+            XmNprogressIndeterminate = false;
+        };
+    };
+
+    wLabeledScale : XmLabeledScale {
+        arguments {
+            XmNlabelString = compound_string('Opacity');
+            XmNminimum = 0;
+            XmNmaximum = 100;
+            XmNvalue = 60;
+            XmNlabeledScaleUnit = '%';
+            XmNlabeledScaleShowEndpoints = true;
+            XmNlabeledScaleShowValue = true;
+        };
+    };
+
+    wTreeView : XmTreeView {
+        arguments {
+            XmNtreeViewIndent = 18;
+            XmNtreeViewRowHeight = 22;
+            XmNtreeViewVisibleRows = 6;
+        };
+    };
+
+    wDataGrid : XmDataGrid {
+        arguments {
+            XmNdataGridHeaderHeight = 24;
+            XmNdataGridRowHeight = 22;
+            XmNdataGridVisibleRows = 5;
+        };
+    };
+
+    wToolbar : XmToolbar {
+        arguments {
+            XmNtoolbarSpacing = 6;
+            XmNtoolbarOverflowLabel = 'Actions';
+        };
+    };
+
+    wFlex : XmFlexLayout {
+        arguments {
+            XmNflexDirection = XmFLEX_DIRECTION_ROW;
+            XmNflexWrap = XmFLEX_WRAP_WRAP;
+            XmNflexJustifyContent = XmFLEX_JUSTIFY_SPACE_BETWEEN;
+            XmNflexAlignItems = XmFLEX_ALIGN_CENTER;
+            XmNflexAlignContent = XmFLEX_CONTENT_START;
+            XmNflexMainGap = 6;
+            XmNflexCrossGap = 4;
+        };
+        controls {
+            XmBadge wBadge;
+            XmChip wChip;
+            XmAvatar wAvatar;
+            XmIconLabel wIconLabel;
+            XmDivider wDivider;
+            XmLink wLink;
+            XmSpinner wSpinner;
+            XmSkeleton wSkeleton;
+        };
+    };
+
+    wBadge : XmBadge {
+        arguments {
+            XmNbadgeCount = 7;
+            XmNbadgeMaximum = 99;
+            XmNbadgeSeverity = XmBADGE_WARNING;
+            XmNflexGrow = 1;
+            XmNflexAlignSelf = XmFLEX_ALIGN_STRETCH;
+        };
+    };
+
+    wChip : XmChip {
+        arguments {
+            XmNchipLabel = compound_string('Motif');
+            XmNchipRemovable = true;
+        };
+    };
+
+    wAvatar : XmAvatar {
+        arguments {
+            XmNavatarInitials = compound_string('CK');
+            XmNavatarSize = 32;
+        };
+    };
+
+    wIconLabel : XmIconLabel {
+        arguments {
+            XmNiconLabelLabel = compound_string('Ready');
+            XmNiconLabelSpacing = 4;
+        };
+    };
+
+    wDivider : XmDivider {
+        arguments {
+            XmNdividerLabel = compound_string('Section');
+            XmNdividerOrientation = XmHORIZONTAL;
+            XmNdividerThickness = 1;
+        };
+    };
+
+    wLink : XmLink {
+        arguments {
+            XmNlinkLabel = compound_string('Docs');
+            XmNlinkTarget = 'https://example.invalid';
+            XmNlinkVisitOnActivate = true;
+        };
+    };
+
+    wSpinner : XmSpinner {
+        arguments {
+            XmNspinnerActive = false;
+            XmNspinnerInterval = 120;
+            XmNspinnerLabelString = compound_string('Idle');
+        };
+    };
+
+    wSkeleton : XmSkeleton {
+        arguments {
+            XmNskeletonLabel = compound_string('Loading');
+            XmNskeletonAnimated = false;
+            XmNskeletonReducedMotion = true;
+        };
+    };
+
+    wFlow : XmFlowLayout {
+        arguments {
+            XmNflexDirection = XmFLEX_DIRECTION_ROW;
+            XmNflexWrap = XmFLEX_WRAP_WRAP;
+            XmNflexMainGap = 4;
+        };
+        controls {
+            XmSearchBox wSearchBox;
+            XmAutoSuggestBox wAutoSuggestBox;
+            XmNumberBox wNumberBox;
+            XmStepper wStepper;
+            XmRatingControl wRatingControl;
+            XmSegmentedControl wSegmentedControl;
+            XmBreadcrumbBar wBreadcrumbBar;
+        };
+    };
+
+    wSearchBox : XmSearchBox {
+        arguments {
+            XmNsearchPlaceholder = compound_string('Filter...');
+            XmNsearchClearButton = true;
+        };
+    };
+
+    wAutoSuggestBox : XmAutoSuggestBox {
+        arguments {
+            XmNautoSuggestNoResultsLabel = 'No matches';
+        };
+    };
+
+    wNumberBox : XmNumberBox {
+        arguments {
+            XmNnumberMinimum = 0;
+            XmNnumberMaximum = 500;
+            XmNnumberValue = 128;
+            XmNnumberStep = 4;
+            XmNnumberWrap = false;
+        };
+    };
+
+    wStepper : XmStepper {
+        arguments {
+            XmNstepperMinimum = 1;
+            XmNstepperMaximum = 10;
+            XmNstepperValue = 3;
+            XmNstepperStep = 1;
+        };
+    };
+
+    wRatingControl : XmRatingControl {
+        arguments {
+            XmNratingCount = 5;
+            XmNratingValue = 4;
+            XmNratingAllowClear = true;
+        };
+    };
+
+    wSegmentedControl : XmSegmentedControl {
+        arguments {
+            XmNSegmentedAllowClear = true;
+            XmNSegmentedOverflow = XmSEGMENTED_OVERFLOW_CLIP;
+            XmNSegmentedSpacing = 2;
+        };
+    };
+
+    wBreadcrumbBar : XmBreadcrumbBar {
+        arguments {
+            XmNbreadcrumbMaxVisible = 5;
+            XmNbreadcrumbSeparator = '/';
+        };
+    };
+
+    wGrid : XmGridLayout {
+        arguments {
+            XmNgridColumns = 3;
+            XmNgridColumnGap = 8;
+            XmNgridRowGap = 6;
+            XmNgridAutoFlow = XmGRID_AUTO_FLOW_ROW;
+        };
+        controls {
+            XmDisclosure wDisclosure;
+            XmFormSection wFormSection;
+            XmEmptyState wEmptyState;
+            XmInfoBar wInfoBar;
+            XmToast wToast;
+            XmPrompt wPrompt;
+            XmDropHighlight wDropHighlight;
+            XmRowActions wRowActions;
+            XmCommandPalette wCommandPalette;
+            XmCalendar wCalendar;
+            XmDatePicker wDatePicker;
+            XmTimePicker wTimePicker;
+            XmColorPicker wColorPicker;
+            XmFlyout wFlyout;
+            XmTeachingTip wTeachingTip;
+        };
+    };
+
+    wDisclosure : XmDisclosure {
+        arguments {
+            XmNgridRow = 0;
+            XmNgridColumn = 0;
+            XmNgridColumnSpan = 2;
+            XmNgridHorizontalAlignment = XmGRID_ALIGN_STRETCH;
+            XmNgridVerticalAlignment = XmGRID_ALIGN_CENTER;
+            XmNlabelString = compound_string('Details');
+            XmNexpanded = true;
+        };
+    };
+
+    wFormSection : XmFormSection {
+        arguments {
+            XmNformSectionHeader = compound_string('General');
+            XmNformSectionFooter = compound_string('Saved automatically');
+        };
+    };
+
+    wEmptyState : XmEmptyState {
+        arguments {
+            XmNemptyStateMessage = compound_string('No items yet');
+            XmNemptyStateActionLabel = compound_string('Create');
+        };
+    };
+
+    wInfoBar : XmInfoBar {
+        arguments {
+            XmNinfoMessage = 'Connected';
+            XmNinfoSeverity = XmINFO_SEVERITY_INFO;
+            XmNinfoClosable = true;
+            XmNinfoActionLabel = 'Details';
+        };
+    };
+
+    wToast : XmToast {
+        arguments {
+            XmNtoastMessage = compound_string('Export failed');
+            XmNtoastActionLabel = compound_string('Retry');
+            XmNtoastSeverity = XmTOAST_SEVERITY_ERROR;
+            XmNtoastTimeout = 0;
+        };
+    };
+
+    wPrompt : XmPrompt {
+        arguments {
+            XmNpromptText = compound_string('Enter value');
+            XmNpromptVisible = true;
+        };
+    };
+
+    wDropHighlight : XmDropHighlight {
+        arguments {
+            XmNdropHighlightState = XmDROP_HIGHLIGHT_VALID;
+            XmNdropHighlightThickness = 2;
+            XmNdropHighlightLabel = compound_string('Drop files here');
+        };
+    };
+
+    wRowActions : XmRowActions {
+        arguments {
+            XmNrowActionsSide = XmROW_ACTIONS_SIDE_END;
+        };
+    };
+
+    wCommandPalette : XmCommandPalette {
+        arguments {
+            XmNwidth = 200;
+            XmNheight = 120;
+        };
+    };
+
+    wCalendar : XmCalendar {
+        arguments {
+            XmNcalendarYear = 2026;
+            XmNcalendarMonth = 12;
+            XmNcalendarDay = 20;
+            XmNcalendarWeekStart = 1;
+        };
+    };
+
+    wDatePicker : XmDatePicker {
+        arguments {
+            XmNdatePickerYear = 2026;
+            XmNdatePickerMonth = 12;
+            XmNdatePickerDay = 20;
+        };
+    };
+
+    wTimePicker : XmTimePicker {
+        arguments {
+            XmNtimePickerHour = 14;
+            XmNtimePickerMinute = 30;
+            XmNtimePickerSecond = 0;
+            XmNtimePickerFormat24Hour = true;
+        };
+    };
+
+    wColorPicker : XmColorPicker {
+        arguments {
+            XmNcolorPickerValue = 3368601;
+        };
+    };
+
+    wFlyout : XmFlyout {
+        arguments {
+            XmNflyoutText = 'Quick note';
+            XmNflyoutOffsetX = 4;
+            XmNflyoutOffsetY = 4;
+        };
+    };
+
+    wTeachingTip : XmTeachingTip {
+        arguments {
+            XmNteachingTipTitle = compound_string('Tip');
+            XmNteachingTipText = compound_string('Press Ctrl+K');
+            XmNteachingTipDelay = 0;
+        };
+    };
+
+    rightOverlay : XmOverlayLayout {
+        arguments {
+            XmNsplitPaneMinSize = 80;
+        };
+        controls {
+            XmLabel overlayBase;
+            XmBadge overlayPill;
+        };
+    };
+
+    overlayBase : XmLabel {
+        arguments {
+            XmNlabelString = compound_string('Canvas');
+            XmNoverlayZOrder = 0;
+            XmNoverlayHorizontalAlignment = XmOVERLAY_ALIGN_FILL;
+            XmNoverlayVerticalAlignment = XmOVERLAY_ALIGN_FILL;
+        };
+    };
+
+    overlayPill : XmBadge {
+        arguments {
+            XmNbadgeLabel = compound_string('NEW');
+            XmNbadgeSeverity = XmBADGE_SUCCESS;
+            XmNoverlayZOrder = 5;
+            XmNoverlayHorizontalAlignment = XmOVERLAY_ALIGN_END;
+            XmNoverlayVerticalAlignment = XmOVERLAY_ALIGN_START;
+            XmNoverlayPassThrough = true;
+            XmNoverlayMarginTop = 6;
+            XmNoverlayMarginRight = 6;
+        };
+    };
+
+end module;

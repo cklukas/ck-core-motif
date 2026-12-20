@@ -572,6 +572,53 @@ ControlList
         XmWarningDialog;
         XmWorkArea;
         XmWorkingDialog;
+        XmAutoSuggestBox;
+        XmAvatar;
+        XmBadge;
+        XmBreadcrumbBar;
+        XmCalendar;
+        XmChip;
+        XmColorPicker;
+        XmCommandPalette;
+        XmDataGrid;
+        XmDatePicker;
+        XmDisclosure;
+        XmDivider;
+        XmDockLayout;
+        XmDropHighlight;
+        XmEmptyState;
+        XmFlexLayout;
+        XmFlowLayout;
+        XmFlyout;
+        XmFormSection;
+        XmGridLayout;
+        XmHeaderBar;
+        XmIconLabel;
+        XmInfoBar;
+        XmLabeledScale;
+        XmLink;
+        XmNumberBox;
+        XmOverlayLayout;
+        XmProgressBar;
+        XmProgressRing;
+        XmPrompt;
+        XmRatingControl;
+        XmRowActions;
+        XmSearchBox;
+        XmSegmentedControl;
+        XmSidebar;
+        XmSkeleton;
+        XmSpinner;
+        XmSplitLayout;
+        XmStackLayout;
+        XmStatusBar;
+        XmStepper;
+        XmTeachingTip;
+        XmTimePicker;
+        XmToast;
+        XmToggleSwitch;
+        XmToolbar;
+        XmTreeView;
         user_defined;
         };
 
@@ -652,6 +699,53 @@ ControlList
         XmWarningDialog;
         XmWorkArea;
         XmWorkingDialog;
+        XmAutoSuggestBox;
+        XmAvatar;
+        XmBadge;
+        XmBreadcrumbBar;
+        XmCalendar;
+        XmChip;
+        XmColorPicker;
+        XmCommandPalette;
+        XmDataGrid;
+        XmDatePicker;
+        XmDisclosure;
+        XmDivider;
+        XmDockLayout;
+        XmDropHighlight;
+        XmEmptyState;
+        XmFlexLayout;
+        XmFlowLayout;
+        XmFlyout;
+        XmFormSection;
+        XmGridLayout;
+        XmHeaderBar;
+        XmIconLabel;
+        XmInfoBar;
+        XmLabeledScale;
+        XmLink;
+        XmNumberBox;
+        XmOverlayLayout;
+        XmProgressBar;
+        XmProgressRing;
+        XmPrompt;
+        XmRatingControl;
+        XmRowActions;
+        XmSearchBox;
+        XmSegmentedControl;
+        XmSidebar;
+        XmSkeleton;
+        XmSpinner;
+        XmSplitLayout;
+        XmStackLayout;
+        XmStatusBar;
+        XmStepper;
+        XmTeachingTip;
+        XmTimePicker;
+        XmToast;
+        XmToggleSwitch;
+        XmToolbar;
+        XmTreeView;
         user_defined;
         };
 
@@ -6524,3 +6618,1078 @@ Class
 		XmNvalidateCallback;
             };
         };
+
+!
+! CK Core Motif ABI 9 additive widgets and layout managers
+!
+EnumerationSet
+    BadgeSeverity : integer
+        { XmBADGE_INFO; XmBADGE_SUCCESS; XmBADGE_WARNING; XmBADGE_ERROR; };
+    DockArea : integer
+        { XmDOCK_AREA_CENTER; XmDOCK_AREA_TOP; XmDOCK_AREA_BOTTOM; XmDOCK_AREA_LEADING; XmDOCK_AREA_TRAILING; };
+    DockCenterPolicy : integer
+        { XmDOCK_CENTER_LAST_WINS; XmDOCK_CENTER_FIRST_WINS; XmDOCK_CENTER_STACK; };
+    DockCornerPolicy : integer
+        { XmDOCK_CORNER_HORIZONTAL_FIRST; XmDOCK_CORNER_VERTICAL_FIRST; XmDOCK_CORNER_CHILD_ORDER; };
+    DropHighlightState : integer
+        { XmDROP_HIGHLIGHT_NONE; XmDROP_HIGHLIGHT_VALID; XmDROP_HIGHLIGHT_INVALID; };
+    FlexAlignContent : integer
+        { XmFLEX_CONTENT_START; XmFLEX_CONTENT_CENTER; XmFLEX_CONTENT_END; XmFLEX_CONTENT_SPACE_BETWEEN; XmFLEX_CONTENT_SPACE_AROUND; XmFLEX_CONTENT_STRETCH; };
+    FlexAlignItems : integer
+        { XmFLEX_ALIGN_START; XmFLEX_ALIGN_CENTER; XmFLEX_ALIGN_END; XmFLEX_ALIGN_STRETCH; XmFLEX_ALIGN_AUTO; };
+    FlexDirection : integer
+        { XmFLEX_DIRECTION_ROW; XmFLEX_DIRECTION_ROW_REVERSE; XmFLEX_DIRECTION_COLUMN; XmFLEX_DIRECTION_COLUMN_REVERSE; };
+    FlexJustifyContent : integer
+        { XmFLEX_JUSTIFY_START; XmFLEX_JUSTIFY_CENTER; XmFLEX_JUSTIFY_END; XmFLEX_JUSTIFY_SPACE_BETWEEN; XmFLEX_JUSTIFY_SPACE_AROUND; XmFLEX_JUSTIFY_SPACE_EVENLY; };
+    FlexWrap : integer
+        { XmFLEX_WRAP_NONE; XmFLEX_WRAP_WRAP; XmFLEX_WRAP_WRAP_REVERSE; };
+    GridAlignment : integer
+        { XmGRID_ALIGN_START; XmGRID_ALIGN_CENTER; XmGRID_ALIGN_END; XmGRID_ALIGN_STRETCH; };
+    GridAutoFlow : integer
+        { XmGRID_AUTO_FLOW_ROW; XmGRID_AUTO_FLOW_COLUMN; };
+    HeaderBarSlot : integer
+        { XmHEADER_BAR_SLOT_LEADING; XmHEADER_BAR_SLOT_TRAILING; XmHEADER_BAR_SLOT_TITLE; };
+    HeaderBarTitleAlignment : integer
+        { XmHEADER_BAR_TITLE_CENTER; XmHEADER_BAR_TITLE_BEGINNING; XmHEADER_BAR_TITLE_END; };
+    InfoSeverity : integer
+        { XmINFO_SEVERITY_INFO; XmINFO_SEVERITY_WARNING; XmINFO_SEVERITY_ERROR; };
+    OverlayAlignment : integer
+        { XmOVERLAY_ALIGN_FILL; XmOVERLAY_ALIGN_START; XmOVERLAY_ALIGN_CENTER; XmOVERLAY_ALIGN_END; };
+    RowActionsSide : integer
+        { XmROW_ACTIONS_SIDE_START; XmROW_ACTIONS_SIDE_END; };
+    SegmentedOverflow : integer
+        { XmSEGMENTED_OVERFLOW_CLIP; };
+    SplitResizePolicy : integer
+        { XmSPLIT_RESIZE_PROPORTIONAL; XmSPLIT_RESIZE_KEEP_FIRST; XmSPLIT_RESIZE_KEEP_SECOND; };
+    StackCrossAlignment : integer
+        { XmSTACK_CROSS_START; XmSTACK_CROSS_CENTER; XmSTACK_CROSS_END; XmSTACK_CROSS_STRETCH; XmSTACK_CROSS_INHERIT; };
+    StackMainAlignment : integer
+        { XmSTACK_ALIGN_START; XmSTACK_ALIGN_CENTER; XmSTACK_ALIGN_END; XmSTACK_ALIGN_SPACE_BETWEEN; XmSTACK_ALIGN_SPACE_AROUND; XmSTACK_ALIGN_SPACE_EVENLY; };
+    StackOverflowPolicy : integer
+        { XmSTACK_OVERFLOW_SHRINK; XmSTACK_OVERFLOW_CLIP; };
+    ToastSeverity : integer
+        { XmTOAST_SEVERITY_INFO; XmTOAST_SEVERITY_WARNING; XmTOAST_SEVERITY_ERROR; };
+
+Resource
+    XmNSegmentedAllowClear : Argument { Type = boolean; };
+    XmNSegmentedOverflow : Argument { Type = integer; EnumerationSet = SegmentedOverflow; };
+    XmNSegmentedRtl : Argument { Type = boolean; };
+    XmNSegmentedSelectionCallback : Reason { };
+    XmNSegmentedSpacing : Argument { Type = integer; };
+    XmNautoSuggestCommittedCallback : Reason { };
+    XmNautoSuggestDismissedCallback : Reason { };
+    XmNautoSuggestNoResultsLabel : Argument { Type = string; };
+    XmNautoSuggestQueryChangedCallback : Reason { };
+    XmNavatarInitials : Argument { Type = compound_string; };
+    XmNavatarPixmap : Argument { Type = pixmap; };
+    XmNavatarSize : Argument { Type = integer; };
+    XmNbadgeCount : Argument { Type = integer; };
+    XmNbadgeLabel : Argument { Type = compound_string; };
+    XmNbadgeMaximum : Argument { Type = integer; };
+    XmNbadgeSeverity : Argument { Type = integer; EnumerationSet = BadgeSeverity; };
+    XmNbreadcrumbActivateCallback : Reason { };
+    XmNbreadcrumbCurrentChangedCallback : Reason { };
+    XmNbreadcrumbMaxVisible : Argument { Type = integer; };
+    XmNbreadcrumbRtl : Argument { Type = boolean; };
+    XmNbreadcrumbSeparator : Argument { Type = string; };
+    XmNcalendarActivateCallback : Reason { };
+    XmNcalendarDateChangedCallback : Reason { };
+    XmNcalendarDay : Argument { Type = integer; };
+    XmNcalendarMonth : Argument { Type = integer; };
+    XmNcalendarRtl : Argument { Type = boolean; };
+    XmNcalendarWeekStart : Argument { Type = integer; };
+    XmNcalendarYear : Argument { Type = integer; };
+    XmNchipActivateCallback : Reason { };
+    XmNchipLabel : Argument { Type = compound_string; };
+    XmNchipPixmap : Argument { Type = pixmap; };
+    XmNchipRemovable : Argument { Type = boolean; };
+    XmNchipRemoveCallback : Reason { };
+    XmNcolorPickerPreviewCallback : Reason { };
+    XmNcolorPickerValue : Argument { Type = integer; };
+    XmNcolorPickerValueChangedCallback : Reason { };
+    XmNcommandPaletteDismissCallback : Reason { };
+    XmNcommandPaletteInvokeCallback : Reason { };
+    XmNdataGridEditCommittedCallback : Reason { };
+    XmNdataGridEditFailedCallback : Reason { };
+    XmNdataGridHeaderHeight : Argument { Type = integer; };
+    XmNdataGridRowHeight : Argument { Type = integer; };
+    XmNdataGridRtl : Argument { Type = boolean; };
+    XmNdataGridSelectionCallback : Reason { };
+    XmNdataGridSortCallback : Reason { };
+    XmNdataGridTopRow : Argument { Type = integer; };
+    XmNdataGridVisibleRows : Argument { Type = integer; };
+    XmNdatePickerDateChangedCallback : Reason { };
+    XmNdatePickerDay : Argument { Type = integer; };
+    XmNdatePickerMonth : Argument { Type = integer; };
+    XmNdatePickerOpenChangedCallback : Reason { };
+    XmNdatePickerYear : Argument { Type = integer; };
+    XmNdividerLabel : Argument { Type = compound_string; };
+    XmNdividerOrientation : Argument { Type = integer; EnumerationSet = Orientation; };
+    XmNdividerSpacing : Argument { Type = integer; };
+    XmNdividerThickness : Argument { Type = integer; };
+    XmNdockArea : Constraint { Type = integer; EnumerationSet = DockArea; };
+    XmNdockCenterPolicy : Argument { Type = integer; EnumerationSet = DockCenterPolicy; };
+    XmNdockCornerPolicy : Argument { Type = integer; EnumerationSet = DockCornerPolicy; };
+    XmNdockMaxHeight : Constraint { Type = integer; };
+    XmNdockMaxWidth : Constraint { Type = integer; };
+    XmNdockMinCenterHeight : Argument { Type = integer; };
+    XmNdockMinCenterWidth : Argument { Type = integer; };
+    XmNdockMinHeight : Constraint { Type = integer; };
+    XmNdockMinWidth : Constraint { Type = integer; };
+    XmNdockVisible : Constraint { Type = boolean; };
+    XmNdropHighlightLabel : Argument { Type = compound_string; };
+    XmNdropHighlightState : Argument { Type = integer; EnumerationSet = DropHighlightState; };
+    XmNdropHighlightThickness : Argument { Type = integer; };
+    XmNemptyStateActionCallback : Reason { };
+    XmNemptyStateActionLabel : Argument { Type = compound_string; };
+    XmNemptyStateIcon : Argument { Type = pixmap; };
+    XmNemptyStateMarginHeight : Argument { Type = integer; };
+    XmNemptyStateMarginWidth : Argument { Type = integer; };
+    XmNemptyStateMessage : Argument { Type = compound_string; };
+    XmNemptyStateSpacing : Argument { Type = integer; };
+    XmNexpanded : Argument { Type = boolean; };
+    XmNexpandedCallback : Reason { };
+    XmNflexAlignContent : Argument { Type = integer; EnumerationSet = FlexAlignContent; };
+    XmNflexAlignItems : Argument { Type = integer; EnumerationSet = FlexAlignItems; };
+    XmNflexAlignSelf : Constraint { Type = integer; EnumerationSet = FlexAlignItems; };
+    XmNflexBasis : Constraint { Type = integer; };
+    XmNflexCrossGap : Argument { Type = integer; };
+    XmNflexDirection : Argument { Type = integer; EnumerationSet = FlexDirection; };
+    XmNflexGrow : Constraint { Type = integer; };
+    XmNflexJustifyContent : Argument { Type = integer; EnumerationSet = FlexJustifyContent; };
+    XmNflexMainGap : Argument { Type = integer; };
+    XmNflexMaxHeight : Constraint { Type = integer; };
+    XmNflexMaxWidth : Constraint { Type = integer; };
+    XmNflexMinHeight : Constraint { Type = integer; };
+    XmNflexMinWidth : Constraint { Type = integer; };
+    XmNflexShrink : Constraint { Type = integer; };
+    XmNflexVisible : Constraint { Type = boolean; };
+    XmNflexWrap : Argument { Type = integer; EnumerationSet = FlexWrap; };
+    XmNflyoutDismissCallback : Reason { };
+    XmNflyoutOffsetX : Argument { Type = integer; };
+    XmNflyoutOffsetY : Argument { Type = integer; };
+    XmNflyoutText : Argument { Type = string; };
+    XmNformSectionFooter : Argument { Type = compound_string; };
+    XmNformSectionHeader : Argument { Type = compound_string; };
+    XmNformSectionMarginHeight : Argument { Type = integer; };
+    XmNformSectionMarginWidth : Argument { Type = integer; };
+    XmNformSectionSpacing : Argument { Type = integer; };
+    XmNgridAutoFlow : Argument { Type = integer; EnumerationSet = GridAutoFlow; };
+    XmNgridColumn : Constraint { Type = integer; };
+    XmNgridColumnGap : Argument { Type = integer; };
+    XmNgridColumnSpan : Constraint { Type = integer; };
+    XmNgridColumns : Argument { Type = integer; };
+    XmNgridHomogeneousColumns : Argument { Type = boolean; };
+    XmNgridHomogeneousRows : Argument { Type = boolean; };
+    XmNgridHorizontalAlignment : Constraint { Type = integer; EnumerationSet = GridAlignment; };
+    XmNgridMaxHeight : Constraint { Type = integer; };
+    XmNgridMaxWidth : Constraint { Type = integer; };
+    XmNgridMinHeight : Constraint { Type = integer; };
+    XmNgridMinWidth : Constraint { Type = integer; };
+    XmNgridRow : Constraint { Type = integer; };
+    XmNgridRowGap : Argument { Type = integer; };
+    XmNgridRowSpan : Constraint { Type = integer; };
+    XmNgridRows : Argument { Type = integer; };
+    XmNgridVerticalAlignment : Constraint { Type = integer; EnumerationSet = GridAlignment; };
+    XmNgridVisible : Constraint { Type = boolean; };
+    XmNheaderBarOverflowCallback : Reason { };
+    XmNheaderBarOverflowLabel : Argument { Type = string; };
+    XmNheaderBarOverflowable : Constraint { Type = boolean; };
+    XmNheaderBarPriority : Constraint { Type = integer; };
+    XmNheaderBarShowDivider : Argument { Type = boolean; };
+    XmNheaderBarSlot : Constraint { Type = integer; EnumerationSet = HeaderBarSlot; };
+    XmNheaderBarSubtitle : Argument { Type = compound_string; };
+    XmNheaderBarTitle : Argument { Type = compound_string; };
+    XmNheaderBarTitleAlignment : Argument { Type = integer; EnumerationSet = HeaderBarTitleAlignment; };
+    XmNiconLabelLabel : Argument { Type = compound_string; };
+    XmNiconLabelPixmap : Argument { Type = pixmap; };
+    XmNiconLabelSpacing : Argument { Type = integer; };
+    XmNinfoActionCallback : Reason { };
+    XmNinfoActionLabel : Argument { Type = string; };
+    XmNinfoClosable : Argument { Type = boolean; };
+    XmNinfoDismissCallback : Reason { };
+    XmNinfoMessage : Argument { Type = string; };
+    XmNinfoSeverity : Argument { Type = integer; EnumerationSet = InfoSeverity; };
+    XmNlabeledScaleDragCallback : Reason { };
+    XmNlabeledScaleShowEndpoints : Argument { Type = boolean; };
+    XmNlabeledScaleShowValue : Argument { Type = boolean; };
+    XmNlabeledScaleUnit : Argument { Type = string; };
+    XmNlabeledScaleValueChangedCallback : Reason { };
+    XmNlinkActivateCallback : Reason { };
+    XmNlinkLabel : Argument { Type = compound_string; };
+    XmNlinkTarget : Argument { Type = string; };
+    XmNlinkVisitOnActivate : Argument { Type = boolean; };
+    XmNlinkVisited : Argument { Type = boolean; };
+    XmNnumberInvalidCallback : Reason { };
+    XmNnumberMaximum : Argument { Type = integer; };
+    XmNnumberMinimum : Argument { Type = integer; };
+    XmNnumberPageStep : Argument { Type = integer; };
+    XmNnumberStep : Argument { Type = integer; };
+    XmNnumberValue : Argument { Type = integer; };
+    XmNnumberValueChangedCallback : Reason { };
+    XmNnumberWrap : Argument { Type = boolean; };
+    XmNoverlayHorizontalAlignment : Constraint { Type = integer; EnumerationSet = OverlayAlignment; };
+    XmNoverlayIncludeInSize : Constraint { Type = boolean; };
+    XmNoverlayMarginBottom : Constraint { Type = integer; };
+    XmNoverlayMarginLeft : Constraint { Type = integer; };
+    XmNoverlayMarginRight : Constraint { Type = integer; };
+    XmNoverlayMarginTop : Constraint { Type = integer; };
+    XmNoverlayPassThrough : Constraint { Type = boolean; };
+    XmNoverlayVerticalAlignment : Constraint { Type = integer; EnumerationSet = OverlayAlignment; };
+    XmNoverlayVisible : Constraint { Type = boolean; };
+    XmNoverlayZOrder : Constraint { Type = integer; };
+    XmNprogressIndeterminate : Argument { Type = boolean; };
+    XmNprogressLabelString : Argument { Type = compound_string; };
+    XmNprogressMaximum : Argument { Type = integer; };
+    XmNprogressMinimum : Argument { Type = integer; };
+    XmNprogressTextVisible : Argument { Type = boolean; };
+    XmNprogressValue : Argument { Type = integer; };
+    XmNprogressValueChangedCallback : Reason { };
+    XmNpromptText : Argument { Type = compound_string; };
+    XmNpromptVisible : Argument { Type = boolean; };
+    XmNratingAllowClear : Argument { Type = boolean; };
+    XmNratingCount : Argument { Type = integer; };
+    XmNratingReadonly : Argument { Type = boolean; };
+    XmNratingValue : Argument { Type = integer; };
+    XmNratingValueChangedCallback : Reason { };
+    XmNrowActionsInvokeCallback : Reason { };
+    XmNrowActionsSide : Argument { Type = integer; EnumerationSet = RowActionsSide; };
+    XmNsearchClearButton : Argument { Type = boolean; };
+    XmNsearchClearedCallback : Reason { };
+    XmNsearchCommittedCallback : Reason { };
+    XmNsearchPlaceholder : Argument { Type = compound_string; };
+    XmNsearchQueryChangedCallback : Reason { };
+    XmNsidebarCollapsedWidth : Argument { Type = integer; };
+    XmNsidebarExpanded : Argument { Type = boolean; };
+    XmNsidebarExpandedWidth : Argument { Type = integer; };
+    XmNsidebarToggleCallback : Reason { };
+    XmNskeletonAnimated : Argument { Type = boolean; };
+    XmNskeletonInterval : Argument { Type = integer; };
+    XmNskeletonLabel : Argument { Type = compound_string; };
+    XmNskeletonReducedMotion : Argument { Type = boolean; };
+    XmNspinnerActive : Argument { Type = boolean; };
+    XmNspinnerInterval : Argument { Type = integer; };
+    XmNspinnerLabelString : Argument { Type = compound_string; };
+    XmNspinnerStateChangedCallback : Reason { };
+    XmNsplitDividerThickness : Argument { Type = integer; };
+    XmNsplitDragCallback : Reason { };
+    XmNsplitKeyboardStep : Argument { Type = integer; };
+    XmNsplitLiveResize : Argument { Type = boolean; };
+    XmNsplitPaneCollapsed : Constraint { Type = boolean; };
+    XmNsplitPaneCollapsible : Constraint { Type = boolean; };
+    XmNsplitPaneMaxSize : Constraint { Type = integer; };
+    XmNsplitPaneMinSize : Constraint { Type = integer; };
+    XmNsplitPosition : Argument { Type = integer; };
+    XmNsplitPositionChangedCallback : Reason { };
+    XmNsplitRatio : Argument { Type = integer; };
+    XmNsplitResizePolicy : Argument { Type = integer; EnumerationSet = SplitResizePolicy; };
+    XmNstackCrossAlignment : Constraint { Type = integer; EnumerationSet = StackCrossAlignment; };
+    XmNstackExpand : Constraint { Type = boolean; };
+    XmNstackHomogeneous : Argument { Type = boolean; };
+    XmNstackMainAlignment : Argument { Type = integer; EnumerationSet = StackMainAlignment; };
+    XmNstackMaxHeight : Constraint { Type = integer; };
+    XmNstackMaxWidth : Constraint { Type = integer; };
+    XmNstackMinHeight : Constraint { Type = integer; };
+    XmNstackMinWidth : Constraint { Type = integer; };
+    XmNstackOverflowPolicy : Argument { Type = integer; EnumerationSet = StackOverflowPolicy; };
+    XmNstackVisible : Constraint { Type = boolean; };
+    XmNstackWeight : Constraint { Type = integer; };
+    XmNstatusBarSpacing : Argument { Type = integer; };
+    XmNstepperMaximum : Argument { Type = integer; };
+    XmNstepperMinimum : Argument { Type = integer; };
+    XmNstepperStep : Argument { Type = integer; };
+    XmNstepperValue : Argument { Type = integer; };
+    XmNstepperValueChangedCallback : Reason { };
+    XmNstepperWrap : Argument { Type = boolean; };
+    XmNteachingTipDelay : Argument { Type = integer; };
+    XmNteachingTipDismissCallback : Reason { };
+    XmNteachingTipOffsetX : Argument { Type = integer; };
+    XmNteachingTipOffsetY : Argument { Type = integer; };
+    XmNteachingTipText : Argument { Type = compound_string; };
+    XmNteachingTipTitle : Argument { Type = compound_string; };
+    XmNtimePickerActivateCallback : Reason { };
+    XmNtimePickerFormat24Hour : Argument { Type = boolean; };
+    XmNtimePickerHour : Argument { Type = integer; };
+    XmNtimePickerMinute : Argument { Type = integer; };
+    XmNtimePickerSecond : Argument { Type = integer; };
+    XmNtimePickerValueChangedCallback : Reason { };
+    XmNtoastActionCallback : Reason { };
+    XmNtoastActionLabel : Argument { Type = compound_string; };
+    XmNtoastDismissCallback : Reason { };
+    XmNtoastMessage : Argument { Type = compound_string; };
+    XmNtoastSeverity : Argument { Type = integer; EnumerationSet = ToastSeverity; };
+    XmNtoastTimeout : Argument { Type = integer; };
+    XmNtoolbarActivateCallback : Reason { };
+    XmNtoolbarOverflowLabel : Argument { Type = string; };
+    XmNtoolbarSpacing : Argument { Type = integer; };
+    XmNtreeViewExpansionCallback : Reason { };
+    XmNtreeViewIndent : Argument { Type = integer; };
+    XmNtreeViewRowHeight : Argument { Type = integer; };
+    XmNtreeViewRtl : Argument { Type = boolean; };
+    XmNtreeViewSelectionCallback : Reason { };
+    XmNtreeViewTopRow : Argument { Type = integer; };
+    XmNtreeViewVisibleRows : Argument { Type = integer; };
+
+Class XmAutoSuggestBox : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateAutoSuggestBox;
+    Resources {
+        XmNautoSuggestNoResultsLabel;
+        XmNautoSuggestQueryChangedCallback;
+        XmNautoSuggestCommittedCallback;
+        XmNautoSuggestDismissedCallback;
+    };
+};
+
+Class XmAvatar : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateAvatar;
+    Resources {
+        XmNavatarInitials;
+        XmNavatarPixmap;
+        XmNavatarSize;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+    };
+};
+
+Class XmBadge : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateBadge;
+    Resources {
+        XmNbadgeLabel;
+        XmNbadgeCount;
+        XmNbadgeMaximum;
+        XmNbadgeSeverity;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+    };
+};
+
+Class XmBreadcrumbBar : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateBreadcrumbBar;
+    Resources {
+        XmNbreadcrumbMaxVisible;
+        XmNbreadcrumbSeparator;
+        XmNbreadcrumbRtl;
+        XmNbreadcrumbActivateCallback;
+        XmNbreadcrumbCurrentChangedCallback;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmCalendar : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateCalendar;
+    Resources {
+        XmNcalendarYear;
+        XmNcalendarMonth;
+        XmNcalendarDay;
+        XmNcalendarWeekStart;
+        XmNcalendarRtl;
+        XmNcalendarDateChangedCallback;
+        XmNcalendarActivateCallback;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmChip : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateChip;
+    Resources {
+        XmNchipLabel;
+        XmNchipPixmap;
+        XmNchipRemovable;
+        XmNchipActivateCallback;
+        XmNchipRemoveCallback;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmColorPicker : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateColorPicker;
+    Resources {
+        XmNcolorPickerValue;
+        XmNcolorPickerPreviewCallback;
+        XmNcolorPickerValueChangedCallback;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNshadowThickness;
+        XmNspacing;
+    };
+};
+
+Class XmCommandPalette : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateCommandPalette;
+    Resources {
+        XmNcommandPaletteInvokeCallback;
+        XmNcommandPaletteDismissCallback;
+    };
+};
+
+Class XmDataGrid : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateDataGrid;
+    Resources {
+        XmNdataGridHeaderHeight;
+        XmNdataGridRowHeight;
+        XmNdataGridVisibleRows;
+        XmNdataGridTopRow;
+        XmNdataGridRtl;
+        XmNdataGridSelectionCallback;
+        XmNdataGridSortCallback;
+        XmNdataGridEditCommittedCallback;
+        XmNdataGridEditFailedCallback;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmDatePicker : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateDatePicker;
+    Resources {
+        XmNdatePickerYear;
+        XmNdatePickerMonth;
+        XmNdatePickerDay;
+        XmNdatePickerDateChangedCallback;
+        XmNdatePickerOpenChangedCallback;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmDisclosure : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateDisclosure;
+    Resources {
+        XmNexpanded;
+        XmNlabelString;
+        XmNexpandedCallback;
+        XmNmarginWidth;
+        XmNmarginHeight;
+        XmNspacing;
+    };
+};
+
+Class XmDivider : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateDivider;
+    Resources {
+        XmNdividerLabel;
+        XmNdividerOrientation;
+        XmNdividerThickness;
+        XmNdividerSpacing;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+    };
+};
+
+Class XmDockLayout : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateDockLayout;
+    Resources {
+        XmNspacing;
+        XmNmarginWidth;
+        XmNmarginHeight;
+        XmNdockCornerPolicy;
+        XmNdockCenterPolicy;
+        XmNdockMinCenterWidth;
+        XmNdockMinCenterHeight;
+        XmNtraversalOn;
+        XmNshadowThickness;
+        XmNdockArea;
+        XmNdockVisible;
+        XmNdockMinWidth;
+        XmNdockMinHeight;
+        XmNdockMaxWidth;
+        XmNdockMaxHeight;
+    };
+    Controls {
+        AllWidgetsAndGadgets;
+    };
+};
+
+Class XmDropHighlight : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateDropHighlight;
+    Resources {
+        XmNdropHighlightState;
+        XmNdropHighlightThickness;
+        XmNdropHighlightLabel;
+        XmNfontList;
+        XmNrenderTable;
+    };
+};
+
+Class XmEmptyState : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateEmptyState;
+    Resources {
+        XmNemptyStateIcon;
+        XmNemptyStateMessage;
+        XmNemptyStateActionLabel;
+        XmNemptyStateActionCallback;
+        XmNemptyStateMarginWidth;
+        XmNemptyStateMarginHeight;
+        XmNemptyStateSpacing;
+    };
+};
+
+Class XmFlexLayout : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateFlexLayout;
+    Resources {
+        XmNflexDirection;
+        XmNflexWrap;
+        XmNflexJustifyContent;
+        XmNflexAlignItems;
+        XmNflexAlignContent;
+        XmNflexMainGap;
+        XmNflexCrossGap;
+        XmNmarginWidth;
+        XmNmarginHeight;
+        XmNtraversalOn;
+        XmNshadowThickness;
+        XmNflexGrow;
+        XmNflexShrink;
+        XmNflexBasis;
+        XmNflexAlignSelf;
+        XmNflexMinWidth;
+        XmNflexMinHeight;
+        XmNflexMaxWidth;
+        XmNflexMaxHeight;
+        XmNflexVisible;
+    };
+    Controls {
+        AllWidgetsAndGadgets;
+    };
+};
+
+Class XmFlyout : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateFlyout;
+    Resources {
+        XmNflyoutText;
+        XmNflyoutOffsetX;
+        XmNflyoutOffsetY;
+        XmNflyoutDismissCallback;
+        XmNtraversalOn;
+    };
+};
+
+Class XmFormSection : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateFormSection;
+    Resources {
+        XmNformSectionHeader;
+        XmNformSectionFooter;
+        XmNformSectionMarginWidth;
+        XmNformSectionMarginHeight;
+        XmNformSectionSpacing;
+    };
+};
+
+Class XmGridLayout : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateGridLayout;
+    Resources {
+        XmNgridColumns;
+        XmNgridRows;
+        XmNgridColumnGap;
+        XmNgridRowGap;
+        XmNgridAutoFlow;
+        XmNgridHomogeneousColumns;
+        XmNgridHomogeneousRows;
+        XmNmarginWidth;
+        XmNmarginHeight;
+        XmNtraversalOn;
+        XmNshadowThickness;
+        XmNgridRow;
+        XmNgridColumn;
+        XmNgridRowSpan;
+        XmNgridColumnSpan;
+        XmNgridHorizontalAlignment;
+        XmNgridVerticalAlignment;
+        XmNgridVisible;
+        XmNgridMinWidth;
+        XmNgridMinHeight;
+        XmNgridMaxWidth;
+        XmNgridMaxHeight;
+    };
+    Controls {
+        AllWidgetsAndGadgets;
+    };
+};
+
+Class XmHeaderBar : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateHeaderBar;
+    Resources {
+        XmNheaderBarTitle;
+        XmNheaderBarSubtitle;
+        XmNheaderBarTitleAlignment;
+        XmNheaderBarShowDivider;
+        XmNheaderBarOverflowLabel;
+        XmNheaderBarOverflowCallback;
+        XmNmarginWidth;
+        XmNmarginHeight;
+        XmNspacing;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNshadowThickness;
+        XmNheaderBarSlot;
+        XmNheaderBarOverflowable;
+        XmNheaderBarPriority;
+    };
+    Controls {
+        AllWidgetsAndGadgets;
+    };
+};
+
+Class XmIconLabel : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateIconLabel;
+    Resources {
+        XmNiconLabelLabel;
+        XmNiconLabelPixmap;
+        XmNiconLabelSpacing;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+    };
+};
+
+Class XmInfoBar : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateInfoBar;
+    Resources {
+        XmNinfoMessage;
+        XmNinfoSeverity;
+        XmNinfoClosable;
+        XmNinfoActionLabel;
+        XmNinfoDismissCallback;
+        XmNinfoActionCallback;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmLabeledScale : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateLabeledScale;
+    Resources {
+        XmNlabelString;
+        XmNminimum;
+        XmNmaximum;
+        XmNvalue;
+        XmNdecimalPoints;
+        XmNscaleMultiple;
+        XmNorientation;
+        XmNprocessingDirection;
+        XmNlabeledScaleUnit;
+        XmNlabeledScaleShowEndpoints;
+        XmNlabeledScaleShowValue;
+        XmNlabeledScaleValueChangedCallback;
+        XmNlabeledScaleDragCallback;
+        XmNspacing;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNshadowThickness;
+    };
+};
+
+Class XmLink : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateLink;
+    Resources {
+        XmNlinkLabel;
+        XmNlinkTarget;
+        XmNlinkVisited;
+        XmNlinkVisitOnActivate;
+        XmNlinkActivateCallback;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+    };
+};
+
+Class XmNumberBox : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateNumberBox;
+    Resources {
+        XmNnumberMinimum;
+        XmNnumberMaximum;
+        XmNnumberValue;
+        XmNnumberStep;
+        XmNnumberPageStep;
+        XmNnumberWrap;
+        XmNnumberValueChangedCallback;
+        XmNnumberInvalidCallback;
+        XmNspacing;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNshadowThickness;
+    };
+};
+
+Class XmOverlayLayout : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateOverlayLayout;
+    Resources {
+        XmNmarginWidth;
+        XmNmarginHeight;
+        XmNtraversalOn;
+        XmNshadowThickness;
+        XmNoverlayZOrder;
+        XmNoverlayHorizontalAlignment;
+        XmNoverlayVerticalAlignment;
+        XmNoverlayMarginLeft;
+        XmNoverlayMarginRight;
+        XmNoverlayMarginTop;
+        XmNoverlayMarginBottom;
+        XmNoverlayVisible;
+        XmNoverlayPassThrough;
+        XmNoverlayIncludeInSize;
+    };
+    Controls {
+        AllWidgetsAndGadgets;
+    };
+};
+
+Class XmProgressBar : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateProgressBar;
+    Resources {
+        XmNrenderTable;
+        XmNprogressMinimum;
+        XmNprogressMaximum;
+        XmNprogressValue;
+        XmNprogressIndeterminate;
+        XmNprogressLabelString;
+        XmNprogressTextVisible;
+        XmNprogressValueChangedCallback;
+        XmNspacing;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmProgressRing : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateProgressRing;
+    Resources {
+        XmNfontList;
+        XmNrenderTable;
+        XmNprogressMinimum;
+        XmNprogressMaximum;
+        XmNprogressValue;
+        XmNprogressIndeterminate;
+        XmNprogressLabelString;
+        XmNprogressTextVisible;
+        XmNprogressValueChangedCallback;
+        XmNspacing;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmPrompt : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreatePrompt;
+    Resources {
+        XmNpromptText;
+        XmNpromptVisible;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+    };
+};
+
+Class XmRatingControl : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateRatingControl;
+    Resources {
+        XmNratingCount;
+        XmNratingValue;
+        XmNratingAllowClear;
+        XmNratingReadonly;
+        XmNratingValueChangedCallback;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmRowActions : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateRowActions;
+    Resources {
+        XmNrowActionsSide;
+        XmNrowActionsInvokeCallback;
+    };
+};
+
+Class XmSearchBox : Widget {
+    SuperClass = XmTextField;
+    ConvenienceFunction = XmCreateSearchBox;
+    Resources {
+        XmNsearchPlaceholder;
+        XmNsearchClearButton;
+        XmNsearchQueryChangedCallback;
+        XmNsearchCommittedCallback;
+        XmNsearchClearedCallback;
+    };
+};
+
+Class XmSegmentedControl : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateSegmentedControl;
+    Resources {
+        XmNSegmentedAllowClear;
+        XmNSegmentedRtl;
+        XmNSegmentedOverflow;
+        XmNSegmentedSpacing;
+        XmNSegmentedSelectionCallback;
+    };
+};
+
+Class XmSidebar : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateSidebar;
+    Resources {
+        XmNlabelString;
+        XmNsidebarExpandedWidth;
+        XmNsidebarCollapsedWidth;
+        XmNsidebarExpanded;
+        XmNsidebarToggleCallback;
+    };
+};
+
+Class XmSkeleton : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateSkeleton;
+    Resources {
+        XmNskeletonLabel;
+        XmNskeletonAnimated;
+        XmNskeletonReducedMotion;
+        XmNskeletonInterval;
+    };
+};
+
+Class XmSpinner : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateSpinner;
+    Resources {
+        XmNfontList;
+        XmNrenderTable;
+        XmNspinnerActive;
+        XmNspinnerInterval;
+        XmNspinnerLabelString;
+        XmNspinnerStateChangedCallback;
+        XmNspacing;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmSplitLayout : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateSplitLayout;
+    Resources {
+        XmNorientation;
+        XmNsplitDividerThickness;
+        XmNsplitPosition;
+        XmNsplitRatio;
+        XmNsplitResizePolicy;
+        XmNsplitKeyboardStep;
+        XmNsplitLiveResize;
+        XmNsplitPositionChangedCallback;
+        XmNsplitDragCallback;
+        XmNmarginWidth;
+        XmNmarginHeight;
+        XmNtraversalOn;
+        XmNshadowThickness;
+        XmNsplitPaneMinSize;
+        XmNsplitPaneMaxSize;
+        XmNsplitPaneCollapsible;
+        XmNsplitPaneCollapsed;
+    };
+    Controls {
+        AllWidgetsAndGadgets;
+    };
+};
+
+Class XmStackLayout : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateStackLayout;
+    Resources {
+        XmNorientation;
+        XmNspacing;
+        XmNmarginWidth;
+        XmNmarginHeight;
+        XmNstackMainAlignment;
+        XmNstackCrossAlignment;
+        XmNstackHomogeneous;
+        XmNstackOverflowPolicy;
+        XmNtraversalOn;
+        XmNshadowThickness;
+        XmNstackVisible;
+        XmNstackExpand;
+        XmNstackWeight;
+        XmNstackMinWidth;
+        XmNstackMinHeight;
+        XmNstackMaxWidth;
+        XmNstackMaxHeight;
+    };
+    Controls {
+        AllWidgetsAndGadgets;
+    };
+};
+
+Class XmStatusBar : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateStatusBar;
+    Resources {
+        XmNstatusBarSpacing;
+    };
+};
+
+Class XmStepper : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateStepper;
+    Resources {
+        XmNstepperMinimum;
+        XmNstepperMaximum;
+        XmNstepperValue;
+        XmNstepperStep;
+        XmNstepperWrap;
+        XmNstepperValueChangedCallback;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNshadowThickness;
+        XmNspacing;
+    };
+};
+
+Class XmTeachingTip : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateTeachingTip;
+    Resources {
+        XmNteachingTipTitle;
+        XmNteachingTipText;
+        XmNteachingTipOffsetX;
+        XmNteachingTipOffsetY;
+        XmNteachingTipDelay;
+        XmNteachingTipDismissCallback;
+        XmNtraversalOn;
+    };
+};
+
+Class XmTimePicker : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateTimePicker;
+    Resources {
+        XmNtimePickerHour;
+        XmNtimePickerMinute;
+        XmNtimePickerSecond;
+        XmNtimePickerFormat24Hour;
+        XmNtimePickerValueChangedCallback;
+        XmNtimePickerActivateCallback;
+        XmNfontList;
+        XmNrenderTable;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmToast : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateToast;
+    Resources {
+        XmNtoastMessage;
+        XmNtoastActionLabel;
+        XmNtoastSeverity;
+        XmNtoastTimeout;
+        XmNtoastActionCallback;
+        XmNtoastDismissCallback;
+    };
+};
+
+Class XmToggleSwitch : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateToggleSwitch;
+    Resources {
+        XmNfontList;
+        XmNrenderTable;
+        XmNset;
+        XmNlabelString;
+        XmNvalueChangedCallback;
+        XmNspacing;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmToolbar : Widget {
+    SuperClass = XmManager;
+    ConvenienceFunction = XmCreateToolbar;
+    Resources {
+        XmNtoolbarSpacing;
+        XmNtoolbarOverflowLabel;
+        XmNtoolbarActivateCallback;
+    };
+};
+
+Class XmTreeView : Widget {
+    SuperClass = XmPrimitive;
+    ConvenienceFunction = XmCreateTreeView;
+    Resources {
+        XmNselectColor;
+        XmNtreeViewIndent;
+        XmNtreeViewRowHeight;
+        XmNtreeViewVisibleRows;
+        XmNtreeViewTopRow;
+        XmNtreeViewRtl;
+        XmNfontList;
+        XmNrenderTable;
+        XmNactivateCallback;
+        XmNtreeViewSelectionCallback;
+        XmNtreeViewExpansionCallback;
+        XmNtraversalOn;
+        XmNhighlightThickness;
+    };
+};
+
+Class XmFlowLayout : Widget {
+    SuperClass = XmFlexLayout;
+    ConvenienceFunction = XmCreateFlowLayout;
+    Controls {
+        AllWidgetsAndGadgets;
+    };
+};

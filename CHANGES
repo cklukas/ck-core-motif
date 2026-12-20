@@ -1,3 +1,23 @@
+- `tools/wml/motif.wml`, `tools/wml/wmldbcreate.c`, `clients/uil/UilData.c`,
+  `clients/uil/UilSymDef.h`, `lib/Mrm/Mrminit.c`, `docs/components.md`,
+  `.github/workflows/build.yml`, `tests/automated/additive-widgets.uil`,
+  `tests/automated/check-uil-additive-widgets.c`,
+  `tests/automated/run-uil-additive-widgets.py`:
+  - Register all 46 CK Core Motif ABI 9 additive widgets and layout managers
+    (plus the `XmFlowLayout` convenience alias for `XmCreateFlowLayout`) along
+    with their 23 enumeration sets and 258 public Argument/Constraint/Reason
+    resources in `tools/wml/motif.wml`, include `<Xm/XmAll.h>` in
+    `wmldbcreate.c` and `UilData.c`, and register all 47 constructors in
+    `MrmInitialize()` (`lib/Mrm/Mrminit.c`) so `.uil` files can instantiate
+    them directly and fetch them via `MrmFetchWidget`.
+  - Fix a latent signed-`char` overflow in `clients/uil/UilSymDef.h`
+    (`sym_entry_header_type.b_tag` and `b_type` changed from `char` to
+    `unsigned char`) so UIL widget object codes `>= 128` (starting with
+    `sym_k_XmToggleSwitch_object`) no longer sign-extend to negative indices in
+    `uil_widget_compr` / `uil_urm_variant` / `uil_gadget_variants`.
+  - Add end-to-end UIL/WMD/Mrm regression `run-uil-additive-widgets.py`
+    (exercising all 47 classes, enums, dual Argument+Constraint resources, and
+    callbacks on Xvfb under ASan+UBSan) and wire it into CI.
 - `docs/index.md`, `docs/reference-overview.md`, `docs/components.md`,
   `docs/modern-gallery.md`, `README.md`:
   - Refresh top-level documentation from native ABI epoch 8 to native ABI epoch

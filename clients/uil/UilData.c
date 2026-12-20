@@ -64,6 +64,7 @@ static char rcsid[] = "$TOG: UilData.c /main/14 1999/04/16 10:41:44 mgreess $"
 
 
 
+#include <Xm/XmAll.h>
 #include <Xm/MwmUtil.h> /* For MWM_*_* defines. */
 
 #include "UilDefI.h"

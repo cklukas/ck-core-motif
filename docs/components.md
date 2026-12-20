@@ -22,7 +22,11 @@ They separate immutable values and lifetime rules from application behavior.
 All 113 public widget classes (historical Motif classes plus the additive ABI 9
 controls and layout managers) are catalogued and demonstrated live in the
 [component gallery](modern-gallery.md) (`ckmotif-gallery`) and
-[component catalogue](modern-gallery-components.md).
+[component catalogue](modern-gallery-components.md). All 46 additive widgets and
+layout managers (plus the `XmFlowLayout` convenience alias) are registered in
+WML/UIL (`tools/wml/motif.wml`) and `MrmInitialize()` (`lib/Mrm/Mrminit.c`) so
+`.uil` interfaces can instantiate them directly and set their resources, enums,
+callbacks, and layout constraints.
 
 ### Layout managers
 
