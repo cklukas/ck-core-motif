@@ -1,3 +1,18 @@
+- `Makefile.am`, `tools/wml/Makefile.am`,
+  `tests/automated/check-extra-dist.py`:
+  - Remove 718 missing/archived `docs/*.md` paths from root `Makefile.am`
+    `EXTRA_DIST`, distribute the 14 consolidated
+    `docs/bugfix-notes-archive*.md` archives, and replace non-portable
+    wildcard/`$(wildcard ...)` expressions for `docs/gallery-screenshots` and
+    `docs/periodic-screenshots` with VPATH-portable directory entries.
+  - Add missing `wmluiltok.l` to `tools/wml/Makefile.am` `EXTRA_DIST` so
+    tarballs unpacked by `make distcheck` can regenerate `wmluiltok.c` cleanly.
+  - Add `tests/automated/check-extra-dist.py` to enforce that every
+    `Makefile.am` `EXTRA_DIST` path exists and avoids wildcards; qualified both
+    default (`--enable-demos`) and full-feature hardened (`--disable-demos
+    --enable-xft --enable-unicode-text --enable-atspi --enable-svg
+    --enable-xlibre-dpi --enable-cxx-support --enable-hardening`)
+    `make distcheck` on Debian 13 AArch64.
 - `lib/Xm/TextStrSo.c`, `lib/Xm/XmString.c`,
   `demos/programs/airport/Makefile.am`,
   `tests/automated/run-airport-behavior.py`,

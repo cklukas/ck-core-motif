@@ -1,6 +1,6 @@
 MAINTAINERCLEANFILES = Makefile.in
 
-EXTRA_DIST = README wmllex.l motif.wml Uil.y docs/wml-build.md
+EXTRA_DIST = README wmllex.l wmluiltok.l motif.wml Uil.y docs/wml-build.md
 
 AM_YFLAGS = -d
 #AM_LFLAGS = -l
