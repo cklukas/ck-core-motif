@@ -14,6 +14,7 @@
 #include <Xm/SegmentedControl.h>
 #include <Xm/TabStack.h>
 #include <Xm/Toolbar.h>
+#include <Xm/HeaderBar.h>
 #include <Xm/TreeView.h>
 #include <Xm/DataGrid.h>
 #include <Xm/LabeledScale.h>
@@ -272,6 +273,7 @@ gallery_attach_public_callback(Widget example, XtCallbackProc callback,
         XmNactivateCallback, XmNvalueChangedCallback, XmNselectionCallback,
         XmNtreeViewSelectionCallback, "dataGridSelectionCallback",
         XmNexpandedCallback, XmNtoolbarActivateCallback,
+        XmNheaderBarOverflowCallback,
         "commandPaletteInvokeCallback", "rowActionsInvokeCallback",
         XmNtoastActionCallback,
         XmNstepperValueChangedCallback, XmNlabeledScaleValueChangedCallback,
@@ -824,6 +826,46 @@ gallery_create_component_example(Widget parent, WidgetClass class,
         item.id = "save"; item.label = label; item.kind = XmSTATUS_BAR_ITEM_TEXT;
         example = XtVaCreateManagedWidget((char *)name, class, parent, NULL);
         XmStatusBarSetItems(example, &item, 1);
+        /* GALLERY-SOURCE-END */
+    } else if (class == xmHeaderBarWidgetClass) {
+        /* GALLERY-SOURCE-BEGIN: construction xmHeaderBarWidgetClass */
+        XmString subtitle = XmStringCreateLocalized((char *)"Synced · 3 files");
+        XmString back_lbl = XmStringCreateLocalized((char *)"Back");
+        XmString share_lbl = XmStringCreateLocalized((char *)"Share");
+        XmString save_lbl = XmStringCreateLocalized((char *)"Save");
+        Widget back_btn, share_btn, save_btn;
+        label = XmStringCreateLocalized((char *)"Project Notes");
+        example = XtVaCreateManagedWidget((char *)name, class, parent,
+            XmNheaderBarTitle, label,
+            XmNheaderBarSubtitle, subtitle,
+            XmNwidth, 520,
+            NULL);
+        back_btn = XtVaCreateManagedWidget("back", xmPushButtonWidgetClass, example,
+            XmNlabelString, back_lbl,
+            XmNheaderBarSlot, XmHEADER_BAR_SLOT_LEADING,
+            XmNheaderBarOverflowable, False,
+            NULL);
+        share_btn = XtVaCreateManagedWidget("share", xmPushButtonWidgetClass, example,
+            XmNlabelString, share_lbl,
+            XmNheaderBarSlot, XmHEADER_BAR_SLOT_TRAILING,
+            XmNheaderBarOverflowable, True,
+            XmNheaderBarPriority, 1,
+            NULL);
+        save_btn = XtVaCreateManagedWidget("save", xmPushButtonWidgetClass, example,
+            XmNlabelString, save_lbl,
+            XmNheaderBarSlot, XmHEADER_BAR_SLOT_TRAILING,
+            XmNheaderBarOverflowable, True,
+            XmNheaderBarPriority, 2,
+            NULL);
+        if (callback) {
+            XtAddCallback(back_btn, XmNactivateCallback, callback, client_data);
+            XtAddCallback(share_btn, XmNactivateCallback, callback, client_data);
+            XtAddCallback(save_btn, XmNactivateCallback, callback, client_data);
+        }
+        XmStringFree(subtitle);
+        XmStringFree(back_lbl);
+        XmStringFree(share_lbl);
+        XmStringFree(save_lbl);
         /* GALLERY-SOURCE-END */
     } else if (class == xmDisclosureWidgetClass || class == xmSidebarWidgetClass) {
         /* GALLERY-SOURCE-BEGIN: construction xmDisclosureWidgetClass xmSidebarWidgetClass */

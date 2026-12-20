@@ -290,6 +290,14 @@ window evidence matrix and an explicit shell-boundary ownership model.  The
 existing `XmToolbar` and `XmSidebar` remain the supported client-area
 composition points and do not imply title-bar integration.
 
+**Update (2026-12-20):** An additive, strictly client-area `XmHeaderBar`
+composite (`lib/Xm/HeaderBar.h`, `docs/header-bar.md`) is now shipped under
+WP-40 for in-client leading controls, centered/aligned title and subtitle,
+trailing controls, and narrow-width overflow into a standard Motif menu.  The
+defer decision above remains in force for window-manager title-bar/frame
+replacement: `XmHeaderBar` never modifies WM decorations, `_MOTIF_WM_HINTS`,
+or shell boundaries.
+
 ## `heap-alloc-alignment.md`
 
 # Legacy heap allocation alignment

@@ -1040,6 +1040,20 @@
       "disposition": "planned-example"
     },
     {
+      "id": "xm.headerbarwidgetclass",
+      "header": "lib/Xm/HeaderBar.h",
+      "class_symbol": "xmHeaderBarWidgetClass",
+      "kind": "widget",
+      "constructible": true,
+      "category": "layout",
+      "construction_owner": "gallery.component.headerbarwidgetclass",
+      "source_fragment": "gallery.source.headerbarwidgetclass",
+      "interaction_scenario": "gallery.interaction.headerbarwidgetclass",
+      "docs_anchor": "gallery.component.headerbarwidgetclass",
+      "screenshot_scenario": "gallery.screenshot.headerbarwidgetclass",
+      "disposition": "planned-example"
+    },
+    {
       "id": "xm.autosuggestboxwidgetclass",
       "header": "lib/Xm/AutoSuggestBox.h",
       "class_symbol": "xmAutoSuggestBoxWidgetClass",

@@ -1690,4 +1690,8 @@ EXTRA_DIST += tests/automated/check-extra-dist.py \
               docs/labeled-scale.md \
               tests/automated/check-labeled-scale.c \
               tests/automated/run-labeled-scale.py \
-              tests/automated/check-labeled-scale-public-api.py
+              tests/automated/check-labeled-scale-public-api.py \
+              docs/header-bar.md \
+              tests/automated/check-header-bar.c \
+              tests/automated/run-header-bar.py \
+              tests/automated/check-header-bar-client-only.py

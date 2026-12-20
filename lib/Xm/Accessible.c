@@ -54,6 +54,7 @@
 #include <Xm/StatusBar.h>
 #include <Xm/Toolbar.h>
 #include <Xm/SidebarP.h>
+#include <Xm/HeaderBarP.h>
 #include <Xm/AutoSuggestBox.h>
 #include <Xm/NumberBoxP.h>
 #include <Xm/PushB.h>
@@ -2000,6 +2001,30 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
     i->role = XmACCESSIBLE_PANEL;
     i->action_count = 1;
     local = XtNewString("Sidebar");
+  }
+  if (XmIsHeaderBar(w)) {
+    XmHeaderBarWidget hb = (XmHeaderBarWidget)w;
+    i->role = XmACCESSIBLE_PANEL;
+    i->action_count = 0;
+    if (hb->header_bar.title && !XmStringEmpty(hb->header_bar.title)) {
+      XtFree(local);
+      local = XmStringUnparse(hb->header_bar.title, NULL, XmCHARSET_TEXT,
+                              XmCHARSET_TEXT, NULL, 0, XmOUTPUT_ALL);
+    }
+    if (!local || !*local) {
+      XtFree(local);
+      local = XtNewString("Header bar");
+    }
+    if (hb->header_bar.subtitle && !XmStringEmpty(hb->header_bar.subtitle)) {
+      char *sub = XmStringUnparse(hb->header_bar.subtitle, NULL,
+                                  XmCHARSET_TEXT, XmCHARSET_TEXT,
+                                  NULL, 0, XmOUTPUT_ALL);
+      if (sub && *sub) {
+        XtFree(i->description);
+        i->description = locale_utf8(sub);
+      }
+      XtFree(sub);
+    }
   }
   if (XmIsAutoSuggestBox(w)) {
     i->role = XmACCESSIBLE_PANEL;

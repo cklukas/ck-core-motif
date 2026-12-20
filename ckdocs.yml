@@ -103,6 +103,7 @@ nav:
       - docs/fontselector-sanitizer-boundary.md
       - docs/form-section.md
       - docs/gallery-ui-validation.md
+      - docs/header-bar.md
       - docs/icon-label-divider.md
       - docs/labeled-scale.md
       - docs/link.md

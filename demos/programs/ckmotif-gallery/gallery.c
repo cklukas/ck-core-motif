@@ -723,6 +723,12 @@ static Boolean invoke_component_callback(Widget component, GalleryState *state)
         int min_v = 0, max_v = 0, val = XmLabeledScaleGetValue(component);
         XmLabeledScaleGetRange(component, &min_v, &max_v);
         XmLabeledScaleSetValue(component, val < max_v ? val + 1 : min_v, True);
+    } else if (XmIsHeaderBar(component)) {
+        Widget save_btn = XtNameToWidget(component, (char *)"save");
+        if (save_btn && XtHasCallbacks(save_btn, XmNactivateCallback) == XtCallbackHasSome)
+            XtCallCallbacks(save_btn, XmNactivateCallback, NULL);
+        else
+            return False;
     } else if (XtHasCallbacks(component, XmNactivateCallback) == XtCallbackHasSome)
         XtCallCallbacks(component, XmNactivateCallback, NULL);
     else if (XtHasCallbacks(component, XmNvalueChangedCallback) == XtCallbackHasSome)

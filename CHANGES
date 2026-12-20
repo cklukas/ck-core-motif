@@ -1,3 +1,23 @@
+- `lib/Xm/HeaderBar.h`, `lib/Xm/HeaderBarP.h`, `lib/Xm/HeaderBar.c`,
+  `lib/Xm/Accessible.c`, `lib/Xm/Appearance.c`, `lib/Xm/Makefile.am`,
+  `lib/Xm/XmAll.h`, `lib/Xm/libXm.elist`, `lib/Xm/xmstring.list.in`,
+  `demos/programs/ckmotif-gallery/`, `docs/header-bar.md`,
+  `docs/bugfix-notes-archive-10.md`, `docs/modern-gallery-manifest.*`,
+  `docs/modern-gallery-components.md`, `docs/gallery-screenshots/`,
+  `ckdocs.yml`, `Makefile.am`, `modernization_plan.md`,
+  `tests/automated/check-header-bar.c`, `tests/automated/run-header-bar.py`,
+  `tests/automated/check-header-bar-client-only.py`:
+  - Add WP-40 client-area `XmHeaderBar` composite with constraint-managed
+    leading/trailing controls (`XmNheaderBarSlot`, `XmHeaderBarPackStart`,
+    `XmHeaderBarPackEnd`), centered/aligned title+subtitle or custom title
+    widget, priority-based narrow-width overflow into a synchronized Motif
+    popup menu (`XmNheaderBarOverflowable`, `XmNheaderBarPriority`,
+    `XmNheaderBarOverflowCallback`, `XmHeaderBarInvokeOverflowChild`),
+    gadget-control overflow support, live overflow-item label/sensitivity
+    synchronization, optional bottom divider, RTL mirroring,
+    appearance/density/DPI reflow, `XmACCESSIBLE_PANEL` accessibility
+    projection, gallery demo/screenshot coverage, and installed-prefix
+    hardening + ASan/UBSan tests, without modifying window-manager decorations.
 - `lib/Xm/LabeledScale.h`, `lib/Xm/LabeledScaleP.h`, `lib/Xm/LabeledScale.c`,
   `lib/Xm/Accessible.c`, `lib/Xm/Appearance.c`, `lib/Xm/Makefile.am`,
   `lib/Xm/XmAll.h`, `lib/Xm/libXm.elist`, `lib/Xm/xmstring.list.in`,

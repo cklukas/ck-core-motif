@@ -1235,6 +1235,25 @@ NlabeledScaleValueChangedCallback
 CLabeledScaleDragCallback
 NlabeledScaleDragCallback
 
+CHeaderBarTitle
+NheaderBarTitle
+CHeaderBarSubtitle
+NheaderBarSubtitle
+CHeaderBarTitleAlignment
+NheaderBarTitleAlignment
+CHeaderBarShowDivider
+NheaderBarShowDivider
+CHeaderBarOverflowLabel
+NheaderBarOverflowLabel
+CHeaderBarOverflowCallback
+NheaderBarOverflowCallback
+CHeaderBarSlot
+NheaderBarSlot
+CHeaderBarOverflowable
+NheaderBarOverflowable
+CHeaderBarPriority
+NheaderBarPriority
+
 #table _XmStrings20
 
 NtearOffTitle

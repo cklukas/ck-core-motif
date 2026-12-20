@@ -1743,25 +1743,28 @@ visual fixtures.
 **Complete when:** each shipped composite has a narrow client-area contract;
 legacy MainWindow, menu, toolbar and shell behavior remain unchanged.
 
-**Status (2026-10-25):** `XmStatusBar` is implemented as the first bounded
-application-chrome composite.  It copies item IDs and labels, renders text or
-progress indicators, keeps higher-priority items visible under constrained
-width, reports overflow count, exposes a named accessibility panel and tears
-down its owned children safely.  Its installed fixture and toolbar/sidebar
-work remain separate packages.  The installed fixture passes 13 checks.
-`XmToolbar` is implemented as the second package: it copies action IDs,
-labels and shortcut text, keeps explicitly non-overflowable actions in the
-strip, moves lower-priority overflowable actions into an ordinary Motif menu,
-preserves application dispatch and exposes a named toolbar panel.  Its
-installed fixture passes 13 checks; collapsible-sidebar work remains separate.
-`XmSidebar` is implemented as the bounded toggle/content composite with
-explicit content host ownership, expanded/collapsed widths, Ctrl+M keyboard
-toggle and restoration of focus into content after expansion.  Its installed
-fixture passes 13 checks; adaptive navigation remains application-owned.
-The header-bar evaluation is closed as a documented **defer**: ordinary Xt/X11
-does not define portable ownership of window-manager decorations or title-bar
-input.  See `docs/header-bar-decision.md`; reopening requires a versioned
-server/desktop contract and real-window evidence.
+**Status (2026-12-20):** complete across all four client-area composites
+(`XmStatusBar`, `XmToolbar`, `XmSidebar`, and `XmHeaderBar`).
+`XmStatusBar` copies item IDs and labels, renders text or progress indicators,
+keeps higher-priority items visible under constrained width, reports overflow
+count, exposes a named accessibility panel and tears down its owned children
+safely (13 checks).  `XmToolbar` copies action IDs, labels and shortcut text,
+keeps explicitly non-overflowable actions in the strip, moves lower-priority
+overflowable actions into an ordinary Motif menu, preserves application
+dispatch and exposes a named toolbar panel (13 checks).  `XmSidebar` provides
+the bounded toggle/content composite with explicit content host ownership,
+expanded/collapsed widths, Ctrl+M keyboard toggle and restoration of focus
+into content after expansion (13 checks); adaptive navigation remains
+application-owned.  The additive client-area `XmHeaderBar` composite provides
+constraint-managed leading/trailing controls, centered or aligned title and
+subtitle (or a custom title widget), priority-ordered narrow-width overflow
+into a standard Motif popup menu, RTL mirroring, appearance/density/DPI
+reflow, `XmACCESSIBLE_PANEL` accessibility projection, gallery demo/screenshot
+coverage, and installed-prefix hardening + ASan/UBSan tests (`docs/header-bar.md`,
+`tests/automated/run-header-bar.py`,
+`tests/automated/check-header-bar-client-only.py`), while leaving window-manager
+title-bar/frame decoration ownership untouched (historical WM-decoration defer
+retained in `docs/bugfix-notes-archive-10.md`).
 
 Appearance and scalable assets are intentionally the first delivery track: they
 produce user-visible improvement while preserving the established programming
