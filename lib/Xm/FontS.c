@@ -28,6 +28,7 @@
 #include <strings.h>
 #ifdef USE_XFT
 #include <X11/Xft/Xft.h>
+#include <fontconfig/fcfreetype.h>
 #endif
 
 #define dbg() fprintf(stderr, "file: %s - XtWidgetToApplicationContext() on line: %d\n", __FILE__, __LINE__);

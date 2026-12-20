@@ -1,3 +1,14 @@
+- `lib/Xm/FontS.c`, `tests/automated/check-xlibre-multihead.c`,
+  `.github/workflows/build.yml`:
+  - Include `<fontconfig/fcfreetype.h>` in `lib/Xm/FontS.c` under `USE_XFT` so
+    `FcFreeTypeQuery()` stays declared under Fontconfig 2.18+ (including
+    XQuartz 2.8.7 / Homebrew on macOS).
+  - Cancel unfired wake-up timers in `check-xlibre-multihead.c`'s `pump_until`
+    loop (`XtRemoveTimeOut`) so expired timers do not pile up and starve
+    `_XmXlibreDpiWork` work procedures under load.
+  - Install `locales` in the Debian 13 `tsan-prefix` job (needed by
+    `widget-regressions`'s `de_DE.UTF-8` `localedef` check) and consolidate
+    container failure logs under a single `${{ runner.temp }}/ci-logs` path.
 - `.github/workflows/build.yml`, `docs/ci.md`, `modernization_plan.md`:
   - Add `wayland-simd-multihead` (`debian:trixie` container, `arm64` + `x86_64`)
     exercising `run-wayland-render-simd.py`, `run-xlibre-multihead.py`, and
