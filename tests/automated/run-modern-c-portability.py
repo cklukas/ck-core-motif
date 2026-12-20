@@ -82,9 +82,11 @@ def main():
         masked = re.sub(r'/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'',
                         lambda match: " " * len(match[0]), source, flags=re.S)
         functions = []
-        for name in ["StrToOct", "StrToHex", "StrToNum", "ParseWmFuncNbrArg",
-                     "ParseWmFuncGrpArg", "ParseKeySym"]:
-            match = re.search(r"(?m)^static Boolean " + name + r"\s*\([^;{}]*\)\s*\{", masked)
+        for ret_type, name in [("size_t", "CopyParsedToken"),
+                               ("Boolean", "StrToOct"), ("Boolean", "StrToHex"),
+                               ("Boolean", "StrToNum"), ("Boolean", "ParseWmFuncNbrArg"),
+                               ("Boolean", "ParseWmFuncGrpArg"), ("Boolean", "ParseKeySym")]:
+            match = re.search(r"(?m)^static " + ret_type + r"\s+" + name + r"\s*\([^;{}]*\)\s*\{", masked)
             if match is None:
                 raise RuntimeError("missing Mwm parser implementation: " + name)
             depth, end = 1, match.end()

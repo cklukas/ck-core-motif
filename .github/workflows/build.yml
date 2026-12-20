@@ -96,25 +96,30 @@ jobs:
             tail -n 200 config.log
             exit 1
           fi
-          for component in bindings bitmaps config localized lib include tools/wml clients/xmbind clients/uil clients/mwm demos/programs/ckmotif-gallery; do
+          for component in bindings bitmaps config localized lib include tools/wml clients/xmbind clients/uil clients/mwm demos/programs/ckmotif-gallery demos/programs/periodic; do
             if ! make -j6 -C "$component" >> "$logs/make.log" 2>&1; then
               tail -n 400 "$logs/make.log"
               exit 1
             fi
-            make -j1 -C "$component" install >> "$logs/install.log" 2>&1
+            if [ "$component" != "demos/programs/periodic" ]; then
+              make -j1 -C "$component" install >> "$logs/install.log" 2>&1
+            fi
           done
           make -j1 install-ckmotifxxincludeHEADERS install-pkgconfigDATA >> "$logs/install.log" 2>&1
           test -e "$prefix/lib/libXm.so.9"
           test -x "$prefix/bin/uil"
           test -x "$prefix/bin/ckmotif-gallery"
-      - name: Run the installed-prefix tests
+          test -e "$RUNNER_TEMP/motif-build/demos/programs/periodic/periodic.uid"
+      - name: Run the installed-prefix and build-tree tests
         run: |
           set -eu
           mkdir "$RUNNER_TEMP/suite-tmp"
           export TMPDIR="$RUNNER_TEMP/suite-tmp"
           export CC='${{ matrix.cc }}'
           export CXX='${{ matrix.cxx }}'
-          python3 tests/automated/run-suite.py "$RUNNER_TEMP/motif" "$RUNNER_TEMP/suite"
+          python3 tests/automated/run-suite.py \
+            "$RUNNER_TEMP/motif" "$RUNNER_TEMP/suite" \
+            --build-dir "$RUNNER_TEMP/motif-build"
       - name: Run sanitized C++ support-library check (WP-09)
         run: |
           set -eu
@@ -151,6 +156,224 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: logs-${{ matrix.arch }}-${{ matrix.cc }}
+          path: |
+            ${{ runner.temp }}/motif-logs
+            ${{ runner.temp }}/suite
+            ${{ runner.temp }}/motif-build/config.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  corefont-non-svg:
+    name: Core-font / non-SVG (${{ matrix.arch }}, GCC)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - arch: x86_64
+            runner: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            at-spi2-core autoconf automake bison build-essential dbus dbus-daemon \
+            flex gcc-14 g++-14 libatspi2.0-dev libdbus-1-dev libjpeg-dev libpixman-1-dev \
+            libpng-dev libtool libx11-dev libxcursor-dev libxext-dev libxfixes-dev \
+            libxinerama-dev libxmu-dev libxpm-dev libxrandr-dev libxrender-dev \
+            libxt-dev libxtst-dev m4 pkg-config python3 x11-apps x11-utils xauth \
+            xbitmaps xfonts-100dpi xfonts-75dpi xfonts-base xfonts-utils xvfb
+      - name: Build and install core-font / non-SVG Motif with hardening
+        run: |
+          set -eu
+          prefix="$RUNNER_TEMP/motif"
+          logs="$RUNNER_TEMP/motif-logs"
+          mkdir "$RUNNER_TEMP/motif-build" "$logs"
+          autoreconf -fi > "$logs/autogen.log" 2>&1
+          cd "$RUNNER_TEMP/motif-build"
+          if ! "$GITHUB_WORKSPACE/configure" --prefix="$prefix" \
+            CC=gcc-14 CXX=g++-14 \
+            --disable-demos --disable-static --disable-xft --disable-svg \
+            --disable-unicode-text --enable-atspi --enable-xlibre-dpi \
+            --enable-hardening \
+            CFLAGS='-std=c23 -O2 -g0' CXXFLAGS='-O2 -g0' > "$logs/configure.log" 2>&1; then
+            tail -n 200 config.log
+            exit 1
+          fi
+          for component in bindings bitmaps config localized lib include tools/wml clients/xmbind clients/uil clients/mwm demos/programs/periodic; do
+            if ! make -j6 -C "$component" >> "$logs/make.log" 2>&1; then
+              tail -n 400 "$logs/make.log"
+              exit 1
+            fi
+            if [ "$component" != "demos/programs/periodic" ]; then
+              make -j1 -C "$component" install >> "$logs/install.log" 2>&1
+            fi
+          done
+          test -e "$prefix/lib/libXm.so.9"
+          test -e "$RUNNER_TEMP/motif-build/demos/programs/periodic/periodic.uid"
+      - name: Run core-font / non-SVG Periodic, Scale, Dialog, and NO_MULTIBYTE checks
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/suite-tmp" "$RUNNER_TEMP/suite"
+          export TMPDIR="$RUNNER_TEMP/suite-tmp"
+          export CC=gcc-14
+          export CXX=g++-14
+          python3 tests/automated/run-periodic-appearance.py \
+            --build "$RUNNER_TEMP/motif-build" \
+            --out "$RUNNER_TEMP/suite/periodic-appearance"
+          python3 tests/automated/run-periodic-menu-actions.py \
+            --build "$RUNNER_TEMP/motif-build" \
+            --out "$RUNNER_TEMP/suite/periodic-menu-actions"
+          python3 tests/automated/run-modern-scale.py \
+            --prefix "$RUNNER_TEMP/motif" \
+            --out "$RUNNER_TEMP/suite/modern-scale"
+          python3 tests/automated/run-dialog-icons.py \
+            --build "$RUNNER_TEMP/motif-build" \
+            --out "$RUNNER_TEMP/suite/dialog-icons" \
+            --expect-unavailable
+          make -C "$RUNNER_TEMP/motif-build/lib/Xm" XmString.lo \
+            CFLAGS='-std=c23 -O2 -g0 -DNO_MULTIBYTE' -B
+      - name: Upload the failure logs
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: corefont-logs-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/motif-logs
+            ${{ runner.temp }}/suite
+            ${{ runner.temp }}/motif-build/config.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  sanitized-prefix:
+    name: Sanitized installed-prefix (${{ matrix.arch }}, ASan+UBSan)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - arch: x86_64
+            runner: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install build and sanitizer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            at-spi2-core autoconf automake bison build-essential clang-19 dbus dbus-daemon \
+            flex fonts-dejavu-core fonts-lohit-deva fonts-noto-color-emoji \
+            fonts-wqy-microhei gcc-14 g++-14 gir1.2-atspi-2.0 gir1.2-glib-2.0 \
+            libatspi2.0-dev libclang-rt-19-dev libdbus-1-dev libfontconfig-dev \
+            libfreetype-dev libharfbuzz-dev libicu-dev libjpeg-dev libpixman-1-dev \
+            libpng-dev librsvg2-dev libtool libx11-dev libxcursor-dev libxext-dev \
+            libxfixes-dev libxft-dev libxinerama-dev libxmu-dev libxpm-dev \
+            libxrandr-dev libxrender-dev libxt-dev libxtst-dev llvm-19 m4 pkg-config \
+            python3 python3-gi x11-apps x11-utils xauth xbitmaps xfonts-100dpi \
+            xfonts-75dpi xfonts-base xfonts-utils xvfb
+      - name: Build and install sanitized CK Core Motif prefix
+        run: |
+          set -eu
+          prefix="$RUNNER_TEMP/motif"
+          logs="$RUNNER_TEMP/motif-logs"
+          mkdir "$RUNNER_TEMP/motif-build" "$logs"
+          autoreconf -fi > "$logs/autogen.log" 2>&1
+          cd "$RUNNER_TEMP/motif-build"
+          if ! "$GITHUB_WORKSPACE/configure" --prefix="$prefix" \
+            CC=gcc-14 CXX=g++-14 \
+            --disable-demos --disable-static --enable-xft --enable-unicode-text \
+            --enable-atspi --enable-svg --enable-xlibre-dpi --enable-cxx-support \
+            --enable-hardening --enable-sanitizers=address,undefined \
+            CFLAGS='-std=c23 -O1 -g' CXXFLAGS='-O1 -g' > "$logs/configure.log" 2>&1; then
+            tail -n 200 config.log
+            exit 1
+          fi
+          export ASAN_OPTIONS='detect_leaks=0'
+          export UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1'
+          for component in bindings bitmaps config localized lib include tools/wml clients/xmbind clients/uil clients/mwm; do
+            if ! make -j6 -C "$component" >> "$logs/make.log" 2>&1; then
+              tail -n 400 "$logs/make.log"
+              exit 1
+            fi
+            make -j1 -C "$component" install >> "$logs/install.log" 2>&1
+          done
+          make -j1 install-ckmotifxxincludeHEADERS install-pkgconfigDATA >> "$logs/install.log" 2>&1
+          test -e "$prefix/lib/libXm.so.9"
+      - name: Run sanitized parser-bounds, accessibility, DnD/clipboard, and core widget suites
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/suite-tmp" "$RUNNER_TEMP/suite" "$RUNNER_TEMP/san-bin"
+          export TMPDIR="$RUNNER_TEMP/suite-tmp"
+          export CLANG=clang-19
+          export ASAN_SYMBOLIZER_PATH=/usr/lib/llvm-19/bin/llvm-symbolizer
+          for s in \
+            run-xmstring-stream-bounds.py \
+            run-resconvert-list-bounds.py \
+            run-mrm-literal-bounds.py \
+            run-mrm-icon-bounds.py \
+            run-mrm-value-bounds.py; do
+            name="${s%.py}"
+            python3 "tests/automated/$s" "$RUNNER_TEMP/suite/$name"
+          done
+          gcc_path="$(command -v gcc-14)"
+          gxx_path="$(command -v g++-14)"
+          for name in cc gcc; do
+            printf '#!/bin/sh\nexec "%s" -fsanitize=address,undefined -fno-omit-frame-pointer "$@"\n' "$gcc_path" \
+              > "$RUNNER_TEMP/san-bin/$name"
+            chmod +x "$RUNNER_TEMP/san-bin/$name"
+          done
+          for name in c++ g++; do
+            printf '#!/bin/sh\nexec "%s" -fsanitize=address,undefined -fno-omit-frame-pointer "$@"\n' "$gxx_path" \
+              > "$RUNNER_TEMP/san-bin/$name"
+            chmod +x "$RUNNER_TEMP/san-bin/$name"
+          done
+          export PATH="$RUNNER_TEMP/san-bin:$PATH"
+          export CC="$RUNNER_TEMP/san-bin/cc"
+          export CXX="$RUNNER_TEMP/san-bin/c++"
+          export ASAN_OPTIONS='halt_on_error=1:detect_leaks=0'
+          export UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1'
+          python3 tests/automated/run-wsm-wire-validation.py
+          python3 tests/automated/run-suite.py "$RUNNER_TEMP/motif" "$RUNNER_TEMP/suite/installed" --only \
+            accessibility-dialog-regression \
+            accessibility-menu-regressions \
+            accessible-protocol-roles \
+            auto-atspi-bridge \
+            numeric-accessibility \
+            tree-view-accessibility \
+            dnd-cancel \
+            dnd-cross-process \
+            dnd-multiple-targets \
+            dnd-source-cancel \
+            dnd-transfer \
+            dnd-transfer-cancel \
+            dropsite-lifecycle \
+            simpledrop \
+            unicode-clipboard-regressions \
+            xdnd-interop-wp50 \
+            widget-regressions \
+            modern-scale \
+            live-appearance \
+            live-appearance-gadget \
+            display-scale-override \
+            display-scale-reentrant \
+            display-scale-scrolled \
+            list-selection-regressions \
+            list-unicode-regressions \
+            compound-text-regressions \
+            nontext-unicode-regressions \
+            dialog-argcount-regressions \
+            dialog-count-regressions
+      - name: Upload the failure logs
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: sanitized-logs-${{ matrix.arch }}
           path: |
             ${{ runner.temp }}/motif-logs
             ${{ runner.temp }}/suite

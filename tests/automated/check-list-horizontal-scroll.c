@@ -36,7 +36,8 @@ int main(int argc, char **argv)
     display = XtDisplay(shell);
     scrolled = XmCreateScrolledWindow(shell, (char *)"scrolled", NULL, 0);
     XtManageChild(scrolled);
-    list = XmCreateList(scrolled, (char *)"list", NULL, 0);
+    list = XtVaCreateWidget("list", xmListWidgetClass, scrolled,
+                            XmNlistSizePolicy, XmCONSTANT, NULL);
     long_item = XmStringCreateLocalized((char *)
         "A very long list item that forces horizontal scrolling across the viewport");
     long_items[0] = long_item;

@@ -114,6 +114,7 @@ int main(int argc, char **argv)
     value = XmSearchBoxGetString(search);
     CHECK(commits == 2 && value != NULL && strcmp(value, "Apple") == 0);
     XtFree(value);
+    CHECK(dismissals == 2);
     XmAccessibilityDestroy(accessibility);
 
     XmSearchBoxSetString(search, "zz");
@@ -122,7 +123,7 @@ int main(int argc, char **argv)
     CHECK(XmAutoSuggestBoxSetSuggestions(box, NULL, 0, generation));
     CHECK(XmAutoSuggestBoxGetSuggestionCount(box) == 0);
     XmAutoSuggestBoxDismiss(box, NULL);
-    CHECK(dismissals == 2);
+    CHECK(dismissals == 3);
 
     accessibility = XmAccessibilityCreate(shell, "AutoSuggestBoxTest");
     CHECK(accessibility != NULL);

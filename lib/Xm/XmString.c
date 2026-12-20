@@ -3165,8 +3165,8 @@ _XmStringCharacterCount(XtPointer text,
 	  return byte_count;
 	else {
 	  int cnt = 0;
-	  int len;
 #ifndef NO_MULTIBYTE
+	  int len;
 	  while (byte_count > 0 && (len = mblen(s, MB_CUR_MAX)) > 0) {
 	    cnt++;
 	    s += len;

@@ -1,3 +1,40 @@
+- `.github/workflows/build.yml`, `tests/automated/run-suite.py`,
+  `lib/Xm/DragC.c`, `lib/Xm/MessageB.c`, `lib/Xm/XmString.c`,
+  `tests/automated/check-auto-suggest-box.c`,
+  `tests/automated/check-list-horizontal-scroll.c`,
+  `tests/automated/check-stepper-native.c`, `tests/automated/check-toolbar.c`,
+  `tests/automated/run-modern-c-portability.py`,
+  `tests/automated/run-mwm-accelerator-text-bounds.py`,
+  `tests/automated/run-mwm-numeric-keysym.py`,
+  `docs/accessibility-journey-matrix.md`, `docs/ci.md`, `docs/status.md`:
+  - Fix heap-use-after-free in `lib/Xm/DragC.c` `FinishAction()` caught by the
+    new sanitized DnD CI suite (`dnd-source-cancel`): clear
+    `dc->drag.currReceiverInfo->frame = 0` before `DropStartTimeout()` can
+    destroy and free the drag context.
+  - Fix `lib/Xm/MessageB.c` `GetMsgBoxPixmap()` so Motif's own installed
+    legacy `${includedir}/X11/bitmaps/xm_*` files no longer shadow embedded
+    40x40 scalable SVG `dialog_*` icons when `SVG_SUPPORTED` is enabled, while
+    preserving explicit `XmInstallImage("xm_*")` overrides via
+    `_XmInImageCache()`.
+  - Fix unused `int len;` in `lib/Xm/XmString.c` (`_XmStringCharacterCount`)
+    under `-DNO_MULTIBYTE --enable-hardening`.
+  - Extend `tests/automated/run-suite.py` with `--build-dir` and support for
+    `MOTIF_TEST_PREFIX`, `PREFIX OUTPUT_DIR`, `--out`, `--uil`, and standalone
+    unit/Periodic/additive-widget runners (expanding automated coverage from
+    166 to 253 suites per CI leg) and align drifted test harnesses
+    (`check-auto-suggest-box.c`, `check-list-horizontal-scroll.c`,
+    `check-stepper-native.c`, `check-toolbar.c`, `run-modern-c-portability.py`,
+    `run-mwm-accelerator-text-bounds.py`, `run-mwm-numeric-keysym.py`).
+  - Add `corefont-non-svg` (`--disable-xft --disable-svg`, Periodic 28-step
+    appearance, Periodic menu actions, `run-modern-scale.py`, non-SVG
+    `run-dialog-icons.py`, and `-DNO_MULTIBYTE` compile check) and
+    `sanitized-prefix` (`--enable-sanitizers=address,undefined` across all 5
+    parser-bounds suites, `run-wsm-wire-validation.py`, and 29 installed
+    accessibility, DnD/clipboard, and core widget suites) jobs across `arm64`
+    and `x86_64` in `.github/workflows/build.yml`.
+  - Record the passed GitHub Actions `Build` run `50574236537` (`69a7a4e85`,
+    6/6 jobs across `arm64` and `x86_64`) in
+    `docs/accessibility-journey-matrix.md` and `docs/status.md`.
 - `tests/automated/check-mwm-binding-buffer-lifetime.py`,
   `tests/automated/check-mwm-binding-buffer-size.py`,
   `tests/automated/check-mwm-root-menu-fallback.py`,

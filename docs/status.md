@@ -23,8 +23,13 @@ for both `build-test` and `fuzz-replay`. Verified locally on Debian 13 AArch64
 2026-12-20) across both GCC and Clang, including 166/166 `run-suite.py` tests,
 `run-cpp-support-prototype.py --sanitize` (`g++` and `clang++`), all 11
 `libFuzzer` corpus replays (70 inputs), and `check-native-features.py`
-accessibility/IME suites; live `x86_64` runner receipts are produced on GitHub
-Actions `ubuntu-24.04`.
+accessibility/IME suites. Live `x86_64` and `arm64` GitHub Actions receipts
+passed 6/6 jobs in `Build` run `50574236537` on commit
+`69a7a4e855ebef410f29e1231b02019db2f4b7b4` (`2026-12-20T03:11:20Z`–`03:28:15Z`,
+`ubuntu-24.04` and `ubuntu-24.04-arm`, GCC 14 and Clang 19: jobs
+`156052886516`, `156052886486`, `156052886542`, `156052886449`,
+`156052886204`, and `156052886526`, including `163 passed, 0 failed` per leg,
+sanitized `ckmotif++-9`, gallery suite, and all 11 fuzz corpus replays).
 
 The legacy-composite scale and appearance parity increment (2026-11-29) extends
 `lib/Xm/Appearance.c` and adds live geometry refreshers (`_XmIconBoxRefreshGeometry`,

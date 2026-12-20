@@ -31,13 +31,16 @@ GCC 14 and Clang 19. Each run
 2. builds and installs the components `bindings`, `bitmaps`, `config`,
    `localized`, `lib`, `include`, `tools/wml`, `clients/xmbind`, `clients/uil`,
    `clients/mwm` and `demos/programs/ckmotif-gallery` (plus the `ckmotif++`
-   headers and pkg-config metadata) into a private prefix, with at most six
-   parallel jobs;
-3. runs `tests/automated/run-suite.py` against that prefix, including headless
-   `WP-06` IME qualification (`run-ime-local-compose.py`,
-   `run-ime-ibus-service.py`), `WP-07` AT-SPI/Orca+eSpeak-NG native journeys
-   (`run-accessibility-orca-journey.py`), and `WP-09` C++ lifecycle checks
-   (`run-cpp-support-prototype.py`);
+   headers and pkg-config metadata) into a private prefix, and builds
+   `demos/programs/periodic` (`periodic.uid`) for the Periodic UIL tests, with
+   at most six parallel jobs;
+3. runs `tests/automated/run-suite.py --build-dir ...` against that prefix and
+   build tree, exercising installed-prefix suites, standalone additive-widget
+   and unit runners, build-tree widget/appearance tests, Periodic appearance
+   and menu-action tests, headless `WP-06` IME qualification
+   (`run-ime-local-compose.py`, `run-ime-ibus-service.py`), `WP-07`
+   AT-SPI/Orca+eSpeak-NG native journeys (`run-accessibility-orca-journey.py`),
+   and `WP-09` C++ lifecycle checks (`run-cpp-support-prototype.py`);
 4. runs `tests/automated/run-cpp-support-prototype.py --cxx <compiler>
    --sanitize` (`WP-09` AddressSanitizer and UndefinedBehaviorSanitizer with
    leak detection enabled);
@@ -48,22 +51,50 @@ GCC 14 and Clang 19. Each run
    `run-gallery-dialog-shell.py`).
 
 The driver runs the `run-*.py` scripts of `tests/automated` one at a time. The
-scripts compile and link against the installed headers and libraries, so they
-test what `make install` produces and not a build tree. A script is run when it
-takes only the prefix and a results directory; scripts that need other inputs
-(a build tree, a binary, a display) are listed as skipped, and the driver prints
-how many there were. Each script starts its own X server with `xvfb-run`.
+scripts compile and link against the installed headers and libraries (and, when
+`--build-dir` is passed, build-tree objects and `periodic.uid`). Scripts that
+require separate inputs (gallery binaries already tested in step 5, screenshot
+capture tools, caller-owned `DISPLAY`, macOS-only audits, or standalone
+sanitized source harnesses run by the sanitized leg) are listed as skipped, and
+the driver prints how many there were. Each script starts its own X server with
+`xvfb-run`.
 The exit status is 1 when any script that ran fails or exceeds its timeout
 (900 seconds by default). Run it locally the same way:
 
 ```sh
-python3 tests/automated/run-suite.py PREFIX RESULTS --only action-icons
+python3 tests/automated/run-suite.py PREFIX RESULTS --build-dir BUILD --only action-icons
 ```
 
 `--only` limits the run to the named tests and `--resume` continues a run that
 stopped. `RESULTS/summary.tsv` has one line per script (name, status, seconds)
 and `RESULTS/NAME.log` holds its output. A failed job uploads these files and the
 configure and build logs as the artifact `logs-<arch>-<compiler>`.
+
+## Core-font / non-SVG matrix
+
+The `corefont-non-svg` job runs on `arm64` (`ubuntu-24.04-arm`) and `x86_64`
+(`ubuntu-24.04`) with GCC 14 and `--disable-xft --disable-svg
+--disable-unicode-text --enable-atspi --enable-xlibre-dpi --enable-hardening`.
+It builds and installs the toolkit plus `demos/programs/periodic`, then runs
+`run-periodic-appearance.py` (all 28 appearance/scale/DPI steps),
+`run-periodic-menu-actions.py` (light, dark, scaled, and classic menu
+profiles), `run-modern-scale.py` (including `XmFONT_IS_FONTSET` readouts),
+`run-dialog-icons.py --expect-unavailable` (bitmap dialog fallback), and a
+`-DNO_MULTIBYTE` hardened compile check on `lib/Xm/XmString.c`.
+
+## Sanitized installed-prefix matrix
+
+The `sanitized-prefix` job runs on `arm64` (`ubuntu-24.04-arm`) and `x86_64`
+(`ubuntu-24.04`) with GCC 14 and `--enable-hardening
+--enable-sanitizers=address,undefined` (`-std=c23 -O1 -g`). It installs an
+isolated sanitized prefix and exercises the 5 Clang ASan+UBSan parser-bounds
+suites (`run-xmstring-stream-bounds.py`, `run-resconvert-list-bounds.py`,
+`run-mrm-literal-bounds.py`, `run-mrm-icon-bounds.py`,
+`run-mrm-value-bounds.py`), `run-wsm-wire-validation.py`, and 29 installed
+ASan+UBSan suites covering accessibility, DnD/clipboard, and core widget
+regressions (`UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`,
+`ASAN_OPTIONS=halt_on_error=1:detect_leaks=0` for X11/Fontconfig/Xt external
+exit allocations).
 
 ## Fuzz corpus replay
 

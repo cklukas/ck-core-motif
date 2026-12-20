@@ -90,11 +90,19 @@ int main(int argc, char **argv)
     {
         Widget button = XmToolbarGetActionButton(toolbar, 0, False);
         XtWidgetGeometry request = {0}, reply = {0};
-        CHECK(button != NULL);
+        XtGeometryHandler gm =
+            ((CompositeWidgetClass)XtClass(toolbar))->composite_class.geometry_manager;
+        CHECK(button != NULL && gm != NULL);
         request.request_mode = CWWidth | CWHeight;
         request.width = button->core.width;
         request.height = button->core.height;
-        CHECK(XtMakeGeometryRequest(button, &request, &reply) == XtGeometryDone);
+        CHECK(XtMakeGeometryRequest(button, &request, &reply) == XtGeometryYes);
+        /* Verify the composite geometry manager directly: matching non-query
+         * requests return XtGeometryDone (which Xt maps to XtGeometryYes for
+         * XtMakeGeometryRequest callers) and query-only requests return Yes. */
+        CHECK(gm(button, &request, &reply) == XtGeometryDone);
+        request.request_mode = CWWidth | CWHeight | XtCWQueryOnly;
+        CHECK(gm(button, &request, &reply) == XtGeometryYes);
     }
 
     XmToolbarInvoke(toolbar, 1, NULL);

@@ -28,7 +28,7 @@ button(val,ButtonPress,True);button(val,ButtonRelease,True);CHECK(XmStepperGetVa
 button(inc,ButtonPress,True);CHECK(XmStepperGetValue(s)==0);button(inc,ButtonRelease,True);CHECK(XmStepperGetValue(s)==1 && changes==before+1);
 button(dec,ButtonPress,True);button(dec,ButtonRelease,False);CHECK(XmStepperGetValue(s)==1);
 button(dec,ButtonPress,True);button(dec,ButtonRelease,True);CHECK(XmStepperGetValue(s)==0);
-key(inc,XK_Up);CHECK(XmStepperGetValue(s)==1);key(dec,XK_Left);CHECK(XmStepperGetValue(s)==0);settle(app,d);CHECK(s->core.width==width);
+key(inc,XK_Up);CHECK(XmStepperGetValue(s)==1);key(dec,rtl?XK_Right:XK_Left);CHECK(XmStepperGetValue(s)==0);settle(app,d);CHECK(s->core.width==width);
 XtSetSensitive(s,False);button(inc,ButtonPress,True);button(inc,ButtonRelease,True);key(inc,XK_Up);CHECK(XmStepperGetValue(s)==0);XtSetSensitive(s,True);
 button(inc,ButtonPress,True);XtSetSensitive(s,False);XtSetSensitive(s,True);button(inc,ButtonRelease,True);CHECK(XmStepperGetValue(s)==0);
 XmStepperSetValue(s,100,False);CHECK(!XtIsSensitive(inc) && XtIsSensitive(dec));XmStepperSetValue(s,-100,False);CHECK(!XtIsSensitive(dec) && XtIsSensitive(inc));XtVaSetValues(s,XmNstepperWrap,True,NULL);CHECK(XtIsSensitive(dec));button(dec,ButtonPress,True);button(dec,ButtonRelease,True);CHECK(XmStepperGetValue(s)==100);

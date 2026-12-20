@@ -15,16 +15,23 @@ technology behavior. A provider fixture is not a screen-reader pass by itself.
 | Disclosure | Role, expanded state, action and destruction fixtures pass | Orca announces expanded and collapsed transitions in `run-accessibility-orca-journey.py`. | Broad assistive-client interaction. |
 | ScrollBar | Value, orientation, range and action fixtures pass | Under Orca, keyboard `Right`, `Ctrl+Right` and `Left` adjustments update AT-SPI `org.a11y.atspi.Value.CurrentValue` (`+1`, `+11`, `+10`) and emit matching `PropertyChange:accessible-value` signals while Orca announces `"Zoom level horizontal scroll bar"`. | Continuous drag adjustment and additional screen readers. |
 
-The current AArch64 installed ABI 9 cohort runs real D-Bus/AT-SPI observers and
+The current installed ABI 9 cohort runs real D-Bus/AT-SPI observers and
 the expanded headless Orca/eSpeak-NG journey through `run-suite.py`
 (`tests/automated/run-accessibility-orca-journey.py`), and `.github/workflows/build.yml`
-wires the same suite onto both `ubuntu-24.04-arm` (`arm64`) and `ubuntu-24.04`
-(`x86_64`) CI runners. Local verification in this cohort executed on Debian 13
-AArch64; live `x86_64` CI results are produced when the workflow runs on
-`ubuntu-24.04`. It still does not claim all desktop screen-readers, candidate
-panels, full desktop application workflows, or matrix-wide sanitizer exit
-ownership. The detailed provider and lifetime contracts remain in
-`docs/accessibility.md`; aggregate admission limits remain in `docs/status.md`.
+executes the same suite across both `ubuntu-24.04-arm` (`arm64`) and `ubuntu-24.04`
+(`x86_64`) CI runners with GCC 14 and Clang 19. In addition to local Debian 13
+AArch64 verification below, GitHub Actions `Build` run `50574236537` on commit
+`69a7a4e855ebef410f29e1231b02019db2f4b7b4` (`2026-12-20T03:11:20Z`–`03:28:15Z`)
+passed all 6/6 jobs — `Build and test (x86_64, GCC)` (`156052886516`),
+`Build and test (x86_64, Clang)` (`156052886486`), `Build and test (arm64, GCC)`
+(`156052886542`), `Build and test (arm64, Clang)` (`156052886449`), and
+`Fuzz corpus replay` on both `x86_64` (`156052886204`) and `arm64`
+(`156052886526`) — including `run-accessibility-orca-journey.py` under Orca 46 on
+Ubuntu 24.04 `x86_64` and `arm64`. It still does not claim all desktop
+screen-readers, candidate panels, full desktop application workflows, or
+matrix-wide sanitizer exit ownership. The detailed provider and lifetime
+contracts remain in `docs/accessibility.md`; aggregate admission limits remain
+in `docs/status.md`.
 
 ## ABI 9 keyboard and speech journey
 
@@ -79,10 +86,11 @@ Alongside it, `check-native-features.py` passed `abi`, `local-compose`,
 
 This qualifies the expanded native-control surfaces (including PopupMenu,
 modal Dialog, ScrollBar adjustments, and per-edit Text/TextField signals) on
-the tested AArch64 ABI 9 cohort and wires the same automated suite onto the
-`ubuntu-24.04` `x86_64` CI leg. It does not claim other screen readers,
-candidate panels, full desktop applications, human usability, or matrix-wide
-sanitizer exit ownership.
+both Debian 13 AArch64 (Orca 48) and Ubuntu 24.04 `x86_64`/`arm64` (Orca 46,
+GitHub Actions run `50574236537` on `69a7a4e855ebef410f29e1231b02019db2f4b7b4`,
+jobs `156052886516`, `156052886486`, `156052886542`, and `156052886449`). It
+does not claim other screen readers, candidate panels, full desktop
+applications, human usability, or matrix-wide sanitizer exit ownership.
 
 ## 2026-10-25 native Orca/eSpeak receipt
 

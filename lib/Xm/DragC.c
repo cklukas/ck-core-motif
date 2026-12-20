@@ -3258,6 +3258,7 @@ FinishAction(
     }
 
     if (dc->drag.currReceiverInfo) {
+       dc->drag.currReceiverInfo->frame = 0;
        if (dc->drag.currReceiverInfo->window) {
 	  Boolean isXdndTarget = (dc->drag.currReceiverInfo->shell == NULL) &&
 	      ((dc->drag.currReceiverInfo->flags & 0x80) != 0);
@@ -3293,7 +3294,6 @@ FinishAction(
 	      DropStartTimeout((XtPointer)dc, NULL);
 	  }
 	}
-       dc->drag.currReceiverInfo->frame = 0;
      } else {
        /* Cleanup anyway */
        DropStartTimeout((XtPointer)dc, NULL);

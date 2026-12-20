@@ -1703,18 +1703,29 @@ GetMsgBoxPixmap(
 	acc_color_rec.highlight_color = mBox->manager.highlight_color ;
 	acc_color_rec.select_color = XmUNSPECIFIED_PIXEL ;
 					
+#ifdef SVG_SUPPORTED
+	/* Honor explicit application XmInstallImage("xm_*") overrides first,
+	 * then use the embedded scalable vector artwork before Motif's own
+	 * installed legacy X11/bitmaps/xm_* fallback files. */
+	if (_XmInImageCache(fileName)) {
+	    tmpPix = _XmGetScaledPixmap(mBox->core.screen, (Widget)mBox,
+					fileName,
+					&acc_color_rec, depth, FALSE, 0) ;
+	} else {
+	    char svg_name[64];
+	    snprintf(svg_name, sizeof(svg_name), "dialog_%s", fileName + 3);
+	    tmpPix = _XmGetScaledPixmap(mBox->core.screen, (Widget)mBox,
+		svg_name, &acc_color_rec, mBox->core.depth, FALSE, 0);
+	}
+	if (tmpPix == XmUNSPECIFIED_PIXMAP) {
+	    tmpPix = _XmGetScaledPixmap(mBox->core.screen, (Widget)mBox,
+					fileName,
+					&acc_color_rec, depth, FALSE, 0) ;
+	}
+#else
 	tmpPix = _XmGetScaledPixmap(mBox->core.screen, (Widget)mBox,
 				    fileName, 
 				    &acc_color_rec, depth, FALSE, 0) ;
-#ifdef SVG_SUPPORTED
-        if (tmpPix == XmUNSPECIFIED_PIXMAP) {
-            char svg_name[64];
-            /* Keep application image overrides first; use the embedded
-             * vector artwork before the legacy built-in bitmap. */
-            snprintf(svg_name, sizeof(svg_name), "dialog_%s", fileName + 3);
-            tmpPix = _XmGetScaledPixmap(mBox->core.screen, (Widget)mBox,
-                svg_name, &acc_color_rec, mBox->core.depth, FALSE, 0);
-        }
 #endif
  	if(    tmpPix == XmUNSPECIFIED_PIXMAP    ) {   
 	    tmpPix = _XmGetScaledPixmap(mBox->core.screen,  (Widget)mBox,

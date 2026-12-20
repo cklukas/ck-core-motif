@@ -8,6 +8,10 @@ import tempfile
 root=Path(__file__).resolve().parents[2]
 text=(root/'clients/mwm/WmResParse.c').read_text()
 def function(name):
+    if name == 'CopyParsedToken':
+        start = text.rindex('static size_t\nCopyParsedToken')
+        end = text.index('\n}\n', start) + 2
+        return text[start:end]
     start=text.rindex(('void ' if name=='ScanWhitespace' else 'static Boolean ')+name)
     end=text.index('} /* END OF FUNCTION '+name+' */',start)+1
     return text[start:end]
@@ -43,7 +47,7 @@ main='''int main(void) {
 '''
 with tempfile.TemporaryDirectory(prefix='mwm-keysym-') as temporary:
     source=Path(temporary)/'test.c';binary=Path(temporary)/'test'
-    source.write_text(preamble+'\n'.join(function(name) for name in ('StrToNum','StrToHex','StrToOct','ScanWhitespace','ParseKeySym'))+main)
+    source.write_text(preamble+'\n'.join(function(name) for name in ('CopyParsedToken','StrToNum','StrToHex','StrToOct','ScanWhitespace','ParseKeySym'))+main)
     command=[os.environ.get('CC','cc'),'-std=c99','-Wall','-Wextra','-Werror','-Wno-unused-parameter',str(source),'-lX11','-o',str(binary)]
     if sys.platform=='darwin':command[1:1]=['-I/opt/X11/include','-L/opt/X11/lib']
     subprocess.run(command,check=True);subprocess.run([str(binary)],check=True)
