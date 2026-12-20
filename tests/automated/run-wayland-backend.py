@@ -12,6 +12,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import tempfile
 import textwrap
 import time
 
@@ -2127,6 +2128,30 @@ def pkg_config_var(pkg: str, var: str) -> str:
     return subprocess.check_output(["pkg-config", f"--variable={var}", pkg], text=True).strip()
 
 
+def make_runtime_dir(output: Path, name: str, temp_dirs: list[Path]) -> Path:
+    """Create a 0700 XDG_RUNTIME_DIR short enough for Linux sockaddr_un.sun_path (108 bytes).
+
+    libXm's Wayland backend appends /ck-wlx11-<pid>-XXXXXX/S:0 and
+    /dtwm-wayland-<display>.ipc (~31 bytes) inside XDG_RUNTIME_DIR.
+    """
+    preferred = output / name
+    if len(os.fsencode(preferred)) <= 70:
+        preferred.mkdir(mode=0o700)
+        return preferred
+    candidates: list[Path] = []
+    if os.environ.get("TMPDIR"):
+        candidates.append(Path(os.environ["TMPDIR"]).resolve())
+    candidates.extend([Path.home() / "tmp", Path("/tmp")])
+    parent = next(
+        (p for p in candidates if p.is_dir() and len(os.fsencode(p)) + 16 <= 70),
+        Path("/tmp"),
+    )
+    rt = Path(tempfile.mkdtemp(prefix="wlrt-", dir=str(parent)))
+    os.chmod(rt, 0o700)
+    temp_dirs.append(rt)
+    return rt
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prefix", required=True, type=Path)
@@ -2183,6 +2208,7 @@ def main() -> int:
     }
     started = time.monotonic()
     cc = os.environ.get("CC", "cc")
+    temp_runtime_dirs: list[Path] = []
 
     try:
         # 1. Compile Motif client binary
@@ -2320,9 +2346,8 @@ def main() -> int:
             return 1
 
         # 3. Run Phase B: deterministic zwp_text_input_v3 IME, wl_data_device DnD & cross-process clipboard
-        ime_rt = output / "rt-ime"
+        ime_rt = make_runtime_dir(output, "rt-ime", temp_runtime_dirs)
         ime_sync = output / "sync-ime"
-        ime_rt.mkdir(mode=0o700)
         ime_sync.mkdir()
         ime_srv_env = dict(
             base_env,
@@ -2374,10 +2399,9 @@ def main() -> int:
             print("SKIP: labwc headless compositor is required for full Wayland visual qualification", file=sys.stderr)
             return 77
 
-        wl_rt = output / "rt-wl"
+        wl_rt = make_runtime_dir(output, "rt-wl", temp_runtime_dirs)
         wl_cfg = output / "labwc-cfg"
         wl_sync = output / "sync-wl"
-        wl_rt.mkdir(mode=0o700)
         wl_cfg.mkdir()
         wl_sync.mkdir()
         (wl_cfg / "rc.xml").write_text(
@@ -2492,6 +2516,8 @@ def main() -> int:
         )
         return 0
     finally:
+        for rt_dir in temp_runtime_dirs:
+            shutil.rmtree(rt_dir, ignore_errors=True)
         receipt["ended_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
         receipt["seconds"] = round(time.monotonic() - started, 3)
         (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")

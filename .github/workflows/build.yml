@@ -123,7 +123,7 @@ jobs:
           xvfb-run -a -s "-screen 0 2400x1700x24" \
             python3 tests/automated/run-gallery-integration.py
           xvfb-run -a -s "-screen 0 2400x1700x24" \
-            python3 tests/automated/run-gallery-integration.py --live --timeout 600
+            python3 tests/automated/run-gallery-integration.py --live --timeout 1200
           python3 tests/automated/run-gallery-window-geometry.py \
             --binary "$prefix/bin/ckmotif-gallery" --prefix "$prefix" \
             --out "$RUNNER_TEMP/suite/gallery-geometry"

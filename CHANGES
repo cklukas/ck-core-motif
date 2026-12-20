@@ -1,4 +1,21 @@
 - `tests/automated/check-scale-render-table-draw.py`,
+  `tests/automated/run-wayland-backend.py`, `.github/workflows/build.yml`,
+  `modernization_plan.md`:
+  - Harden `tests/automated/check-scale-render-table-draw.py` so entry-guard
+    ordering, zeroed/updated `width_return` (`lbearing`/`rbearing`) FontSet
+    metrics, post-measurement `show_value_width`/`show_value_height` storage,
+    and non-Xft `show_value_x`/`show_value_y` placement ordering are all
+    enforced against `lib/Xm/Scale.c` `ShowValue()`.
+  - Guard `XDG_RUNTIME_DIR` length in `tests/automated/run-wayland-backend.py`
+    with a short cleaned-up fallback directory when `--out` exceeds 70 bytes so
+    `libXm`'s Wayland X11 bridge socket never overflows Linux's 108-byte
+    `sockaddr_un.sun_path` limit.
+  - Raise the `run-gallery-integration.py --live` CI watchdog in
+    `.github/workflows/build.yml` from `600` to `1200` seconds for headroom on
+    shared GitHub Actions runners, and align the `WP-06`/`WP-07` verification
+    receipts in `modernization_plan.md` with `docs/status.md` and
+    `docs/accessibility-journey-matrix.md`.
+- `tests/automated/check-scale-render-table-draw.py`,
   `docs/modern-gallery-work-plan.md`, `docs/modern-integration-qualification.md`,
   `docs/status.md`, `docs/accessibility-journey-matrix.md`:
   - Update `tests/automated/check-scale-render-table-draw.py` to verify the

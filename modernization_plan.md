@@ -564,7 +564,7 @@ highest-risk remaining boundaries into explicit tested contracts.
 new native failures have regressions or explicit limits, and the status page
 does not overstate external-IME or sanitizer acceptance.
 
-**Status (2026-12-19):** automated headless qualification expanded on ABI 9 and
+**Status (2026-12-20):** automated headless qualification expanded on ABI 9 and
 wired into `.github/workflows/build.yml` for both `arm64` (`ubuntu-24.04-arm`)
 and `x86_64` (`ubuntu-24.04`). The installed native fixtures (`run-ime-local-compose.py`
 and `run-ime-ibus-service.py`, discovered directly by `run-suite.py`) cover
@@ -573,7 +573,7 @@ local Compose/dead keys and standalone `U+0301` combining-mark commits
 (`local_compose.py`), real IBus/m17n XIM commit/cancellation/restart/loss and
 standalone `U+0308` combining-mark commits (`service.py`), plus UTF-8 clipboard
 round trips. On Debian 13 AArch64 (`ckdev`, `libXm.so.9.0.0`
-`bcd6cc45c39daf143d005f1037997a8292420d4dace4cef3e9ef9d2382043ee9`), both GCC
+`e3403888f0f4a6c6300460a1b6b2cfd651dd57d68187be7d4f90b6b70901a962`), both GCC
 and Clang consumer runs pass; `ibus-x11` 1.5.32 returning `XLookupNone` for
 `m17n:t:unicode` `0300`/`0301` is recorded as an upstream provider boundary
 rather than substituted. Live `x86_64` runner execution happens in GitHub
@@ -607,7 +607,7 @@ fixtures alone cannot establish.
 **Complete when:** the selected journeys and native semantic tests pass from an
 installed prefix and the documentation names their real scope and limitations.
 
-**Status (2026-12-19):** expanded ABI 9 native semantics and headless
+**Status (2026-12-20):** expanded ABI 9 native semantics and headless
 Orca/eSpeak-NG qualification are implemented, verified on Debian 13 AArch64
 (`ckdev`), and wired into `.github/workflows/build.yml` for both `arm64`
 (`ubuntu-24.04-arm`) and `x86_64` (`ubuntu-24.04`). `XmDialogShell` now exposes
@@ -618,8 +618,9 @@ alongside the native semantic suites, exercising MenuBar pulldowns, right-click
 PopupMenus, modal Dialog announcements, List selection, Disclosure toggles,
 ScrollBar `Value` updates and `PropertyChange:accessible-value` signals, and
 per-edit `TextChanged`/`TextCaretMoved` notifications on both `XmTextField` and
-`XmText` (23/23 required Orca utterances and 5,342,694 bytes synthesized PCM on
-AArch64 with both GCC and Clang). `docs/accessibility-journey-matrix.md`
+`XmText` (23/23 required Orca utterances on AArch64 against `libXm.so.9.0.0`
+`e3403888f0f4a6c6300460a1b6b2cfd651dd57d68187be7d4f90b6b70901a962` with both
+Clang — 5,277,926 bytes PCM — and GCC — 5,218,890 bytes PCM). `docs/accessibility-journey-matrix.md`
 records the verified receipts and explicit boundaries (live `x86_64` runner
 receipts produced in CI, other screen readers, full desktop applications and
 matrix-wide sanitizer exit ownership).
