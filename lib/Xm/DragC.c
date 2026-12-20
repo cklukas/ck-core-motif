@@ -2274,6 +2274,14 @@ DropStartConfirmed(
     XmDragContext	dc = (XmDragContext)client;
     XmDropStartCallbackStruct  *cb = (XmDropStartCallbackStruct *)call;
     XtAppContext	appContext = XtWidgetToApplicationContext((Widget)dc);
+    Boolean		canceled_during_drop;
+
+    if (dc == NULL || dc->core.being_destroyed)
+	return;
+
+    canceled_during_drop = (dc->drag.dragCompletionStatus == XmDROP_CANCEL);
+    if (canceled_during_drop)
+	cb->dropAction = XmDROP_CANCEL;
 
     if (dc->drag.dragTimerId) {
 	XtRemoveTimeOut(dc->drag.dragTimerId);
@@ -2290,6 +2298,21 @@ DropStartConfirmed(
     if (dc->drag.dropStartCallback) {
 	XtCallCallbackList( (Widget)dc, dc->drag.dropStartCallback, cb);
     }
+    if (dc->core.being_destroyed)
+	return;
+
+    if (canceled_during_drop || dc->drag.dragCompletionStatus == XmDROP_CANCEL) {
+	dc->drag.dragCompletionStatus = XmDROP_CANCEL;
+	if (dc->drag.dropFinishTime == 0) {
+	    if (dc->drag.dragTimerId) {
+		XtRemoveTimeOut(dc->drag.dragTimerId);
+		dc->drag.dragTimerId = (XtIntervalId) NULL;
+	    }
+	    DropFinishTimeout((XtPointer)dc, NULL);
+	}
+	return;
+    }
+
     dc->drag.dragCompletionStatus = cb->dropAction;
 
     switch(dc->drag.dragCompletionStatus) {
@@ -3179,6 +3202,8 @@ DropFinishTimeout(
     DragDropFinish(dc);
 }
  
+static XmDragContext finishing_dc = NULL;
+
 /*ARGSUSED*/
 static void 
 FinishAction(
@@ -3188,7 +3213,15 @@ FinishAction(
     unsigned int	state = 0;
     Arg			args[4];
     Cardinal		i = 0;
-    XmDisplay		dd = (XmDisplay) XmGetXmDisplay(XtDisplay(dc));
+    XmDisplay		dd;
+    XmDragContext	prev_finishing_dc;
+
+    if (dc == NULL || dc->core.being_destroyed || finishing_dc == dc)
+	return;
+
+    prev_finishing_dc = finishing_dc;
+    finishing_dc = dc;
+    dd = (XmDisplay) XmGetXmDisplay(XtDisplay(dc));
 
     dd->display.activeDC = NULL;
     dd->display.userGrabbed = False;
@@ -3253,8 +3286,12 @@ FinishAction(
     dc->drag.dragFinishTime = dc->drag.lastChangeTime;
 	    
     if (dc->drag.inDropSite) {
-	GenerateClientCallback(dc, XmCR_DROP_SITE_LEAVE);
 	dc->drag.inDropSite = False;
+	GenerateClientCallback(dc, XmCR_DROP_SITE_LEAVE);
+	if (dc->core.being_destroyed) {
+	    finishing_dc = prev_finishing_dc;
+	    return;
+	}
     }
 
     if (dc->drag.currReceiverInfo) {
@@ -3272,6 +3309,12 @@ FinishAction(
 			      XmTOP_LEVEL_LEAVE);
 	  }
 	  GenerateClientCallback(dc, XmCR_TOP_LEVEL_LEAVE);
+	  if (dc->core.being_destroyed) {
+	      finishing_dc = prev_finishing_dc;
+	      return;
+	  }
+	  if (dc->drag.dragCompletionStatus == XmDROP_CANCEL)
+	      willDrop = False;
 
 	  if (willDrop) {
 	    
@@ -3298,6 +3341,7 @@ FinishAction(
        /* Cleanup anyway */
        DropStartTimeout((XtPointer)dc, NULL);
      }
+     finishing_dc = prev_finishing_dc;
 }
 
 
@@ -3617,8 +3661,22 @@ static void
 DragCancel(
         XmDragContext dc )
 {
+    XmDisplay dd;
+
+    if (dc == NULL || dc->core.being_destroyed)
+	return;
     dc->drag.dragCompletionStatus = XmDROP_CANCEL;
-    FinishAction(dc, NULL);
+    if (finishing_dc == dc)
+	return;
+    dd = (XmDisplay) XmGetXmDisplay(XtDisplay((Widget)dc));
+    if (dd != NULL && dd->display.activeDC == dc) {
+	FinishAction(dc, NULL);
+    } else if (dc->drag.dropFinishTime == 0) {
+	dc->drag.dragDropCompletionStatus = XmDROP_FAILURE;
+	dc->drag.dropFinishTime =
+	    (dc->drag.dragFinishTime != 0) ? dc->drag.dragFinishTime : 1;
+	DragDropFinish(dc);
+    }
 }
 
 void 
@@ -3626,7 +3684,8 @@ XmDragCancel(
         Widget dragContext )
 {
 	if (dragContext == NULL ||
-	    !XtIsSubclass(dragContext, xmDragContextClass))
+	    !XtIsSubclass(dragContext, xmDragContextClass) ||
+	    dragContext->core.being_destroyed)
 	    return;
 
     _XmWidgetToAppContext(dragContext);
@@ -3674,7 +3733,13 @@ _XmGetActiveProtocolStyle(
     receiver = XmDRAG_NONE,
     active = XmDRAG_NONE;
   XmDragContext	dc = (XmDragContext)w;
-  XmDisplay		xmDisplay = (XmDisplay)XtParent(dc);
+  XmDisplay		xmDisplay;
+
+  if (dc == NULL)
+    return XmDRAG_NONE;
+  xmDisplay = (XmDisplay)XtParent(dc);
+  if (xmDisplay == NULL)
+    return XmDRAG_NONE;
 
   initiator = xmDisplay->display.dragInitiatorProtocolStyle;
   receiver = xmDisplay->display.dragReceiverProtocolStyle;

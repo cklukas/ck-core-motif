@@ -1,3 +1,34 @@
+- `lib/Xm/ImageCache.c`, `lib/Xm/ImageCachI.h`, `lib/Xm/libXm.elist`,
+  `lib/Xm/MessageB.c`, `lib/Xm/DragC.c`, `lib/Xm/TextF.c`,
+  `tests/automated/run-suite.py`, `tests/automated/check-extra-dist.py`,
+  `tests/automated/check-dialog-icon-precedence.c`,
+  `tests/automated/run-dialog-icon-precedence.py`,
+  `tests/automated/check-dnd-finish-reentrancy.c`,
+  `tests/automated/run-dnd-finish-reentrancy.py`, `Makefile.am`,
+  `.github/workflows/build.yml`, `docs/ci.md`, `docs/svg-images.md`:
+  - Fix `XmMessageBox` installed-prefix SVG icon precedence in
+    `lib/Xm/MessageB.c` and `lib/Xm/ImageCache.c` (`_XmHasCustomImage()`):
+    honor custom `XBMLANGPATH`/`XMICONSEARCHPATH` icon overrides alongside
+    explicit `XmInstallImage("xm_*")` overrides while preventing depth-1
+    auto-caching of Motif's own installed `${includedir}/X11/bitmaps/xm_*`
+    fallback bitmaps from poisoning subsequent SVG lookups; add installed
+    regression `tests/automated/run-dialog-icon-precedence.py`.
+  - Fix re-entrant `XmDragCancel()` stack-overflow (from
+    `XmNtopLevelLeaveCallback`/`XmNdropSiteLeaveCallback`) and NULL-pointer
+    dereference in `_XmGetActiveProtocolStyle()` (from synchronous
+    `XmDragCancel()` inside `XmNdropProc`) in `lib/Xm/DragC.c`
+    `FinishAction()`, `DragCancel()`, `DropStartConfirmed()`, and
+    `_XmGetActiveProtocolStyle()`; add ASan+UBSan regression
+    `tests/automated/run-dnd-finish-reentrancy.py`.
+  - Remove the unused `-DNO_MULTIBYTE` `char_size` declaration in
+    `lib/Xm/TextF.c` so the entire `lib/Xm` library compiles cleanly under
+    `-DNO_MULTIBYTE --enable-hardening`, and compile both `XmString.lo` and
+    `TextF.lo` with `-DNO_MULTIBYTE` in the `corefont-non-svg` CI leg.
+  - Wire `run-buffered-paint.py`, `run-paint-window-attributes.py` (wrapped
+    under `xvfb-run -a`), and `run-uil-zero-topmost.py` in
+    `tests/automated/run-suite.py`, and harden `check-extra-dist.py` against
+    `EXTRA_DIST_*` prefixes, `../` tokens, `$(shell ...)`, and multi-line
+    `tools/wml/Makefile.am` entries.
 - `tests/automated/run-periodic-menu-actions.py`:
   - Eliminate a cancellation race in the fake `lp` test stub where `cancelPrint`
     could `SIGTERM` the `PERIODIC_TEST_LP_WAIT` child mid-write and leave

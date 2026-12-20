@@ -83,6 +83,9 @@ extern Boolean _XmGetPixmapData(
 		   unsigned int *height) ;
 extern Boolean _XmInImageCache(
 			       String image_name);
+extern Boolean _XmHasCustomImage(
+			       Screen *screen,
+			       String image_name);
 
 extern Pixmap _XmGetScaledPixmap(
     Screen *screen,

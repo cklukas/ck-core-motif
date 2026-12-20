@@ -1704,20 +1704,23 @@ GetMsgBoxPixmap(
 	acc_color_rec.select_color = XmUNSPECIFIED_PIXEL ;
 					
 #ifdef SVG_SUPPORTED
-	/* Honor explicit application XmInstallImage("xm_*") overrides first,
-	 * then use the embedded scalable vector artwork before Motif's own
-	 * installed legacy X11/bitmaps/xm_* fallback files. */
-	if (_XmInImageCache(fileName)) {
+	/* Honor explicit application overrides (XmInstallImage or a custom
+	 * XBMLANGPATH/XMICONSEARCHPATH icon) first, then use the embedded
+	 * scalable vector artwork before Motif's own installed legacy
+	 * X11/bitmaps/xm_* fallback files. */
+	Boolean custom_override = _XmHasCustomImage(mBox->core.screen, fileName);
+	if (custom_override) {
 	    tmpPix = _XmGetScaledPixmap(mBox->core.screen, (Widget)mBox,
 					fileName,
 					&acc_color_rec, depth, FALSE, 0) ;
-	} else {
+	}
+	if (tmpPix == XmUNSPECIFIED_PIXMAP) {
 	    char svg_name[64];
 	    snprintf(svg_name, sizeof(svg_name), "dialog_%s", fileName + 3);
 	    tmpPix = _XmGetScaledPixmap(mBox->core.screen, (Widget)mBox,
 		svg_name, &acc_color_rec, mBox->core.depth, FALSE, 0);
 	}
-	if (tmpPix == XmUNSPECIFIED_PIXMAP) {
+	if (tmpPix == XmUNSPECIFIED_PIXMAP && !custom_override) {
 	    tmpPix = _XmGetScaledPixmap(mBox->core.screen, (Widget)mBox,
 					fileName,
 					&acc_color_rec, depth, FALSE, 0) ;

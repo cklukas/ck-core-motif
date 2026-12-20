@@ -49,6 +49,7 @@ static char rcsid[] = "$TOG: ImageCache.c /main/44 1998/10/06 17:26:25 samborn $
 #include <math.h>
 #include <stdint.h>
 #include <limits.h>
+#include <sys/stat.h>
 #ifdef JPEG_SUPPORTED
 #include "JpegI.h"
 #endif
@@ -72,6 +73,10 @@ static char rcsid[] = "$TOG: ImageCache.c /main/44 1998/10/06 17:26:25 samborn $
 #define SYMB_SELECT_COLOR         5
 #define SYMB_HIGHLIGHT_COLOR      6
 
+#ifndef INCDIR
+#define INCDIR "/usr/include/X11"
+#endif
+
 /*  Image set handling defines, structure, and global statics  */
 
 typedef struct _ImageData
@@ -80,6 +85,7 @@ typedef struct _ImageData
    XImage	 *image;
    char		 *image_name;
    unsigned char *builtin_data;
+   Boolean	 installed_fallback;
 } ImageData;
 
 static XmHashTable image_set = NULL;
@@ -306,6 +312,7 @@ InitializeImageSet( void )
       entries[i]->image = NULL;
       entries[i]->image_name = (char*) bitmap_name_set[i];
       entries[i]->builtin_data = (unsigned char *) bitmaps[i];
+      entries[i]->installed_fallback = False;
 
       if (!_XmAddHashEntry(new_image_set, entries[i]->image_name, entries[i]))
 	goto allocation_failure;
@@ -381,6 +388,7 @@ _XmInstallImage(
        return (False);
      }
    entry->builtin_data = NULL;
+   entry->installed_fallback = False;
 
    if (!_XmAddHashEntry(image_set, entry->image_name, entry))
      {
@@ -746,6 +754,43 @@ GetIconFileName(
 
 #endif
 
+static Boolean
+IsInstalledFallbackBitmap(
+        const char *resolved,
+        const char *image_name)
+{
+    int fallback_len;
+    char *fallback;
+    Boolean matches = False;
+
+    if (resolved == NULL || image_name == NULL || *image_name == '\0')
+        return False;
+
+    fallback_len = snprintf(NULL, 0, "%s/bitmaps/%s", INCDIR, image_name);
+    if (fallback_len < 0 || (size_t)fallback_len >= (size_t)UINT_MAX)
+        return False;
+
+    fallback = XtMalloc((Cardinal)((size_t)fallback_len + 1));
+    if (fallback == NULL)
+        return False;
+
+    (void)snprintf(fallback, (size_t)fallback_len + 1, "%s/bitmaps/%s",
+                   INCDIR, image_name);
+    if (strcmp(resolved, fallback) == 0) {
+        matches = True;
+    } else {
+        struct stat resolved_st, fallback_st;
+        if (stat(resolved, &resolved_st) == 0 &&
+            stat(fallback, &fallback_st) == 0 &&
+            resolved_st.st_dev == fallback_st.st_dev &&
+            resolved_st.st_ino == fallback_st.st_ino) {
+            matches = True;
+        }
+    }
+    XtFree(fallback);
+    return matches;
+}
+
 static XtEnum
 GetXpmImage(
         Screen *screen,
@@ -925,7 +970,15 @@ GetXpmImage(
 	    && (acc_color->foreground == 1)
 	    && (acc_color->background == 0)
 	    ) {
-	    _XmInstallImage (*image, image_name, hot_x, hot_y);
+	    if (_XmInstallImage (*image, image_name, hot_x, hot_y) &&
+		IsInstalledFallbackBitmap(file_name, image_name)) {
+		ImageData *cached_entry;
+		_XmProcessLock();
+		cached_entry = (ImageData *)_XmGetHashEntry(image_set, image_name);
+		if (cached_entry != NULL && cached_entry->image == *image)
+		    cached_entry->installed_fallback = True;
+		_XmProcessUnlock();
+	    }
 	    return TRUE ;
 	} else {
 	    if (xpmStatus >= 0)
@@ -1165,6 +1218,42 @@ _XmInImageCache(
     _XmProcessUnlock();
 
     return (ret_val != NULL) ;
+}
+
+Boolean
+_XmHasCustomImage(
+	Screen *screen,
+	String image_name)
+{
+    ImageData *entry = NULL;
+    String resolved;
+    Boolean is_custom;
+
+    if (image_name == NULL)
+	return False;
+
+    if (image_set != NULL) {
+	_XmProcessLock();
+	entry = (ImageData *)_XmGetHashEntry(image_set, image_name);
+	if (entry != NULL) {
+	    is_custom = !entry->installed_fallback;
+	    _XmProcessUnlock();
+	    return is_custom;
+	}
+	_XmProcessUnlock();
+    }
+
+    if (screen == NULL)
+	return False;
+
+    resolved = XmGetIconFileName(screen, NULL, image_name,
+				 NULL, XmUNSPECIFIED_ICON_SIZE);
+    if (resolved == NULL)
+	return False;
+
+    is_custom = !IsInstalledFallbackBitmap(resolved, image_name);
+    XtFree(resolved);
+    return is_custom;
 }
 
 

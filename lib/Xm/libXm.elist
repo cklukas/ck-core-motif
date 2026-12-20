@@ -1881,6 +1881,7 @@ internal _XmICCEventToICCCallback
 internal _XmIconGadgetIconPos
 internal _XmImFreeShellData
 internal _XmInImageCache
+internal _XmHasCustomImage
 internal _XmInitByteOrderChar
 internal _XmInitializeTraits
 internal _XmIntersectionOf

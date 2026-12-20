@@ -1682,4 +1682,8 @@ EXTRA_DIST += docs/bugfix-notes-archive-02.md \
               docs/bugfix-notes-archive.md
 
 EXTRA_DIST += tests/automated/check-extra-dist.py \
-              scripts/run-source-checks.py
+              scripts/run-source-checks.py \
+              tests/automated/check-dialog-icon-precedence.c \
+              tests/automated/run-dialog-icon-precedence.py \
+              tests/automated/check-dnd-finish-reentrancy.c \
+              tests/automated/run-dnd-finish-reentrancy.py

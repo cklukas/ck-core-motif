@@ -27,6 +27,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -37,7 +38,6 @@ ROOT = Path(__file__).resolve().parents[2]
 # or destructive setups that do not belong in the generic installed-prefix loop.
 EXCLUDED_SCRIPTS = frozenset({
     "run-animate-speed.py",
-    "run-buffered-paint.py",
     "run-font-selector-modern.py",
     "run-gallery-demo-reflow.py",
     "run-gallery-dialog-shell.py",
@@ -48,8 +48,12 @@ EXCLUDED_SCRIPTS = frozenset({
     "run-gallery-screenshots.py",
     "run-gallery-window-geometry.py",
     "run-modern-macos-audit.py",
+})
+
+# Scripts that expect an existing DISPLAY instead of starting Xvfb themselves.
+NEEDS_XVFB_SCRIPTS = frozenset({
+    "run-buffered-paint.py",
     "run-paint-window-attributes.py",
-    "run-uil-zero-topmost.py",
 })
 
 
@@ -57,13 +61,25 @@ def command_line(script, prefix, out, build_dir=None):
     """The argument list for SCRIPT, or None when it needs inputs this driver cannot supply."""
     if script.name in EXCLUDED_SCRIPTS:
         return None
+    name = script.stem[4:]
+    if script.name == "run-uil-zero-topmost.py":
+        uil = prefix / "bin" / "uil"
+        if not uil.is_file():
+            return None
+        module = out / "uil-zero-topmost-input.uil"
+        return [str(uil), str(module), str(out / name / "zero_topmost.uid")]
+    if script.name in NEEDS_XVFB_SCRIPTS:
+        if build_dir is None or shutil.which("xvfb-run") is None:
+            return None
+        if script.name == "run-paint-window-attributes.py" and platform.system() != "Linux":
+            return None
+        return ["--build", str(build_dir), "--out", str(out / name)]
     text = script.read_text()
     adds = re.findall(r"add_argument\(\s*[\"']([^\"']+)[\"']([^)]*)\)", text)
     positional = [a for a, rest in adds if not a.startswith("-") and "nargs" not in rest]
     required = [a for a, rest in adds if a.startswith("-") and "required=True" in rest]
     flags = {a for a, _ in adds}
     usage = re.search(r"usage: run-[a-z0-9-]+\.py ([A-Z_ ]+)[\"']", text)
-    name = script.stem[4:]
     if positional == ["prefix", "results"] and not required:
         return [str(prefix), str(out / name)]
     if positional == ["results"] and not required:
@@ -148,8 +164,18 @@ def main():
             env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", MOTIF_TEST_PREFIX=str(prefix))
             env.pop("DISPLAY", None)
             started = time.time()
+            if script.name == "run-uil-zero-topmost.py":
+                module = out / "uil-zero-topmost-input.uil"
+                if not module.exists():
+                    module.write_text(
+                        'module zero_topmost\nvalue\n    exported_literal : exported "ok";\nend module;\n',
+                        encoding="utf-8",
+                    )
+            cmd = [sys.executable, str(script), *argv]
+            if script.name in NEEDS_XVFB_SCRIPTS:
+                cmd = ["xvfb-run", "-a", *cmd]
             try:
-                result = subprocess.run([sys.executable, str(script), *argv], cwd=ROOT, env=env,
+                result = subprocess.run(cmd, cwd=ROOT, env=env,
                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                         timeout=args.timeout)
                 if result.returncode == 0:

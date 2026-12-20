@@ -235,7 +235,7 @@ jobs:
             --build "$RUNNER_TEMP/motif-build" \
             --out "$RUNNER_TEMP/suite/dialog-icons" \
             --expect-unavailable
-          make -C "$RUNNER_TEMP/motif-build/lib/Xm" XmString.lo \
+          make -C "$RUNNER_TEMP/motif-build/lib/Xm" XmString.lo TextF.lo \
             CFLAGS='-std=c23 -O2 -g0 -DNO_MULTIBYTE' -B
       - name: Upload the failure logs
         if: failure()
@@ -348,6 +348,7 @@ jobs:
             tree-view-accessibility \
             dnd-cancel \
             dnd-cross-process \
+            dnd-finish-reentrancy \
             dnd-multiple-targets \
             dnd-source-cancel \
             dnd-transfer \
@@ -368,7 +369,8 @@ jobs:
             compound-text-regressions \
             nontext-unicode-regressions \
             dialog-argcount-regressions \
-            dialog-count-regressions
+            dialog-count-regressions \
+            dialog-icon-precedence
       - name: Upload the failure logs
         if: failure()
         uses: actions/upload-artifact@v5

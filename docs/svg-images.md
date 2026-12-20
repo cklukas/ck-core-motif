@@ -75,11 +75,14 @@ highlights retain a workstation-era appearance at a readable size. Meaning is
 also expressed by shape and symbol, not only by color. The SVGs contain paths
 and shapes, so the result does not depend on installed fonts.
 
-`XmMessageBox` first honors an explicit `XmNsymbolPixmap` or application image
-override. Its default then uses the vector symbol, falling back to the original
-bitmap if SVG rendering is unavailable. Non-SVG builds retain the original
-bitmap path and acquire no new runtime dependency. A different requested
-background or scaling ratio retains its own ordinary pixmap-cache entry.
+`XmMessageBox` first honors an explicit `XmNsymbolPixmap`, an explicit
+`XmInstallImage("xm_*")` override, or a custom `XBMLANGPATH` /
+`XMICONSEARCHPATH` icon override (distinct from Motif's own installed
+`${includedir}/X11/bitmaps/xm_*` fallback files). Its default then uses the
+vector symbol, falling back to the original bitmap if SVG rendering is
+unavailable. Non-SVG builds retain the original bitmap path and acquire no new
+runtime dependency. A different requested background or scaling ratio retains
+its own ordinary pixmap-cache entry.
 
 The editable sources live in `lib/Xm/icons/dialog-*.svg` and are embedded in
 `DialogIconsI.h`, avoiding runtime installation-path dependencies. Run

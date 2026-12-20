@@ -52,12 +52,13 @@ GCC 14 and Clang 19. Each run
 
 The driver runs the `run-*.py` scripts of `tests/automated` one at a time. The
 scripts compile and link against the installed headers and libraries (and, when
-`--build-dir` is passed, build-tree objects and `periodic.uid`). Scripts that
+`--build-dir` is passed, build-tree objects, `periodic.uid`, buffered-paint
+probes wrapped in `xvfb-run`, and UIL zero-topmost compilation). Scripts that
 require separate inputs (gallery binaries already tested in step 5, screenshot
-capture tools, caller-owned `DISPLAY`, macOS-only audits, or standalone
-sanitized source harnesses run by the sanitized leg) are listed as skipped, and
-the driver prints how many there were. Each script starts its own X server with
-`xvfb-run`.
+capture tools, optional host fonts such as Adobe Utopia, macOS-only audits, or
+standalone sanitized source harnesses run by the sanitized leg) are listed as
+skipped, and the driver prints how many there were. Each script starts its own
+X server or is wrapped with `xvfb-run`.
 The exit status is 1 when any script that ran fails or exceeds its timeout
 (900 seconds by default). Run it locally the same way:
 
@@ -80,7 +81,8 @@ It builds and installs the toolkit plus `demos/programs/periodic`, then runs
 `run-periodic-menu-actions.py` (light, dark, scaled, and classic menu
 profiles), `run-modern-scale.py` (including `XmFONT_IS_FONTSET` readouts),
 `run-dialog-icons.py --expect-unavailable` (bitmap dialog fallback), and a
-`-DNO_MULTIBYTE` hardened compile check on `lib/Xm/XmString.c`.
+`-DNO_MULTIBYTE` hardened compile check on `lib/Xm/XmString.c` and
+`lib/Xm/TextF.c`.
 
 ## Sanitized installed-prefix matrix
 
@@ -90,9 +92,9 @@ The `sanitized-prefix` job runs on `arm64` (`ubuntu-24.04-arm`) and `x86_64`
 isolated sanitized prefix and exercises the 5 Clang ASan+UBSan parser-bounds
 suites (`run-xmstring-stream-bounds.py`, `run-resconvert-list-bounds.py`,
 `run-mrm-literal-bounds.py`, `run-mrm-icon-bounds.py`,
-`run-mrm-value-bounds.py`), `run-wsm-wire-validation.py`, and 29 installed
-ASan+UBSan suites covering accessibility, DnD/clipboard, and core widget
-regressions (`UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`,
+`run-mrm-value-bounds.py`), `run-wsm-wire-validation.py`, and 31 installed
+ASan+UBSan suites covering accessibility, DnD/clipboard, dialog icon precedence,
+and core widget regressions (`UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`,
 `ASAN_OPTIONS=halt_on_error=1:detect_leaks=0` for X11/Fontconfig/Xt external
 exit allocations).
 

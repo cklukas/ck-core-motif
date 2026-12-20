@@ -1343,8 +1343,6 @@ _XmTextFieldCountCharacters(XmTextFieldWidget tf,
   int count = 0;
 #ifndef NO_MULTIBYTE
   int char_size = 0;
-#else
-  int char_size = 1;
 #endif
   
   if (n_bytes <= 0 || ptr == NULL || *ptr == '\0')
