@@ -1,3 +1,27 @@
+- `demos/` (21 files across `demos/lib`, `demos/programs`, and
+  `demos/unsupported`), `docs/hardening.md`:
+  - Complete strict C23 `--enable-demos --enable-hardening` parity under Linux
+    GCC 14.2.0 (`-std=c23 -O2 -D_FORTIFY_SOURCE=3`, 0 warnings / 0 errors via
+    `scripts/warning-baseline.py` on both GCC 14 and Clang 21):
+    - Guard potential NULL dereferences flagged by `-Werror=null-dereference`
+      in `demos/programs/filemanager/readdir.c` (`GetInfoFromWidget`) and
+      `demos/programs/piano/piano.c` (`GetStaffData` in `DeleteStaffCB`,
+      `ReadScoreCB`, and `AddNoteAtPosn`).
+    - Fix a real NULL-destination `sprintf` in `demos/unsupported/motifshell/motifshell.c`
+      (`FontTest`) and negative-length `calloc`/`read` underflow in `GetSource`.
+    - Replace legacy BSD `caddr_t` with `XtPointer` in `RegEdit.c`, `DNDDemo.c`,
+      `sampler2_0.c`, `wsmData.c`, `xmfonts.c`, and `demos/unsupported/dogs/`;
+      replace non-C23 `isascii()` in `demos/lib/Exm/Panner.c`; include
+      `<config.h>` in `todo.c`, `xrmLib.c`, and `motifshell.c` for POSIX
+      extensions (`mkstemp`, `fdopen`, `popen`, `putenv`); mark intentional
+      fallthrough in `ExmString.c`; guard the `SIZE_MAX` branch with
+      `#if SIZE_MAX <= UINT_MAX` in `demos/unsupported/Exm/Container.c`; move `allviewpix_icon` out of
+      `TabStack/creation.h`, remove unused `.xpm` includes in `IconB` and
+      unused static header globals in `fileview`; replace unsafe `strncat`/
+      `strncpy`/`sprintf` calls and handle fortified `fgets`/`system`/`getcwd`
+      return values across `Help.c`, `Print.c`, `simpledrop.c`, `filemanager`,
+      `getsubres.c`, `i18ninput.c`, `setDate.c`, `TabStack/bxutils.c`, `aicon.c`,
+      `dainput.c`, `uilsymdump.c`, and `xmforc.c`.
 - `demos/` (83 files across `demos/lib`, `demos/doc`, `demos/unsupported`, and
   `demos/programs`), `docs/hardening.md`:
   - Harden the optional demo tree (`--enable-demos --enable-hardening`) under

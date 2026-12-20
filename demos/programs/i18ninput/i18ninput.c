@@ -82,9 +82,9 @@ static char *base(char *str)
 int main(int argc, char **argv)
 {
   Display     * display;
-  char          name[132];
+  char          name[300];
 
-  (void) strncpy(name, base(argv[0]), 132);
+  (void) snprintf(name, sizeof(name), "%s", base(argv[0]));
 
   /* Initialize the X Intrinsics */
   XtToolkitInitialize();

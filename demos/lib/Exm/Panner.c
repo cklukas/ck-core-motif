@@ -1090,7 +1090,7 @@ ParsePageString (
 
     /* Syntax:    spaces [+-] number spaces [pc\0] spaces  */
 
-    for (; isascii(*s) && isspace(*s); s++) ;	/* skip white space */
+    for (; ((unsigned char)*s < 128) && isspace((unsigned char)*s); s++) ;	/* skip white space */
 
     if (*s == '+' || *s == '-') {	/* deal with signs */
 	rel = TRUE;
@@ -1104,11 +1104,11 @@ ParsePageString (
     }
 
 					/* skip over numbers */
-    for (cp = s; isascii(*s) && isdigit(*s); s++) ;
+    for (cp = s; ((unsigned char)*s < 128) && isdigit((unsigned char)*s); s++) ;
     val *= atoi (cp);
 
 					/* skip blanks */
-    for (; isascii(*s) && isspace(*s); s++) ;
+    for (; ((unsigned char)*s < 128) && isspace((unsigned char)*s); s++) ;
 
     if (*s) {				/* if units */
 	switch (s[0]) {

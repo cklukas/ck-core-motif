@@ -450,6 +450,8 @@ void RemoveVoiceCB (Widget w, XtPointer clientData, XtPointer callData)
   StaffRec *staffData;
   
   staffData = GetStaffData(staff);
+  if (staffData == NULL)
+    return;
 
   if (staffData->divider != NULL)
     XtDestroyWidget(staffData->divider);
@@ -680,6 +682,11 @@ void DoLoadVoiceCB (Widget w, XtPointer clientData, XtPointer callData)
       if (fp != NULL)
 	{
 	  staffData = GetStaffData(staff);
+	  if (staffData == NULL)
+	    {
+	      fclose(fp);
+	      return;
+	    }
 	  if (staffData->notes == NULL)
 	    {
 	      tail = NULL;
@@ -1261,6 +1268,8 @@ void AddNoteAtPosn (Widget staff, int y, NoteType noteType)
    
    /* get the staff info - this tells the display to use. */
    staffData = GetStaffData(staff);
+   if (staffData == NULL)
+     return;
    
    noteList = (NoteRec *)XtMalloc(sizeof(NoteRec));
    noteList->display       = staffData->display;

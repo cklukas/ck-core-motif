@@ -52,6 +52,10 @@ static char rcsid[] = "$TOG: motifshell.c /main/7 1997/03/31 13:41:20 dbl $"
 *                                                  *
 ****************************************************/
 
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
+
 #include <X11/Xos.h>
 
 /*  Standard C headers  */
@@ -196,7 +200,7 @@ void FontTest (Widget w, XtPointer client_data, XtPointer call_data)
     return;
 
   textstr = ExtractNormalString (callback_data->value);
-  if (textstr == NULL) sprintf(textstr, "%s", DEFAULT_FONT);
+  if (textstr == NULL) textstr = DEFAULT_FONT;
 
   if ((mfinfo = XLoadQueryFont(display, textstr))==NULL)
       printf ("couldn't open %s font\n", textstr);
@@ -314,7 +318,7 @@ char *GetSource (char *fileptr)
 	{
 	  catlen = strlen(defaultcap);
 	  datahome = (char *) malloc(catlen + strlen(fileptr) + 2);
-	  strncpy(datahome, defaultcap, catlen);
+	  memcpy(datahome, defaultcap, catlen);
 	  datahome[catlen] = '/';
 	  datahome[catlen + 1] = '\0';
 	  strcat(datahome, fileptr);
@@ -343,10 +347,22 @@ char *GetSource (char *fileptr)
   }
 
   flen = GetFileLen(fd);
-  retbuff = (char*) calloc (1, flen + 1);
-
-  if (read (fd, retbuff, flen) <= 0)
+  if (flen <= 0)
     {
+      close (fd);
+      return ((char *) NULL);
+    }
+  retbuff = (char*) calloc (1, (size_t)flen + 1);
+  if (retbuff == NULL)
+    {
+      close (fd);
+      return ((char *) NULL);
+    }
+
+  if (read (fd, retbuff, (size_t)flen) <= 0)
+    {
+      free (retbuff);
+      close (fd);
       printf ("Error reading file %s\n", fileptr);
       return ((char *) NULL);
     }
@@ -713,10 +729,10 @@ void Menu4CB (Widget w, XtPointer clientData, XtPointer callData)
       {
 	XtVaGetValues(w, XmNlabelString, &labelStr, NULL);
 	SetLabelStr (labelStr);
-	system ("ls -al > /tmp/motifshell.tmp");
+	if (system ("ls -al > /tmp/motifshell.tmp") < 0) {}
 	buffer = GetSource ("/tmp/motifshell.tmp");
 	XmTextSetString (TextWin, buffer);
-	system ("rm -r /tmp/motifshell.tmp");
+	if (system ("rm -r /tmp/motifshell.tmp") < 0) {}
 	break;
       }
     case 1:                                /* Process Status */
@@ -724,13 +740,13 @@ void Menu4CB (Widget w, XtPointer clientData, XtPointer callData)
 	XtVaGetValues(w, XmNlabelString, &labelStr, NULL);
 	SetLabelStr (labelStr);
 #ifdef linux
-	system ("ps a > /tmp/motifshell.tmp");
+	if (system ("ps a > /tmp/motifshell.tmp") < 0) {}
 #else
-	system ("ps -a > /tmp/motifshell.tmp");
+	if (system ("ps -a > /tmp/motifshell.tmp") < 0) {}
 #endif
 	buffer = GetSource ("/tmp/motifshell.tmp");
 	XmTextSetString (TextWin, buffer);
-	system ("rm -r /tmp/motifshell.tmp");
+	if (system ("rm -r /tmp/motifshell.tmp") < 0) {}
 	break;
       }
     case 2:                                /* Show Source */
@@ -901,8 +917,8 @@ int main (int argc, char **argv)
   signal(SIGINT,  Quit);
   signal(SIGQUIT, Quit);
 
-  system ("touch /tmp/motifshell.tmp");
-  system ("rm -r /tmp/motifshell.tmp");
+  if (system ("touch /tmp/motifshell.tmp") < 0) {}
+  if (system ("rm -r /tmp/motifshell.tmp") < 0) {}
 
   XtToolkitInitialize();
   AppContext = XtCreateApplicationContext();

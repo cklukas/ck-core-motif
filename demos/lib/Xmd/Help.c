@@ -773,13 +773,16 @@ ReadHelpFile(Widget w)
   input = fopen(full_pathname, "r");
   if (input == NULL) return;
 
-  fgets(line, 256, input);
+  if (fgets(line, 256, input) == NULL) {
+    fclose(input);
+    return;
+  }
 
   /* Read until we find a title */
   while(! feof(input) && 
 	(subtitle = strncmp(line,"<title>",7) != 0) &&
 	strncmp(line,"<subtitle>", 10) != 0)
-    fgets(line, 256, input);
+    if (fgets(line, 256, input) == NULL) break;
 
   while(! feof(input)) {
     XmString tmp;
@@ -830,12 +833,13 @@ ReadHelpFile(Widget w)
        which has <title> at the begin */
     subtitle = False;
     tmp = XmStringCreateLocalized("");
-    fgets(line, 256, input);
-    while(! feof(input) &&
-	  (subtitle = strncmp(line,"<title>", 7) != 0) &&
-	  strncmp(line,"<subtitle>", 10) != 0) {
-      tmp = XmStringConcatAndFree(tmp, parse_text(line));
-      fgets(line, 256, input);
+    if (fgets(line, 256, input) != NULL) {
+      while(! feof(input) &&
+	    (subtitle = strncmp(line,"<title>", 7) != 0) &&
+	    strncmp(line,"<subtitle>", 10) != 0) {
+	tmp = XmStringConcatAndFree(tmp, parse_text(line));
+	if (fgets(line, 256, input) == NULL) break;
+      }
     }
     help -> help.help_text[help -> help.num_titles++] = tmp;
   }

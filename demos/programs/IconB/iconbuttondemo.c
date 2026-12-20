@@ -17,8 +17,6 @@
 #include <Xm/Paned.h>
 #include "small.bm"
 #include <pixmaps/crab.xpm>
-#include <pixmaps/eye.xpm>
-#include <pixmaps/porsche.xpm>
 #include <pixmaps/stopsign.xpm>
 
 void Exit(Widget , XtPointer , XtPointer );

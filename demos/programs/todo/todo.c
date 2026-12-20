@@ -30,6 +30,10 @@ static char *rcsid = "$XConsortium: todo.c /main/6 1995/07/14 09:46:43 drk $";
 #endif
 #endif
 
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
+
 #include <pwd.h>
 #include <unistd.h>
 #include <stdlib.h>

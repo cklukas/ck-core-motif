@@ -746,7 +746,7 @@ NumChildCB (Widget	w,		/*  widget id		*/
     Arg args[1] ;
     XmScaleCallbackStruct * scb = (XmScaleCallbackStruct *) call_data ;
     Widget * children, new_child ;
-    char name[10] ;
+    char name[32] ;
     int i ;
 
     /* the valueChangeCallback might get called with the same value */

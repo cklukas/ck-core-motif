@@ -1067,7 +1067,8 @@ StringSetValue(
                                 wcstombs(str, str2, MB_CUR_MAX * (length+1));
 				XtFree((char *) string);
                                 string = str;
-    
+                                /* FALLTHROUGH */
+
         case XmFORMAT_MBYTE:    temp = XmStringCreateLocalized(string);
                                 freetemp = True;
                                 break;

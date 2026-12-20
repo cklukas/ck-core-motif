@@ -68,7 +68,8 @@ main(int argc, char *argv[])
     printf("Enter file to be compiled (leave off the .uil): ");
 
     *file_name = '\0';
-    fgets (file_name, sizeof(file_name), stdin);
+    if (fgets (file_name, sizeof(file_name), stdin) == NULL)
+      return 0;
     if (strlen(file_name) && file_name[strlen(file_name)-1] == '\n')
       file_name[strlen(file_name)-1] = '\0';
 

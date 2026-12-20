@@ -281,7 +281,8 @@ void Doit(Widget w, XtPointer client_data, XtPointer data)
   } else {
     buffer[0] = '\0';
   }
-  system(buffer);
+  if (system(buffer) < 0)
+    return;
 }
 
 

@@ -173,7 +173,8 @@ deleteItem(Widget widget, XtPointer ignore, XtPointer ignore2)
     } else {
       buf[0] = '\0';
     }
-    system(buf);
+    if (system(buf) < 0)
+      break;
   }
 
   XtVaSetValues(fileviewer, XmNselectedObjectCount, 0, NULL, NULL);

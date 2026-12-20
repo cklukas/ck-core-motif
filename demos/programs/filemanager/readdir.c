@@ -111,7 +111,8 @@ expandPath(char *dirname)
 
     /* Move currentdir info into a buffer for manipulation */
     if (currentdir == NULL) {
-      getcwd(buf, 1024);
+      if (getcwd(buf, sizeof(buf)) == NULL)
+	buf[0] = '\0';
     } else {
       strcpy(buf, currentdir);
     }
@@ -157,7 +158,7 @@ outlineCB(Widget widget, char* subdirname,
     char *path;
     FileInfoRec *f = GetInfoFromWidget(parent);
 
-    if (! f -> dirRead) {
+    if (f != NULL && ! f -> dirRead) {
       /* Create full pathname.  More complex as we must go find the
 	 all the parent's names first */
       Widget grandparent;
@@ -682,7 +683,8 @@ selectCB(Widget w, XtPointer ignore, XtPointer cb)
       } else {
 	snprintf(buf, sizeof(buf), "%s &", str);
       }
-      system(buf);
+      if (system(buf) < 0)
+	{}
       XtFree(pathname);
     }
   }

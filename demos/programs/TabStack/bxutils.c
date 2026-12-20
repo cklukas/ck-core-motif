@@ -3773,7 +3773,7 @@ GRA(char*, inst_name)
    Display*		dpy = XtDisplay ( w );	/*  Retrieve the display */
    XrmDatabase		rdb = NULL;		/* A resource data base */
    char			lineage[1000];
-   char			buf[1000];
+   char			buf[2048];
    Widget       	parent;
 
    /* Protect ourselves */
@@ -3786,7 +3786,7 @@ GRA(char*, inst_name)
 
    /* Start the lineage with our name and then get our parents */
 
-   sprintf(lineage, "*%s", inst_name);
+   snprintf(lineage, sizeof(lineage), "*%s", inst_name);
    parent = w;
 
    while (parent)
@@ -3795,8 +3795,8 @@ GRA(char*, inst_name)
 
        if (wclass == applicationShellWidgetClass) break;
 
-       strcpy(buf, lineage);
-       sprintf(lineage, "*%s%s", XtName(parent), buf);
+       if (snprintf(buf, sizeof(buf), "%s", lineage) < 0) break;
+       if (snprintf(lineage, sizeof(lineage), "*%s%s", XtName(parent), buf) < 0) break;
 
        parent = XtParent(parent);
    }
@@ -3823,24 +3823,28 @@ GRA(char*, inst_name)
 
 	   if (*defs->cInstName != '\0')
 	   {
-	       sprintf(buf, "%s.%s*%s.%s: %s",
-		       lineage, defs->wName, defs->cInstName, defs->wRsc,
-		       defs->value);
+	       if (snprintf(buf, sizeof(buf), "%s.%s*%s.%s: %s",
+			    lineage, defs->wName, defs->cInstName, defs->wRsc,
+			    defs->value) < 0)
+		   continue;
 	   }
 	   else
 	   {
-	       sprintf(buf, "%s.%s.%s: %s",
-		       lineage, defs->wName, defs->wRsc, defs->value);
+	       if (snprintf(buf, sizeof(buf), "%s.%s.%s: %s",
+			    lineage, defs->wName, defs->wRsc, defs->value) < 0)
+		   continue;
 	   }
        }
        else if (*defs->wName != '\0')
        {
-	   sprintf(buf, "%s*%s.%s: %s",
-		   lineage, defs->wName, defs->wRsc, defs->value);
+	   if (snprintf(buf, sizeof(buf), "%s*%s.%s: %s",
+			lineage, defs->wName, defs->wRsc, defs->value) < 0)
+	       continue;
        }
        else
        {
-	   sprintf(buf, "%s.%s: %s", lineage, defs->wRsc, defs->value);
+	   if (snprintf(buf, sizeof(buf), "%s.%s: %s", lineage, defs->wRsc, defs->value) < 0)
+	       continue;
        }
 
        XrmPutLineResource( &rdb, buf );

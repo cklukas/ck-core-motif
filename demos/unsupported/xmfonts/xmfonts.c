@@ -99,11 +99,11 @@ static XtResource resources[] = {
   { XtNfontPattern, XtCFontPattern, XmRString, sizeof(String),
     XtOffsetOf(ApplicationData, fontpattern), XmRString, "*" },
   { XtNmaxFont, XtCMaxFont, XmRInt, sizeof(int),
-    XtOffsetOf(ApplicationData, maxfont), XmRImmediate, (caddr_t) 1000 },
+    XtOffsetOf(ApplicationData, maxfont), XmRImmediate, (XtPointer) 1000 },
   { XtNmaxLen, XtCMaxLen, XmRInt, sizeof(int),
-    XtOffsetOf(ApplicationData, maxlen), XmRImmediate, (caddr_t) 10 },
+    XtOffsetOf(ApplicationData, maxlen), XmRImmediate, (XtPointer) 10 },
   { XtNuseGadget, XtCUseGadget, XmRBoolean, sizeof (Boolean),
-    XtOffsetOf(ApplicationData, usegadget), XmRImmediate, (caddr_t) TRUE }
+    XtOffsetOf(ApplicationData, usegadget), XmRImmediate, (XtPointer) TRUE }
 };
 
 /*-------------------------------------------------------------

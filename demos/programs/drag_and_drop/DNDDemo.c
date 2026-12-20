@@ -1070,7 +1070,7 @@ CancelDrop(Widget w, XtPointer call, XtPointer ignore)
 
 void 
 ChangeOperation(Widget widget, 
-		caddr_t client_data,
+		XtPointer client_data,
 		XmAnyCallbackStruct *call_data)
 {
 

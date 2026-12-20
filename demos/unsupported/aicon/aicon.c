@@ -173,7 +173,7 @@ PopulateContainer(Widget cont, const char *dir)
     memcpy(directory, dir, dir_len);
     directory[dir_len] = '\0';
     if (!(dirp = opendir(directory))) {
-	char s[256] ;
+	char s[300] ;
 	snprintf(s, sizeof(s), "Cannot open iconDir: %s", directory);
 	AppModalDialogWarning(cont, s);
 	return;

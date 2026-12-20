@@ -580,16 +580,16 @@ InitScaleCombo (Widget w, XtPointer client_data, XtPointer call_data)
     Widget		cbb, scale;
     Widget		spinb, sspinb_s, sspinb_n, textual;
     XtCallbackRec	sbModifyVerifyList[] = {
-				{sb_ModifyVerifyCB, (caddr_t) NULL},
-				{(XtCallbackProc) NULL, (caddr_t) NULL}
+				{sb_ModifyVerifyCB, (XtPointer) NULL},
+				{(XtCallbackProc) NULL, (XtPointer) NULL}
 			    };
     XtCallbackRec	sbValueChangedList[] = {
-				{sb_ValueChangedCB, (caddr_t) NULL},
-				{(XtCallbackProc) NULL, (caddr_t) NULL}
+				{sb_ValueChangedCB, (XtPointer) NULL},
+				{(XtCallbackProc) NULL, (XtPointer) NULL}
 			    };
     XtCallbackRec	tfActivateList[] = {
-				{tf_ActivateCB, (caddr_t) NULL},
-				{(XtCallbackProc) NULL, (caddr_t) NULL}
+				{tf_ActivateCB, (XtPointer) NULL},
+				{(XtCallbackProc) NULL, (XtPointer) NULL}
 			    };
 
     cbb = XtVaCreateWidget("ComboBox", xmComboBoxWidgetClass, w, NULL);

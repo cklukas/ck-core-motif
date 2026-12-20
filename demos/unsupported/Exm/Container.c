@@ -1083,7 +1083,9 @@ GetDumbTabList(
     if (cw == NULL)
 	return NULL;
     if (asked_num_tab == 0 ||
+#if SIZE_MAX <= UINT_MAX
 	(size_t)asked_num_tab > SIZE_MAX / sizeof(*tab_pool) ||
+#endif
 	(size_t)asked_num_tab > UINT_MAX / sizeof(*tab_pool))
 	return cw->container.generated_tablist;
 

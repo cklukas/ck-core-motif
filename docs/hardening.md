@@ -82,7 +82,8 @@ as are `cppcheck`'s own analysis-depth notices, parse failures and
 toolkit's `Va_start` macro. The optional `demos/` tree (`demos/lib`,
 `demos/doc`, `demos/unsupported`, and `demos/programs`) also builds with zero
 warnings and zero errors under `--enable-demos --enable-hardening` in C23 mode
-with Clang (`scripts/warning-baseline.py` reports 0 unique warnings).
+with both GCC 14 and Clang (`scripts/warning-baseline.py` reports 0 unique
+warnings).
 
 ## Audit ledger
 
