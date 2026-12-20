@@ -40,29 +40,40 @@ signals, and per-edit `TextChanged`/`TextCaretMoved` notifications on both
 `XmTextField` and `XmText`. The receipt records exact library and fixture
 fingerprints, keyboard steps, event payloads, speech output and synthesized PCM.
 
-## 2026-12-19 ABI 9 native Orca/eSpeak receipt
+## 2026-12-20 ABI 9 native Orca/eSpeak receipt
 
-The expanded journey ran against a freshly installed ABI 9 prefix on Debian 13
+The expanded journey ran against the freshly installed ABI 9 prefix on Debian 13
 AArch64 (`ckdev`, GCC 14.2.0 `-std=c23 -O2 -g --enable-hardening --enable-xft
 --enable-unicode-text --enable-atspi --enable-svg --enable-xlibre-dpi
 --enable-cxx-support`), mapping `libXm.so.9.0.0`
-(`bcd6cc45c39daf143d005f1037997a8292420d4dace4cef3e9ef9d2382043ee9`). Both GCC-
-and Clang-compiled `native_controls.c` fixtures passed under `run-suite.py`
-with `orca 48.1-1+deb13u2`, `speech-dispatcher 0.12.0-5`,
+(`e3403888f0f4a6c6300460a1b6b2cfd651dd57d68187be7d4f90b6b70901a962`). Both GCC-
+and Clang-compiled `native_controls.c` fixtures passed with `orca
+48.1-1+deb13u2`, `speech-dispatcher 0.12.0-5`,
 `speech-dispatcher-espeak-ng 0.12.0-5`, `espeak-ng 1.52.0+dfsg-5`, and
-`libatspi2.0-0t64 2.56.2-1+deb13u2`.
+`libatspi2.0-0t64 2.56.2-1+deb13u2`:
 
-The Clang-compiled receipt (`d205cfec410ca66b2e7d241bbadd95d749f1af514512354dd00401b8f6334cc2`)
-completed in 67.95 seconds with 39 AT-SPI cache objects, 18 direct protocol
-calls, 220 recorded utterances, 23/23 required speech phrases (including
-`contextMenu menu`, `Copy item`, `Rename item`, `Confirm archive dialog`,
-`Archive the current document?`, and `Zoom level horizontal scroll bar`), a
-verified `Window:Activate` event on the `Confirm archive` dialog shell,
-5,342,694 bytes of synthesized PCM (`be0901e547f452a4e3a8c61d5af1141d3896fda472e681bfb45cbf25c1237219`),
-and zero Orca errors. Alongside it, `check-native-features.py` passed `abi`,
+- Clang-compiled fixture
+  (`d205cfec410ca66b2e7d241bbadd95d749f1af514512354dd00401b8f6334cc2`): completed
+  in 67.74 seconds with 39 AT-SPI cache objects, 18 direct protocol calls, 217
+  recorded utterances, 23/23 required speech phrases (including
+  `contextMenu menu`, `Copy item`, `Rename item`, `Confirm archive dialog`,
+  `Archive the current document`, and `Zoom level horizontal scroll bar`), a
+  verified `Window:Activate` event on the `Confirm archive` dialog shell,
+  5,277,926 bytes of synthesized PCM
+  (`903797f9d92af090a3afdfe2c85ea5d6e9efb99faea2c5bde64a726efa984891`), and zero
+  Orca errors.
+- GCC-compiled fixture under `run-suite.py`
+  (`e4153f8d6b16953f2f44da291f501a2bbdb7275aa2a633804e02d62ff29703ed`): completed
+  in 68.98 seconds with 39 AT-SPI cache objects, 18 direct protocol calls, 214
+  recorded utterances, 23/23 required speech phrases, a verified `Window:Activate`
+  event on the `Confirm archive` dialog shell, 5,218,890 bytes of synthesized
+  PCM (`cf7598d2696fbf3dc3e5fce0e8bb082b48d01da861e8cb0c91f4a8a0f14bfbcb`), and
+  zero Orca errors.
+
+Alongside it, `check-native-features.py` passed `abi`, `local-compose`,
 `accessibility`, `accessibility-modality`, `scrollbar-accessibility`,
 `text-events`, `text-event-faults`, `list-accessibility`, and
-`menu-accessibility`, and `run-suite.py` passed
+`menu-accessibility`, and `run-suite.py` passed 166/166 suites including
 `accessibility-dialog-regression`, `accessibility-menu-regressions`,
 `accessible-protocol-roles`, and `auto-atspi-bridge`.
 

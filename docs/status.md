@@ -19,11 +19,12 @@ ScrollBar adjustments, and per-edit `TextChanged`/`TextCaretMoved` signals on
 plus `run-cpp-support-prototype.py --sanitize` to `.github/workflows/build.yml`
 for both `build-test` and `fuzz-replay`. Verified locally on Debian 13 AArch64
 (`ckdev`, `libXm.so.9.0.0`
-`bcd6cc45c39daf143d005f1037997a8292420d4dace4cef3e9ef9d2382043ee9`) across both
-GCC and Clang, including `run-cpp-support-prototype.py --sanitize` (`g++` and
-`clang++`), all 11 `libFuzzer` corpus replays (70 inputs), and
-`check-native-features.py` accessibility/IME suites; live `x86_64` runner
-receipts are produced on GitHub Actions `ubuntu-24.04`.
+`e3403888f0f4a6c6300460a1b6b2cfd651dd57d68187be7d4f90b6b70901a962`, re-verified
+2026-12-20) across both GCC and Clang, including 166/166 `run-suite.py` tests,
+`run-cpp-support-prototype.py --sanitize` (`g++` and `clang++`), all 11
+`libFuzzer` corpus replays (70 inputs), and `check-native-features.py`
+accessibility/IME suites; live `x86_64` runner receipts are produced on GitHub
+Actions `ubuntu-24.04`.
 
 The legacy-composite scale and appearance parity increment (2026-11-29) extends
 `lib/Xm/Appearance.c` and adds live geometry refreshers (`_XmIconBoxRefreshGeometry`,

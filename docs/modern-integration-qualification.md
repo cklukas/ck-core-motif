@@ -109,19 +109,28 @@ error/help cases):
   - `tests/automated/check-periodic-menu-actions.c`: fixed GCC 14
     `-Werror=misleading-indentation`; `run-periodic-menu-actions.py` passed all
     4 modes (`light`, `dark`, `scaled`, `classic`) in both builds.
-- **Verified fingerprints:**
-  - Xft/SVG build (`54.79 s`, `base_font_height=17`): `libXm.so.9.0.0`
-    `556ac9aaba91276824fb42b60d502760068a8d1badf43fc6274e93f51e26a0fc`,
+- **Verified fingerprints (re-verified 2026-12-20 on final `HEAD` libraries):**
+  - Xft/SVG build (`56.77 s`, `base_font_height=17`): `libXm.so.9.0.0`
+    `e3403888f0f4a6c6300460a1b6b2cfd651dd57d68187be7d4f90b6b70901a962`,
     `libMrm.so.9.0.0`
-    `a6d16a1672bbab9f2433d1abf2b3cd270e2fd481fff67397f50f6c4c60818110`,
+    `a6d16a1672bbab9f2433d1abf2b3cd270e2fd481fff67397f50f6c4c60818110`
+    (installed prefix
+    `2c36c02c2afbb01822258eaf29bf3c60bb8b30b7a3e03cc3753d99b97ed8163a`),
     `periodic.uid`
-    `cde8879deca4da70023966e599aa5675d781e0d08706812c13a221df513d69cd`.
-  - Core-font/non-SVG build (`62.32 s`, `base_font_height=18`): `libXm.so.9.0.0`
-    `d3b23b7226b5eaf71998c3e6d99abc0589d51dbf0b57c9a7b5cd23b26391b437`,
+    `cde8879deca4da70023966e599aa5675d781e0d08706812c13a221df513d69cd`;
+    `run-periodic-menu-actions.py` (4/4 modes) and `run-modern-scale.py` also
+    passed against this build.
+  - Core-font/non-SVG build (`36.99 s`, `base_font_height=18`): `libXm.so.9.0.0`
+    `e40718a5cd02bac5dccf8c8f004c7cdbf5b6f2eec5545e10630e1b0044331d5a`,
     `libMrm.so.9.0.0`
-    `29e5286e7c8225507f42162e54bfef3c7bbce4a33cdbb954c1ca50ad807d1353`,
+    `29e5286e7c8225507f42162e54bfef3c7bbce4a33cdbb954c1ca50ad807d1353`
+    (installed prefix
+    `63f22a1400ce1f9c74b66a59f7ba4ef50dda6f2cf007801e99392c1a468a5ced`),
     `periodic.uid`
-    `1b31ef63c973f0ceebc320cedfeece08714fd166046f735b1478963e6590873c`.
+    `1b31ef63c973f0ceebc320cedfeece08714fd166046f735b1478963e6590873c`;
+    `run-periodic-menu-actions.py` (4/4 modes) and `run-modern-scale.py`
+    (including `XmFONT_IS_FONTSET` value readouts) also passed against this
+    build.
 - **Actual-window visual inspection:** verified Periodic process captures
   (`xft-light-1x`, `xft-dark-1x`, `xft-light-2x`, and `core-light-1x` before
   and after the `Scale.c` fix) confirmed the `Scale` `"101.7"` value readout,

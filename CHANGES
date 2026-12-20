@@ -1,3 +1,20 @@
+- `tests/automated/check-scale-render-table-draw.py`,
+  `docs/modern-gallery-work-plan.md`, `docs/modern-integration-qualification.md`,
+  `docs/status.md`, `docs/accessibility-journey-matrix.md`:
+  - Update `tests/automated/check-scale-render-table-draw.py` to verify the
+    hoisted non-Xft `XmScale` `ShowValue()` render-table measurement and draw
+    contract (`value_str` creation, `XmStringExtent` measurement prior to
+    `show_value_x`/`show_value_y` placement, `XmFONT_IS_FONTSET` NULL
+    `font_struct` guard, and `XmStringDraw`/`XmStringFree` with
+    `XDrawImageString` fallback).
+  - Re-verify `ckmotif-gallery` (`run-gallery-integration.py`, `--live` 376
+    transitions, geometry, pages, dialog-shell, 2-CRTC XLibre multi-head),
+    `Periodic` (Xft/SVG and core-font/non-SVG appearance and menu-action
+    matrices), `run-modern-scale.py`, `run-cpp-support-prototype.py --sanitize`,
+    `check-native-features.py`, and GCC/Clang Orca/AT-SPI journeys against the
+    final post-`Scale.c`/`Accessible.c`/`ScrolledW.c` ABI 9 builds and record
+    the final verified library and binary fingerprints across the qualification
+    documentation.
 - `lib/Xm/Scale.c`, `lib/Xm/Accessible.c`, `lib/Xm/ScrolledW.c`,
   `demos/programs/ckmotif-gallery/Makefile.am`, `Makefile.am`,
   `.github/workflows/build.yml`, `tests/automated/`,
