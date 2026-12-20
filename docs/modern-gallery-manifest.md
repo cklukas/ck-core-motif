@@ -37,8 +37,8 @@ and its provenance-checked capture in
 
 ## Current inventory
 
-The inventory contains **109 public class declarations**: **99 constructible**
-widgets or gadgets (98 standard classes plus optional `XmPrintShell` when
+The inventory contains **110 public class declarations**: **100 constructible**
+widgets or gadgets (99 standard classes plus optional `XmPrintShell` when
 `PRINTING_SUPPORTED` is enabled) and **10 explicit** base/protocol/object
 exclusions. The excluded records cover Xt/Motif infrastructure whose class
 records are not standalone visual examples, such as the display, screen,

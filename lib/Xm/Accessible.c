@@ -57,6 +57,7 @@
 #include <Xm/HeaderBarP.h>
 #include <Xm/StackLayoutP.h>
 #include <Xm/FlexLayoutP.h>
+#include <Xm/GridLayoutP.h>
 #include <Xm/AutoSuggestBox.h>
 #include <Xm/NumberBoxP.h>
 #include <Xm/PushB.h>
@@ -2061,6 +2062,22 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
           fl->flex.wrap != XmFLEX_WRAP_NONE
               ? "Wrapping flex layout"
               : "Single-line flex layout");
+    }
+  }
+  if (XmIsGridLayout(w)) {
+    XmGridLayoutWidget gl = (XmGridLayoutWidget)w;
+    char desc[64];
+    i->role = XmACCESSIBLE_PANEL;
+    i->action_count = 0;
+    if (!local || !*local) {
+      XtFree(local);
+      local = XtNewString("Grid layout");
+    }
+    if (!i->description) {
+      snprintf(desc, sizeof(desc), "%u by %u grid layout",
+               (unsigned)gl->grid.resolved_rows,
+               (unsigned)gl->grid.resolved_cols);
+      i->description = XtNewString(desc);
     }
   }
   if (XmIsAutoSuggestBox(w)) {

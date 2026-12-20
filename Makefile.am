@@ -1707,4 +1707,8 @@ EXTRA_DIST += tests/automated/check-extra-dist.py \
               docs/flex-layout.md \
               tests/automated/check-flex-layout.c \
               tests/automated/run-flex-layout.py \
-              tests/automated/check-flex-layout-contract.py
+              tests/automated/check-flex-layout-contract.py \
+              docs/grid-layout.md \
+              tests/automated/check-grid-layout.c \
+              tests/automated/run-grid-layout.py \
+              tests/automated/check-grid-layout-contract.py

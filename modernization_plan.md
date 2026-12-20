@@ -1554,6 +1554,21 @@ and its fixtures prove that existing Form geometry is unaffected.
 decision.  The toolkit retains existing Form, RowColumn and container
 composition until a measured requirement justifies a new manager.
 
+**Status (2026-12-20):** **Complete.**  Reopened under the 2026-12-20 WP-29 go
+decision and implemented as the additive `XmGridLayout` manager
+(`lib/Xm/GridLayout.h`, `GridLayoutP.h`, `GridLayout.c`, `docs/grid-layout.md`).
+Provides typed `XmGridTrackSpec` (`AUTO`/`FIXED`/`FLEX` with `min_size` and
+`max_size`) track configuration without CSS syntax parsing or child-name
+inference, row/column gaps, explicit placement and multi-track spanning,
+deterministic three-phase row/column auto-placement (`XmGRID_AUTO`),
+`XmGRID_MAX_TRACKS` (`256`) validation bounds, five-stage over-constrained
+shrinking, empty-track retention, cell alignment, RTL mirroring, ordinary Xt
+negotiation, appearance density/DPI refresh, `XmACCESSIBLE_PANEL` projection,
+gallery demo/screenshot, and installed-prefix hardened + ASan/UBSan
+qualification (`tests/automated/run-grid-layout.py`,
+`tests/automated/check-grid-layout-contract.py`) with an unchanged `XmForm`
+control fixture.
+
 ### WP-33: Overlay, Split and optional Dock layouts
 
 **Depends on:** WP-29 with an individual go decision.

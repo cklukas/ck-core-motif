@@ -743,6 +743,16 @@ public XmFlexLayoutGetLineCount
 public XmFlexLayoutGetVisibleChildCount
 public XmFlexLayoutSetChildVisible
 public XmFlexLayoutRelayout
+public XmCreateGridLayout
+public XmVaCreateGridLayout
+public XmVaCreateManagedGridLayout
+public XmGridLayoutSetColumnTracks
+public XmGridLayoutSetRowTracks
+public XmGridLayoutGetColumnCount
+public XmGridLayoutGetRowCount
+public XmGridLayoutGetChildPlacement
+public XmGridLayoutSetChildVisible
+public XmGridLayoutRelayout
 public XmCreateAutoSuggestBox
 public XmVaCreateAutoSuggestBox
 public XmVaCreateManagedAutoSuggestBox
@@ -1094,6 +1104,8 @@ public xmStackLayoutClassRec
 public xmStackLayoutWidgetClass
 public xmFlexLayoutClassRec
 public xmFlexLayoutWidgetClass
+public xmGridLayoutClassRec
+public xmGridLayoutWidgetClass
 public xmAutoSuggestBoxClassRec
 public xmAutoSuggestBoxWidgetClass
 public xmNumberBoxClassRec

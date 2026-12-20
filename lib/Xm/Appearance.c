@@ -64,6 +64,7 @@
 #include <Xm/Paned.h>
 #include <Xm/StackLayoutP.h>
 #include <Xm/FlexLayoutP.h>
+#include <Xm/GridLayoutP.h>
 #include <Xm/SashP.h>
 #include <Xm/Container.h>
 #include <Xm/SeparatoG.h>
@@ -218,6 +219,7 @@ static const char modern_light_resources[] =
     "*XmForm.shadowThickness: 0\n"
     "*XmStackLayout.shadowThickness: 0\n"
     "*XmFlexLayout.shadowThickness: 0\n"
+    "*XmGridLayout.shadowThickness: 0\n"
     "*XmBulletinBoard.shadowThickness: 0\n"
     "*XmMessageBox.shadowThickness: 0\n"
     "*XmSelectionBox.shadowThickness: 0\n"
@@ -280,6 +282,7 @@ static const char high_contrast_resources[] =
     "*XmForm.shadowThickness: 0\n"
     "*XmStackLayout.shadowThickness: 0\n"
     "*XmFlexLayout.shadowThickness: 0\n"
+    "*XmGridLayout.shadowThickness: 0\n"
     "*XmBulletinBoard.shadowThickness: 0\n"
     "*XmMessageBox.shadowThickness: 0\n"
     "*XmSelectionBox.shadowThickness: 0\n"
@@ -364,6 +367,7 @@ static const char modern_dark_resources[] =
     "*XmForm.shadowThickness: 0\n"
     "*XmStackLayout.shadowThickness: 0\n"
     "*XmFlexLayout.shadowThickness: 0\n"
+    "*XmGridLayout.shadowThickness: 0\n"
     "*XmBulletinBoard.shadowThickness: 0\n"
     "*XmMessageBox.shadowThickness: 0\n"
     "*XmSelectionBox.shadowThickness: 0\n"
@@ -489,6 +493,10 @@ static const AppearanceDensityResource density_resources[] = {
     {"*XmFlexLayout.flexCrossGap", 8, 4},
     {"*XmFlexLayout.marginWidth", 8, 4},
     {"*XmFlexLayout.marginHeight", 8, 4},
+    {"*XmGridLayout.gridColumnGap", 8, 4},
+    {"*XmGridLayout.gridRowGap", 8, 4},
+    {"*XmGridLayout.marginWidth", 8, 4},
+    {"*XmGridLayout.marginHeight", 8, 4},
     {"*XmColorPicker.spacing", 8, 6},
     {"*XmFormSection.content.spacing", 8, 6},
     {"*XmNotebook.innerMarginWidth", 8, 4},
@@ -3489,6 +3497,8 @@ appearance_apply_subtree(Display *display, Widget root,
             _XmStackLayoutRefreshGeometry(state->widget);
         else if (XmIsFlexLayout(state->widget))
             _XmFlexLayoutRefreshGeometry(state->widget);
+        else if (XmIsGridLayout(state->widget))
+            _XmGridLayoutRefreshGeometry(state->widget);
     }
     if (display_state != NULL)
         display_state->committing_geometry = False;

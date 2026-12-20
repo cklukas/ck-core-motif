@@ -1003,6 +1003,19 @@
     },
     {
       "capability": "standard",
+      "category": "layout",
+      "class_symbol": "xmGridLayoutWidgetClass",
+      "constructible": true,
+      "docs_anchor": "gallery.component.gridlayoutwidgetclass",
+      "example": "gallery.component.gridlayoutwidgetclass",
+      "id": "xm.gridlayoutwidgetclass",
+      "interaction_scenario": "gallery.interaction.gridlayoutwidgetclass",
+      "qualification": "scaffolded",
+      "screenshot_scenario": "gallery.screenshot.gridlayoutwidgetclass",
+      "source_fragment": "gallery.source.gridlayoutwidgetclass"
+    },
+    {
+      "capability": "standard",
       "category": "text-input",
       "class_symbol": "xmAutoSuggestBoxWidgetClass",
       "constructible": true,
@@ -1418,7 +1431,7 @@
       "source_fragment": "gallery.source.togglebuttongadgetclass"
     }
   ],
-  "examples_sha256": "5251f498272a9aeeb80f1cf61471773843757b45c5f3e23a4d35f3392734a912",
-  "manifest_sha256": "6cb7134309d21aa613161c338e728566e0dd0f0aa4ac33c351f578cd60e0fb9e",
+  "examples_sha256": "0231e41079005f4b5da682e98940445bdd829cbbd7b78656ce17e526b1c588f7",
+  "manifest_sha256": "1034c0155ae100599fa08f0ad8d055d8151563abea5619e83fd2e83fa08255b3",
   "schema": 1
 }

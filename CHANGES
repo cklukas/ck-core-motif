@@ -1,3 +1,20 @@
+- `lib/Xm/GridLayout.h`, `lib/Xm/GridLayoutP.h`, `lib/Xm/GridLayout.c`,
+  `lib/Xm/Accessible.c`, `lib/Xm/Appearance.c`, `lib/Xm/Makefile.am`,
+  `lib/Xm/XmAll.h`, `lib/Xm/libXm.elist`, `lib/Xm/xmstring.list.in`,
+  `demos/programs/ckmotif-gallery/`, `docs/grid-layout.md`,
+  `docs/modern-gallery-manifest.*`, `docs/modern-gallery-components.md`,
+  `docs/gallery-screenshots/`, `ckdocs.yml`, `Makefile.am`,
+  `modernization_plan.md`, `tests/automated/check-grid-layout.c`,
+  `tests/automated/run-grid-layout.py`,
+  `tests/automated/check-grid-layout-contract.py`:
+  - Add WP-32 explicit rows-and-columns `XmGridLayout` manager with typed
+    `XmGridTrackSpec` (`AUTO`/`FIXED`/`FLEX`, `min_size`/`max_size`), row and
+    column gaps, explicit and spanning placement, deterministic row/column
+    auto-placement (`XmGRID_AUTO`), bounded constraint validation
+    (`XmGRID_MAX_TRACKS`), deterministic over-constrained shrinking, empty-track
+    handling, RTL mirroring, Xt geometry negotiation, appearance/density/DPI
+    refresh, `XmACCESSIBLE_PANEL` projection, gallery example/screenshot, and
+    installed-prefix hardened + ASan/UBSan tests leaving `XmForm` untouched.
 - `lib/Xm/FlexLayout.h`, `lib/Xm/FlexLayoutP.h`, `lib/Xm/FlexLayout.c`,
   `lib/Xm/Accessible.c`, `lib/Xm/Appearance.c`, `lib/Xm/Makefile.am`,
   `lib/Xm/XmAll.h`, `lib/Xm/libXm.elist`, `lib/Xm/xmstring.list.in`,

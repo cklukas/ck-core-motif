@@ -17,6 +17,7 @@
 #include <Xm/HeaderBar.h>
 #include <Xm/StackLayout.h>
 #include <Xm/FlexLayout.h>
+#include <Xm/GridLayout.h>
 #include <Xm/TreeView.h>
 #include <Xm/DataGrid.h>
 #include <Xm/LabeledScale.h>
@@ -949,6 +950,63 @@ gallery_create_component_example(Widget parent, WidgetClass class,
                 XtAddCallback(btn, XmNactivateCallback, callback, client_data);
             XmStringFree(tag_lbl);
         }
+        /* GALLERY-SOURCE-END */
+    } else if (class == xmGridLayoutWidgetClass) {
+        /* GALLERY-SOURCE-BEGIN: construction xmGridLayoutWidgetClass */
+        static const XmGridTrackSpec cols[2] = {
+            {XmGRID_TRACK_FIXED, 130, 100, 0},
+            {XmGRID_TRACK_FLEX, 1, 180, 0}
+        };
+        XmString hdr_lbl = XmStringCreateLocalized((char *)"Connection settings");
+        XmString host_lbl = XmStringCreateLocalized((char *)"Host address");
+        XmString port_lbl = XmStringCreateLocalized((char *)"Port");
+        XmString save_lbl = XmStringCreateLocalized((char *)"Save profile");
+        Widget save_btn;
+        example = XtVaCreateManagedWidget((char *)name, class, parent,
+            XmNgridColumns, 2,
+            XmNgridColumnGap, 12,
+            XmNgridRowGap, 10,
+            XmNmarginWidth, 14,
+            XmNmarginHeight, 14,
+            XmNwidth, 460,
+            NULL);
+        XmGridLayoutSetColumnTracks(example, cols, 2);
+        XtVaCreateManagedWidget("gridHeader", xmLabelWidgetClass, example,
+            XmNlabelString, hdr_lbl,
+            XmNalignment, XmALIGNMENT_BEGINNING,
+            XmNgridRow, 0, XmNgridColumn, 0, XmNgridColumnSpan, 2,
+            NULL);
+        XtVaCreateManagedWidget("hostLabel", xmLabelWidgetClass, example,
+            XmNlabelString, host_lbl,
+            XmNalignment, XmALIGNMENT_END,
+            XmNgridRow, 1, XmNgridColumn, 0,
+            XmNgridVerticalAlignment, XmGRID_ALIGN_CENTER,
+            NULL);
+        XtVaCreateManagedWidget("hostField", xmTextFieldWidgetClass, example,
+            XmNvalue, "build.example.internal",
+            XmNgridRow, 1, XmNgridColumn, 1,
+            NULL);
+        XtVaCreateManagedWidget("portLabel", xmLabelWidgetClass, example,
+            XmNlabelString, port_lbl,
+            XmNalignment, XmALIGNMENT_END,
+            XmNgridRow, 2, XmNgridColumn, 0,
+            XmNgridVerticalAlignment, XmGRID_ALIGN_CENTER,
+            NULL);
+        XtVaCreateManagedWidget("portField", xmTextFieldWidgetClass, example,
+            XmNvalue, "8443",
+            XmNgridRow, 2, XmNgridColumn, 1,
+            NULL);
+        save_btn = XtVaCreateManagedWidget("saveProfile", xmPushButtonWidgetClass, example,
+            XmNlabelString, save_lbl,
+            XmNgridRow, 3, XmNgridColumn, 1,
+            XmNgridHorizontalAlignment, XmGRID_ALIGN_END,
+            NULL);
+        if (callback)
+            XtAddCallback(save_btn, XmNactivateCallback, callback, client_data);
+        XmStringFree(hdr_lbl);
+        XmStringFree(host_lbl);
+        XmStringFree(port_lbl);
+        XmStringFree(save_lbl);
         /* GALLERY-SOURCE-END */
     } else if (class == xmDisclosureWidgetClass || class == xmSidebarWidgetClass) {
         /* GALLERY-SOURCE-BEGIN: construction xmDisclosureWidgetClass xmSidebarWidgetClass */

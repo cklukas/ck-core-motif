@@ -1310,6 +1310,43 @@ NflexMaxHeight
 CFlexVisible
 NflexVisible
 
+CGridColumns
+NgridColumns
+CGridRows
+NgridRows
+CGridColumnGap
+NgridColumnGap
+CGridRowGap
+NgridRowGap
+CGridAutoFlow
+NgridAutoFlow
+CGridHomogeneousColumns
+NgridHomogeneousColumns
+CGridHomogeneousRows
+NgridHomogeneousRows
+CGridRow
+NgridRow
+CGridColumn
+NgridColumn
+CGridRowSpan
+NgridRowSpan
+CGridColumnSpan
+NgridColumnSpan
+CGridHorizontalAlignment
+NgridHorizontalAlignment
+CGridVerticalAlignment
+NgridVerticalAlignment
+CGridVisible
+NgridVisible
+CGridMinWidth
+NgridMinWidth
+CGridMinHeight
+NgridMinHeight
+CGridMaxWidth
+NgridMaxWidth
+CGridMaxHeight
+NgridMaxHeight
+
 #table _XmStrings20
 
 NtearOffTitle

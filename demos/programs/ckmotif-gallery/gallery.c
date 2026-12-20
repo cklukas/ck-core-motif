@@ -741,6 +741,12 @@ static Boolean invoke_component_callback(Widget component, GalleryState *state)
             XtCallCallbacks(tag_btn, XmNactivateCallback, NULL);
         else
             return False;
+    } else if (XmIsGridLayout(component)) {
+        Widget save_btn = XtNameToWidget(component, (char *)"saveProfile");
+        if (save_btn && XtHasCallbacks(save_btn, XmNactivateCallback) == XtCallbackHasSome)
+            XtCallCallbacks(save_btn, XmNactivateCallback, NULL);
+        else
+            return False;
     } else if (XtHasCallbacks(component, XmNactivateCallback) == XtCallbackHasSome)
         XtCallCallbacks(component, XmNactivateCallback, NULL);
     else if (XtHasCallbacks(component, XmNvalueChangedCallback) == XtCallbackHasSome)

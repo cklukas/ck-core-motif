@@ -1082,6 +1082,20 @@
       "disposition": "planned-example"
     },
     {
+      "id": "xm.gridlayoutwidgetclass",
+      "header": "lib/Xm/GridLayout.h",
+      "class_symbol": "xmGridLayoutWidgetClass",
+      "kind": "widget",
+      "constructible": true,
+      "category": "layout",
+      "construction_owner": "gallery.component.gridlayoutwidgetclass",
+      "source_fragment": "gallery.source.gridlayoutwidgetclass",
+      "interaction_scenario": "gallery.interaction.gridlayoutwidgetclass",
+      "docs_anchor": "gallery.component.gridlayoutwidgetclass",
+      "screenshot_scenario": "gallery.screenshot.gridlayoutwidgetclass",
+      "disposition": "planned-example"
+    },
+    {
       "id": "xm.autosuggestboxwidgetclass",
       "header": "lib/Xm/AutoSuggestBox.h",
       "class_symbol": "xmAutoSuggestBoxWidgetClass",
