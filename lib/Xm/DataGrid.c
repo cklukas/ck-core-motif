@@ -33,6 +33,9 @@ typedef struct DataGridScrollState {
     Widget widget;
     int pixel_y;
     int pixel_x;
+    Boolean virtual_active;
+    Boolean in_provider;
+    XmDataGridVirtualProvider provider;
     struct DataGridScrollState *next;
 } DataGridScrollState;
 
@@ -50,6 +53,157 @@ static DataGridScrollState *dg_scroll_state(Widget w, Boolean create) {
     st->next = g_dg_scroll_states;
     g_dg_scroll_states = st;
     return st;
+}
+
+static void dg_mark_destroyed(Widget w, XtPointer client, XtPointer call) {
+    (void)w;
+    (void)call;
+    *(Boolean *)client = True;
+}
+
+static Boolean dg_is_virtual(XmDataGridWidget grid) {
+    DataGridScrollState *st;
+    Boolean active;
+    _XmProcessLock();
+    st = dg_scroll_state((Widget)grid, False);
+    active = st != NULL && st->virtual_active;
+    _XmProcessUnlock();
+    return active;
+}
+
+static Cardinal dg_effective_max_rows(XmDataGridWidget grid) {
+    return dg_is_virtual(grid) ? XmDATA_GRID_MAX_VIRTUAL_ROWS : XmDATA_GRID_MAX_ROWS;
+}
+
+static void dg_detach_virtual(Widget w, void (**destroy_out)(XtPointer),
+                              XtPointer *client_out) {
+    DataGridScrollState *st;
+    if (destroy_out) *destroy_out = NULL;
+    if (client_out) *client_out = NULL;
+    _XmProcessLock();
+    st = dg_scroll_state(w, False);
+    if (st) {
+        if (st->virtual_active) {
+            if (destroy_out) *destroy_out = st->provider.destroy_client_data;
+            if (client_out) *client_out = st->provider.client_data;
+            st->virtual_active = False;
+            st->in_provider = False;
+            memset(&st->provider, 0, sizeof(st->provider));
+        }
+        st->pixel_x = 0;
+        st->pixel_y = 0;
+    }
+    _XmProcessUnlock();
+}
+
+static XtPointer dg_row_id_at(XmDataGridWidget grid, Cardinal row_index,
+                              Boolean *destroyed_out) {
+    DataGridScrollState *st;
+    XmDataGridVirtualProvider prov;
+    Boolean active = False;
+    Boolean destroyed = False;
+    XtPointer id = NULL;
+
+    if (destroyed_out) *destroyed_out = False;
+    if (!grid || grid->core.being_destroyed ||
+        row_index >= grid->data_grid.row_count)
+        return NULL;
+    _XmProcessLock();
+    st = dg_scroll_state((Widget)grid, False);
+    if (st && st->virtual_active) {
+        if (st->in_provider) {
+            _XmProcessUnlock();
+            return NULL;
+        }
+        active = True;
+        st->in_provider = True;
+        prov = st->provider;
+    }
+    _XmProcessUnlock();
+
+    if (!active)
+        return grid->data_grid.rows ? grid->data_grid.rows[row_index].id : NULL;
+
+    if (!prov.get_row_id) {
+        _XmProcessLock();
+        st = dg_scroll_state((Widget)grid, False);
+        if (st) st->in_provider = False;
+        _XmProcessUnlock();
+        return NULL;
+    }
+    XtAddCallback((Widget)grid, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+    id = prov.get_row_id((Widget)grid, row_index, prov.client_data);
+    if (destroyed) {
+        if (destroyed_out) *destroyed_out = True;
+        return NULL;
+    }
+    XtRemoveCallback((Widget)grid, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+    _XmProcessLock();
+    st = dg_scroll_state((Widget)grid, False);
+    if (st) st->in_provider = False;
+    _XmProcessUnlock();
+    return grid->core.being_destroyed ? NULL : id;
+}
+
+static Boolean dg_cell_text_at(XmDataGridWidget grid, Cardinal row_index,
+                               Cardinal col_index, char *buf, size_t buf_size,
+                               Boolean *destroyed_out) {
+    DataGridScrollState *st;
+    XmDataGridVirtualProvider prov;
+    Boolean active = False;
+    Boolean destroyed = False;
+    Boolean ok = False;
+
+    if (destroyed_out) *destroyed_out = False;
+    if (!buf || buf_size == 0)
+        return False;
+    buf[0] = '\0';
+    if (!grid || grid->core.being_destroyed ||
+        row_index >= grid->data_grid.row_count ||
+        col_index >= grid->data_grid.column_count)
+        return False;
+    _XmProcessLock();
+    st = dg_scroll_state((Widget)grid, False);
+    if (st && st->virtual_active) {
+        if (st->in_provider) {
+            _XmProcessUnlock();
+            return False;
+        }
+        active = True;
+        st->in_provider = True;
+        prov = st->provider;
+    }
+    _XmProcessUnlock();
+
+    if (!active) {
+        const char *val = (grid->data_grid.rows &&
+                           grid->data_grid.rows[row_index].values)
+                              ? grid->data_grid.rows[row_index].values[col_index]
+                              : "";
+        snprintf(buf, buf_size, "%s", val ? val : "");
+        return True;
+    }
+    if (!prov.get_cell_text) {
+        _XmProcessLock();
+        st = dg_scroll_state((Widget)grid, False);
+        if (st) st->in_provider = False;
+        _XmProcessUnlock();
+        return False;
+    }
+    XtAddCallback((Widget)grid, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+    ok = prov.get_cell_text((Widget)grid, row_index, col_index, buf, buf_size,
+                            prov.client_data);
+    buf[buf_size - 1] = '\0';
+    if (destroyed) {
+        if (destroyed_out) *destroyed_out = True;
+        return False;
+    }
+    XtRemoveCallback((Widget)grid, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+    _XmProcessLock();
+    st = dg_scroll_state((Widget)grid, False);
+    if (st) st->in_provider = False;
+    _XmProcessUnlock();
+    return !grid->core.being_destroyed && ok;
 }
 
 static void dg_get_subpixel_offsets(XmDataGridWidget grid, int *out_x, int *out_y) {
@@ -71,16 +225,27 @@ static void dg_reset_subpixel_y(XmDataGridWidget grid) {
 
 static void dg_free_scroll_state(Widget w) {
     DataGridScrollState **pp;
+    DataGridScrollState *dead = NULL;
+    void (*destroy_cb)(XtPointer) = NULL;
+    XtPointer client_data = NULL;
     _XmProcessLock();
     for (pp = &g_dg_scroll_states; *pp; pp = &(*pp)->next) {
         if ((*pp)->widget == w) {
-            DataGridScrollState *dead = *pp;
+            dead = *pp;
             *pp = dead->next;
-            XtFree((char *)dead);
             break;
         }
     }
     _XmProcessUnlock();
+    if (dead) {
+        if (dead->virtual_active) {
+            destroy_cb = dead->provider.destroy_client_data;
+            client_data = dead->provider.client_data;
+        }
+        XtFree((char *)dead);
+        if (destroy_cb)
+            destroy_cb(client_data);
+    }
 }
 
 #define Offset(field) XtOffsetOf(XmDataGridRec, field)
@@ -155,6 +320,58 @@ static int find_column(XmDataGridWidget grid, XtPointer id) {
 
 static int find_row(XmDataGridWidget grid, XtPointer id) {
     Cardinal k;
+    if (!id) return -1;
+    if (dg_is_virtual(grid)) {
+        DataGridScrollState *st;
+        XmDataGridVirtualProvider prov;
+        Boolean destroyed = False;
+        Cardinal found = 0;
+        Boolean has_finder = False;
+
+        _XmProcessLock();
+        st = dg_scroll_state((Widget)grid, False);
+        if (st && st->virtual_active && !st->in_provider && st->provider.find_row_index) {
+            has_finder = True;
+            st->in_provider = True;
+            prov = st->provider;
+        }
+        _XmProcessUnlock();
+
+        if (has_finder) {
+            Boolean ok;
+            XtAddCallback((Widget)grid, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+            ok = prov.find_row_index((Widget)grid, id, &found, prov.client_data);
+            if (destroyed) return -1;
+            XtRemoveCallback((Widget)grid, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+            _XmProcessLock();
+            st = dg_scroll_state((Widget)grid, False);
+            if (st) st->in_provider = False;
+            _XmProcessUnlock();
+            if (!grid->core.being_destroyed && ok &&
+                found < grid->data_grid.row_count && found <= (Cardinal)INT_MAX)
+                return (int)found;
+            return -1;
+        }
+
+        /* Fallback without find_row_index: check current selection and active viewport. */
+        if (grid->data_grid.selected_row >= 0 &&
+            (Cardinal)grid->data_grid.selected_row < grid->data_grid.row_count) {
+            XtPointer sel_id = dg_row_id_at(grid, (Cardinal)grid->data_grid.selected_row, &destroyed);
+            if (destroyed) return -1;
+            if (sel_id == id) return grid->data_grid.selected_row;
+        }
+        {
+            Cardinal limit = grid->data_grid.visible_rows + 2;
+            for (k = 0; k < limit && grid->data_grid.top_row + k < grid->data_grid.row_count; ++k) {
+                Cardinal r = grid->data_grid.top_row + k;
+                XtPointer rid = dg_row_id_at(grid, r, &destroyed);
+                if (destroyed) return -1;
+                if (rid == id && r <= (Cardinal)INT_MAX) return (int)r;
+            }
+        }
+        return -1;
+    }
+    if (!grid->data_grid.rows) return -1;
     for (k = 0; k < grid->data_grid.row_count; ++k)
         if (grid->data_grid.rows[k].id == id) return (int)k;
     return -1;
@@ -162,13 +379,19 @@ static int find_row(XmDataGridWidget grid, XtPointer id) {
 
 static void free_model(XmDataGridWidget grid) {
     Cardinal row, column;
-    for (row = 0; row < grid->data_grid.row_count; ++row) {
-        for (column = 0; column < grid->data_grid.column_count; ++column)
-            XtFree(grid->data_grid.rows[row].values[column]);
-        XtFree((char *)grid->data_grid.rows[row].values);
+    if (grid->data_grid.rows) {
+        for (row = 0; row < grid->data_grid.row_count; ++row) {
+            if (grid->data_grid.rows[row].values) {
+                for (column = 0; column < grid->data_grid.column_count; ++column)
+                    XtFree(grid->data_grid.rows[row].values[column]);
+                XtFree((char *)grid->data_grid.rows[row].values);
+            }
+        }
     }
-    for (column = 0; column < grid->data_grid.column_count; ++column)
-        XtFree(grid->data_grid.columns[column].title);
+    if (grid->data_grid.columns) {
+        for (column = 0; column < grid->data_grid.column_count; ++column)
+            XtFree(grid->data_grid.columns[column].title);
+    }
     XtFree((char *)grid->data_grid.rows);
     XtFree((char *)grid->data_grid.columns);
     grid->data_grid.rows = NULL;
@@ -267,9 +490,10 @@ fail:
 }
 
 static Cardinal max_top_row(XmDataGridWidget grid) {
+    Cardinal limit = dg_effective_max_rows(grid);
     Cardinal bounded = grid->data_grid.row_count;
     Cardinal visible = grid->data_grid.visible_rows;
-    if (bounded > XmDATA_GRID_MAX_ROWS) bounded = XmDATA_GRID_MAX_ROWS;
+    if (bounded > limit) bounded = limit;
     return bounded > visible ? bounded - visible : 0;
 }
 
@@ -306,6 +530,8 @@ static void redraw(XmDataGridWidget grid) {
 
 static void notify_selection(XmDataGridWidget grid, XEvent *event) {
     XmDataGridSelectionCallbackStruct callback;
+    Boolean destroyed = False;
+    XtPointer row_id;
     if (grid == NULL || grid->core.being_destroyed ||
         !grid->data_grid.selection_callback ||
         grid->data_grid.selected_row < 0 || grid->data_grid.selected_column < 0 ||
@@ -316,7 +542,10 @@ static void notify_selection(XmDataGridWidget grid, XEvent *event) {
     callback.event = event;
     callback.row_index = (Cardinal)grid->data_grid.selected_row;
     callback.column_index = (Cardinal)grid->data_grid.selected_column;
-    callback.row_id = grid->data_grid.rows[callback.row_index].id;
+    row_id = dg_row_id_at(grid, callback.row_index, &destroyed);
+    if (destroyed || grid->core.being_destroyed || !row_id)
+        return;
+    callback.row_id = row_id;
     callback.column_id = grid->data_grid.columns[callback.column_index].id;
     XtCallCallbacks((Widget)grid, XmNdataGridSelectionCallback, &callback);
 }
@@ -333,46 +562,66 @@ static void notify_sort(XmDataGridWidget grid, XEvent *event,
     XtCallCallbacks((Widget)grid, XmNdataGridSortCallback, &callback);
 }
 
-static void notify_edit(XmDataGridWidget grid, XEvent *event) {
+static void notify_edit_with_text(XmDataGridWidget grid, XEvent *event,
+                                  XtPointer row_id, XtPointer column_id,
+                                  String text) {
     XmDataGridEditCallbackStruct callback;
     if (grid == NULL || grid->core.being_destroyed ||
+        !grid->data_grid.edit_committed_callback || !row_id || !column_id)
+        return;
+    callback.reason = 3;
+    callback.event = event;
+    callback.row_id = row_id;
+    callback.column_id = column_id;
+    callback.text = text;
+    XtCallCallbacks((Widget)grid, XmNdataGridEditCommittedCallback, &callback);
+}
+
+static void notify_edit(XmDataGridWidget grid, XEvent *event) {
+    if (grid == NULL || grid->core.being_destroyed ||
         !grid->data_grid.edit_committed_callback ||
+        !grid->data_grid.rows ||
         grid->data_grid.edit_row < 0 || grid->data_grid.edit_column < 0 ||
         (Cardinal)grid->data_grid.edit_row >= grid->data_grid.row_count ||
         (Cardinal)grid->data_grid.edit_column >= grid->data_grid.column_count)
         return;
-    callback.reason = 3;
-    callback.event = event;
-    callback.row_id = grid->data_grid.rows[grid->data_grid.edit_row].id;
-    callback.column_id = grid->data_grid.columns[grid->data_grid.edit_column].id;
-    callback.text = grid->data_grid.rows[grid->data_grid.edit_row]
-        .values[grid->data_grid.edit_column];
-    XtCallCallbacks((Widget)grid, XmNdataGridEditCommittedCallback, &callback);
+    notify_edit_with_text(grid, event,
+                          grid->data_grid.rows[grid->data_grid.edit_row].id,
+                          grid->data_grid.columns[grid->data_grid.edit_column].id,
+                          grid->data_grid.rows[grid->data_grid.edit_row]
+                              .values[grid->data_grid.edit_column]);
 }
 
 static void notify_edit_failed(XmDataGridWidget grid, XEvent *event) {
     XmDataGridEditFailedCallbackStruct callback;
+    Boolean destroyed = False;
+    XtPointer row_id;
     if (grid == NULL || grid->core.being_destroyed ||
         !grid->data_grid.edit_failed_callback ||
         grid->data_grid.edit_row < 0 || grid->data_grid.edit_column < 0 ||
         (Cardinal)grid->data_grid.edit_row >= grid->data_grid.row_count ||
         (Cardinal)grid->data_grid.edit_column >= grid->data_grid.column_count)
         return;
+    row_id = dg_row_id_at(grid, (Cardinal)grid->data_grid.edit_row, &destroyed);
+    if (destroyed || grid->core.being_destroyed || !row_id)
+        return;
     callback.reason = 4;
     callback.event = event;
-    callback.row_id = grid->data_grid.rows[grid->data_grid.edit_row].id;
+    callback.row_id = row_id;
     callback.column_id = grid->data_grid.columns[grid->data_grid.edit_column].id;
     callback.error = grid->data_grid.edit_error;
     XtCallCallbacks((Widget)grid, XmNdataGridEditFailedCallback, &callback);
 }
 
 static void datagrid_natural_size(XmDataGridWidget grid,
-                                  Dimension *width_out, Dimension *height_out) {
+                                  Dimension *width_out, Dimension *height_out,
+                                  Boolean *destroyed_out) {
     unsigned long cols = grid->data_grid.column_count ? grid->data_grid.column_count : 3;
     unsigned long rows = grid->data_grid.row_count ? MIN((unsigned long)grid->data_grid.row_count, 6ul) : 3;
     unsigned long col_w = 112;
     unsigned long row_h = grid->data_grid.row_height ? grid->data_grid.row_height : 22;
     unsigned long hdr_h = grid->data_grid.header_height ? grid->data_grid.header_height : 24;
+    if (destroyed_out) *destroyed_out = False;
     if (grid->data_grid.render_table) {
         XmString sample = XmStringCreateLocalized("Mg");
         Dimension sw = 0, sh = 0;
@@ -394,17 +643,35 @@ static void datagrid_natural_size(XmDataGridWidget grid,
                         col_w = (unsigned long)tw + 24;
                 }
             }
-            for (Cardinal r = 0; r < grid->data_grid.row_count; ++r) {
-                const char *v = grid->data_grid.rows[r].values ?
-                                grid->data_grid.rows[r].values[c] : NULL;
-                if (v) {
-                    XmString s = XmStringCreateLocalized((char *)v);
-                    Dimension tw = 0, th = 0;
-                    if (s) {
-                        XmStringExtent(grid->data_grid.render_table, s, &tw, &th);
-                        XmStringFree(s);
-                        if ((unsigned long)tw + 20 > col_w)
-                            col_w = (unsigned long)tw + 20;
+            {
+                Boolean virt = dg_is_virtual(grid);
+                Cardinal sample_rows = virt ? MIN(grid->data_grid.row_count, 16u)
+                                            : grid->data_grid.row_count;
+                for (Cardinal r = 0; r < sample_rows; ++r) {
+                    char cell_buf[256];
+                    const char *v = NULL;
+                    if (virt) {
+                        Boolean destroyed = False;
+                        if (dg_cell_text_at(grid, r, c, cell_buf, sizeof(cell_buf), &destroyed))
+                            v = cell_buf;
+                        if (destroyed) {
+                            if (destroyed_out) *destroyed_out = True;
+                            *width_out = (Dimension)MIN(MAX(280ul, cols * col_w), (unsigned long)USHRT_MAX);
+                            *height_out = (Dimension)MIN(MAX(96ul, hdr_h + rows * row_h + 4), (unsigned long)USHRT_MAX);
+                            return;
+                        }
+                    } else if (grid->data_grid.rows && grid->data_grid.rows[r].values) {
+                        v = grid->data_grid.rows[r].values[c];
+                    }
+                    if (v) {
+                        XmString s = XmStringCreateLocalized((char *)v);
+                        Dimension tw = 0, th = 0;
+                        if (s) {
+                            XmStringExtent(grid->data_grid.render_table, s, &tw, &th);
+                            XmStringFree(s);
+                            if ((unsigned long)tw + 20 > col_w)
+                                col_w = (unsigned long)tw + 20;
+                        }
                     }
                 }
             }
@@ -438,7 +705,7 @@ static void Initialize(Widget request, Widget widget, ArgList args,
     grid->data_grid.gc = XCreateGC(XtDisplay(widget),
                                    DefaultRootWindow(XtDisplay(widget)),
                                    GCForeground | GCBackground, &values);
-    datagrid_natural_size(grid, &nat_w, &nat_h);
+    datagrid_natural_size(grid, &nat_w, &nat_h, NULL);
     if (!request->core.width) grid->core.width = nat_w;
     if (!request->core.height) grid->core.height = nat_h;
     recompute_visible(grid);
@@ -505,7 +772,9 @@ static Boolean SetValues(Widget old_widget, Widget request, Widget new_widget,
         old->data_grid.row_height != grid->data_grid.row_height ||
         old->data_grid.header_height != grid->data_grid.header_height) {
         Dimension nat_w, nat_h;
-        datagrid_natural_size(grid, &nat_w, &nat_h);
+        Boolean destroyed = False;
+        datagrid_natural_size(grid, &nat_w, &nat_h, &destroyed);
+        if (destroyed) return False;
         if (request->core.width == old->core.width &&
             !_XmAppearanceDimensionConstrained(new_widget, 0u))
             grid->core.width = nat_w;
@@ -610,6 +879,8 @@ static void Redisplay(Widget widget, XEvent *event, Region region) {
             Cardinal visual = grid->data_grid.rtl ?
                 grid->data_grid.column_count - column - 1 : column;
             int x = (int)visual * cell_width + 4 - sub_x;
+            char cell_buf[512];
+            const char *cell_text = "";
             if ((int)model_row == grid->data_grid.selected_row &&
                 (int)column == grid->data_grid.selected_column) {
                 if (has_body_clip)
@@ -622,8 +893,19 @@ static void Redisplay(Widget widget, XEvent *event, Region region) {
                                (unsigned)(grid->data_grid.row_height > 3 ?
                                           grid->data_grid.row_height - 3 : 1));
             }
+            if (dg_is_virtual(grid)) {
+                Boolean destroyed = False;
+                if (dg_cell_text_at(grid, model_row, column, cell_buf,
+                                    sizeof(cell_buf), &destroyed))
+                    cell_text = cell_buf;
+                if (destroyed || widget->core.being_destroyed)
+                    return;
+            } else if (grid->data_grid.rows &&
+                       grid->data_grid.rows[model_row].values) {
+                cell_text = grid->data_grid.rows[model_row].values[column];
+            }
             draw_text(grid, x, top, grid->data_grid.row_height,
-                      grid->data_grid.rows[model_row].values[column],
+                      cell_text,
                       has_body_clip ? &body_clip : NULL);
         }
     }
@@ -656,7 +938,14 @@ static void Redisplay(Widget widget, XEvent *event, Region region) {
 static void BufferedRedisplay(Widget widget, XEvent *event, Region region)
 {
     XmDataGridWidget grid = (XmDataGridWidget)widget;
+    Boolean destroyed = False;
+    if (!widget || widget->core.being_destroyed)
+        return;
+    XtAddCallback(widget, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
     _XmBufferedPaint(widget, Redisplay, event, region);
+    if (destroyed)
+        return;
+    XtRemoveCallback(widget, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
     if (XtIsRealized(widget) && !widget->core.being_destroyed &&
         grid->primitive.highlighted &&
         xmPrimitiveClassRec.primitive_class.border_highlight) {
@@ -666,21 +955,22 @@ static void BufferedRedisplay(Widget widget, XEvent *event, Region region)
 
 static void move_selection(XmDataGridWidget grid, int row_delta,
                            int column_delta, XEvent *event) {
-    int row = grid->data_grid.selected_row;
-    int column = grid->data_grid.selected_column;
-    Cardinal bounded = grid->data_grid.row_count > XmDATA_GRID_MAX_ROWS ?
-        XmDATA_GRID_MAX_ROWS : grid->data_grid.row_count;
+    int64_t row = grid->data_grid.selected_row;
+    int64_t column = grid->data_grid.selected_column;
+    Cardinal limit = dg_effective_max_rows(grid);
+    Cardinal bounded = grid->data_grid.row_count > limit ?
+        limit : grid->data_grid.row_count;
     if (!bounded || !grid->data_grid.column_count) return;
     if (row < 0) row = 0;
     if (column < 0) column = 0;
     row += row_delta; column += column_delta;
     if (row < 0) row = 0;
     if (column < 0) column = 0;
-    if ((Cardinal)row >= bounded) row = (int)bounded - 1;
-    if ((Cardinal)column >= grid->data_grid.column_count)
-        column = (int)grid->data_grid.column_count - 1;
-    grid->data_grid.selected_row = row;
-    grid->data_grid.selected_column = column;
+    if (row >= (int64_t)bounded) row = (int64_t)bounded - 1;
+    if (column >= (int64_t)grid->data_grid.column_count)
+        column = (int64_t)grid->data_grid.column_count - 1;
+    grid->data_grid.selected_row = (int)row;
+    grid->data_grid.selected_column = (int)column;
     if ((Cardinal)row < grid->data_grid.top_row)
         grid->data_grid.top_row = (Cardinal)row;
     if (grid->data_grid.visible_rows &&
@@ -755,8 +1045,9 @@ static void Events(Widget widget, XtPointer closure, XEvent *event,
             return;
         }
         if (key == XK_End) {
-            Cardinal bounded = grid->data_grid.row_count > XmDATA_GRID_MAX_ROWS ?
-                XmDATA_GRID_MAX_ROWS : grid->data_grid.row_count;
+            Cardinal limit = dg_effective_max_rows(grid);
+            Cardinal bounded = grid->data_grid.row_count > limit ?
+                limit : grid->data_grid.row_count;
             int selected = grid->data_grid.selected_row;
             int last = bounded ? (int)bounded - 1 : 0;
             move_selection(grid, last - (selected >= 0 ? selected : 0), 0,
@@ -799,7 +1090,7 @@ static void Events(Widget widget, XtPointer closure, XEvent *event,
         int sub_x = 0, sub_y = 0;
         dg_get_subpixel_offsets(grid, &sub_x, &sub_y);
         if (!grid->data_grid.column_count || y < (int)grid->data_grid.header_height) {
-            if (grid->data_grid.column_count) {
+            if (grid->data_grid.column_count && x >= 0 && x + sub_x >= 0) {
                 column = (x + sub_x) / column_width(grid);
                 if (grid->data_grid.rtl) column = (int)grid->data_grid.column_count - column - 1;
                 if (column >= 0 && (Cardinal)column < grid->data_grid.column_count)
@@ -810,16 +1101,21 @@ static void Events(Widget widget, XtPointer closure, XEvent *event,
         }
         row = (y - (int)grid->data_grid.header_height + sub_y) /
               (int)grid->data_grid.row_height;
-        column = (x + sub_x) / column_width(grid);
+        column = (x >= 0 && x + sub_x >= 0) ? ((x + sub_x) / column_width(grid)) : -1;
     }
-    if (grid->data_grid.rtl) column = (int)grid->data_grid.column_count - column - 1;
+    if (column >= 0 && grid->data_grid.rtl)
+        column = (int)grid->data_grid.column_count - column - 1;
     if (row >= 0 &&
         grid->data_grid.top_row + (Cardinal)row < grid->data_grid.row_count &&
         column >= 0 && (Cardinal)column < grid->data_grid.column_count) {
         Cardinal model_row = grid->data_grid.top_row + (Cardinal)row;
-        XmDataGridSetSelectedCell(widget,
-            grid->data_grid.rows[model_row].id,
-            grid->data_grid.columns[column].id, True);
+        if (dg_is_virtual(grid)) {
+            XmDataGridSetSelectedIndices(widget, model_row, (Cardinal)column, True);
+        } else if (grid->data_grid.rows) {
+            XmDataGridSetSelectedCell(widget,
+                grid->data_grid.rows[model_row].id,
+                grid->data_grid.columns[column].id, True);
+        }
     }
 }
 
@@ -840,17 +1136,39 @@ Boolean XmDataGridSetModel(Widget widget, const XmDataGridColumn *columns,
                            Cardinal column_count, const XmDataGridRow *rows,
                            Cardinal row_count) {
     Boolean result;
+    void (*old_destroy)(XtPointer) = NULL;
+    XtPointer old_client = NULL;
     if (!widget || !XmIsDataGrid(widget) || widget->core.being_destroyed)
         return False;
+    {
+        DataGridScrollState *st;
+        Boolean busy = False;
+        _XmProcessLock();
+        st = dg_scroll_state(widget, False);
+        busy = st != NULL && st->in_provider;
+        _XmProcessUnlock();
+        if (busy) return False;
+    }
     result = copy_model((XmDataGridWidget)widget, columns, column_count, rows,
                         row_count);
     if (result) {
         XmDataGridWidget grid = (XmDataGridWidget)widget;
+        dg_detach_virtual(widget, &old_destroy, &old_client);
+        if (old_destroy) {
+            Boolean destroyed = False;
+            XtAddCallback(widget, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+            old_destroy(old_client);
+            if (destroyed) return True;
+            XtRemoveCallback(widget, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+            if (widget->core.being_destroyed) return True;
+        }
         Boolean w_unconstrained = !_XmAppearanceDimensionConstrained(widget, 0u);
         Boolean h_unconstrained = !_XmAppearanceDimensionConstrained(widget, 1u);
         if (w_unconstrained || h_unconstrained) {
             Dimension nat_w, nat_h, req_w, req_h, rep_w, rep_h;
-            datagrid_natural_size(grid, &nat_w, &nat_h);
+            Boolean destroyed = False;
+            datagrid_natural_size(grid, &nat_w, &nat_h, &destroyed);
+            if (destroyed) return True;
             req_w = w_unconstrained ? nat_w : grid->core.width;
             req_h = h_unconstrained ? nat_h : grid->core.height;
             if (req_w != grid->core.width || req_h != grid->core.height) {
@@ -884,8 +1202,11 @@ Boolean XmDataGridSetSelectedCell(Widget widget, XtPointer row_id,
     if (!widget || !XmIsDataGrid(widget) || widget->core.being_destroyed)
         return False;
     grid = (XmDataGridWidget)widget;
-    row = find_row(grid, row_id); column = find_column(grid, column_id);
-    if (row < 0 || column < 0 || (Cardinal)row >= XmDATA_GRID_MAX_ROWS)
+    column = find_column(grid, column_id);
+    if (column < 0)
+        return False;
+    row = find_row(grid, row_id);
+    if (row < 0 || (Cardinal)row >= dg_effective_max_rows(grid))
         return False;
     changed = grid->data_grid.selected_row != row ||
               grid->data_grid.selected_column != column;
@@ -900,6 +1221,8 @@ Boolean XmDataGridSetSelectedCell(Widget widget, XtPointer row_id,
 Boolean XmDataGridGetSelectedCell(Widget widget, XtPointer *row_id_return,
                                   XtPointer *column_id_return) {
     XmDataGridWidget grid;
+    Boolean destroyed = False;
+    XtPointer row_id;
     if (!widget || !XmIsDataGrid(widget) || widget->core.being_destroyed ||
         !row_id_return ||
         !column_id_return) return False;
@@ -909,7 +1232,10 @@ Boolean XmDataGridGetSelectedCell(Widget widget, XtPointer *row_id_return,
         (Cardinal)grid->data_grid.selected_row >= grid->data_grid.row_count ||
         (Cardinal)grid->data_grid.selected_column >= grid->data_grid.column_count)
         return False;
-    *row_id_return = grid->data_grid.rows[grid->data_grid.selected_row].id;
+    row_id = dg_row_id_at(grid, (Cardinal)grid->data_grid.selected_row, &destroyed);
+    if (destroyed || widget->core.being_destroyed || !row_id)
+        return False;
+    *row_id_return = row_id;
     *column_id_return = grid->data_grid.columns[grid->data_grid.selected_column].id;
     return True;
 }
@@ -943,8 +1269,11 @@ _XmDataGridSmoothScrollStep(Widget widget,
     *at_boundary_out = False;
 
     if (!widget || !XmIsDataGrid(widget) || widget->core.being_destroyed ||
-        !XtIsSensitive(widget) || fabs(delta_v120) < 1e-6)
+        !XtIsSensitive(widget) || !isfinite(delta_v120) ||
+        fabs(delta_v120) < 1e-6)
         return False;
+    if (!isfinite(*carry_inout))
+        *carry_inout = 0.0;
     grid = (XmDataGridWidget)widget;
 
     if (horizontal) {
@@ -962,6 +1291,13 @@ _XmDataGridSmoothScrollStep(Widget widget,
             return False;
         }
         double total = (*carry_inout) + (delta_v120 / 120.0) * (lines * 24.0);
+        double bound_x = (double)max_x + 1.0;
+        if (!isfinite(total))
+            return False;
+        if (total > bound_x)
+            total = bound_x;
+        else if (total < -bound_x)
+            total = -bound_x;
         int64_t step = (int64_t)trunc(total);
         *carry_inout = total - (double)step;
         if (step == 0)
@@ -1003,6 +1339,13 @@ _XmDataGridSmoothScrollStep(Widget widget,
     }
 
     double total = (*carry_inout) + (delta_v120 / 120.0) * (lines * (double)rh);
+    double bound_y = (double)max_py + 1.0;
+    if (!isfinite(total))
+        return False;
+    if (total > bound_y)
+        total = bound_y;
+    else if (total < -bound_y)
+        total = -bound_y;
     double nearest = round(total);
     if (fabs(total - nearest) < 1e-5)
         total = nearest;
@@ -1046,7 +1389,8 @@ Cardinal XmDataGridGetTopRow(Widget widget) {
 
 Boolean XmDataGridBeginEdit(Widget widget) {
     XmDataGridWidget grid;
-    const char *value;
+    const char *value = "";
+    char cell_buf[XmDATA_GRID_MAX_EDIT_TEXT + 1];
     char *copy;
     if (!widget || !XmIsDataGrid(widget) || widget->core.being_destroyed)
         return False;
@@ -1056,8 +1400,19 @@ Boolean XmDataGridBeginEdit(Widget widget) {
         (Cardinal)grid->data_grid.selected_column >= grid->data_grid.column_count ||
         !grid->data_grid.columns[grid->data_grid.selected_column].editable)
         return False;
-    value = grid->data_grid.rows[grid->data_grid.selected_row]
-        .values[grid->data_grid.selected_column];
+    if (dg_is_virtual(grid)) {
+        Boolean destroyed = False;
+        if (!dg_cell_text_at(grid, (Cardinal)grid->data_grid.selected_row,
+                             (Cardinal)grid->data_grid.selected_column,
+                             cell_buf, sizeof(cell_buf), &destroyed) ||
+            destroyed || widget->core.being_destroyed)
+            return False;
+        value = cell_buf;
+    } else if (grid->data_grid.rows &&
+               grid->data_grid.rows[grid->data_grid.selected_row].values) {
+        value = grid->data_grid.rows[grid->data_grid.selected_row]
+            .values[grid->data_grid.selected_column];
+    }
     copy = XtNewString(value ? value : "");
     if (!copy) return False;
     XtFree(grid->data_grid.edit_text);
@@ -1116,8 +1471,69 @@ Boolean XmDataGridCommitEdit(Widget widget, Boolean notify) {
         notify_edit_failed(grid, NULL);
         return False;
     }
+    if (grid->data_grid.edit_row < 0 || grid->data_grid.edit_column < 0 ||
+        (Cardinal)grid->data_grid.edit_row >= grid->data_grid.row_count ||
+        (Cardinal)grid->data_grid.edit_column >= grid->data_grid.column_count)
+        return False;
     copy = XtNewString(grid->data_grid.edit_text ? grid->data_grid.edit_text : "");
     if (!copy) return False;
+    if (dg_is_virtual(grid)) {
+        Boolean destroyed = False;
+        XtPointer row_id = dg_row_id_at(grid, (Cardinal)grid->data_grid.edit_row, &destroyed);
+        XtPointer col_id;
+        DataGridScrollState *st;
+        XmDataGridVirtualProvider prov;
+        Boolean has_commit = False;
+
+        if (destroyed || widget->core.being_destroyed || !row_id) {
+            XtFree(copy);
+            return False;
+        }
+        col_id = grid->data_grid.columns[grid->data_grid.edit_column].id;
+
+        _XmProcessLock();
+        st = dg_scroll_state(widget, False);
+        if (st && st->virtual_active && !st->in_provider && st->provider.commit_cell) {
+            has_commit = True;
+            st->in_provider = True;
+            prov = st->provider;
+        }
+        _XmProcessUnlock();
+
+        if (has_commit) {
+            Boolean accepted;
+            XtAddCallback(widget, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+            accepted = prov.commit_cell(widget, (Cardinal)grid->data_grid.edit_row,
+                                        (Cardinal)grid->data_grid.edit_column,
+                                        row_id, col_id, copy, prov.client_data);
+            if (destroyed) {
+                XtFree(copy);
+                return False;
+            }
+            XtRemoveCallback(widget, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+            _XmProcessLock();
+            st = dg_scroll_state(widget, False);
+            if (st) st->in_provider = False;
+            _XmProcessUnlock();
+            if (widget->core.being_destroyed || !grid->data_grid.editing) {
+                XtFree(copy);
+                return False;
+            }
+            if (!accepted) {
+                if (!grid->data_grid.edit_error)
+                    grid->data_grid.edit_error = XtNewString("Edit rejected by virtual provider");
+                XtFree(copy);
+                notify_edit_failed(grid, NULL);
+                return False;
+            }
+        }
+        grid->data_grid.editing = False;
+        XtFree(grid->data_grid.edit_text); grid->data_grid.edit_text = NULL;
+        redraw(grid);
+        if (notify) notify_edit_with_text(grid, NULL, row_id, col_id, copy);
+        XtFree(copy);
+        return True;
+    }
     XtFree(grid->data_grid.rows[grid->data_grid.edit_row]
            .values[grid->data_grid.edit_column]);
     grid->data_grid.rows[grid->data_grid.edit_row]
@@ -1152,6 +1568,236 @@ Boolean XmDataGridRequestSort(Widget widget, XtPointer column_id,
         find_column((XmDataGridWidget)widget, column_id) < 0) return False;
     grid = (XmDataGridWidget)widget;
     if (notify) notify_sort(grid, NULL, column_id, ascending);
+    return True;
+}
+
+Boolean XmDataGridSetVirtualModel(Widget widget,
+                                  const XmDataGridColumn *columns,
+                                  Cardinal column_count,
+                                  Cardinal row_count,
+                                  const XmDataGridVirtualProvider *provider) {
+    XmDataGridWidget grid;
+    XmDataGridColumnItem *new_columns = NULL;
+    DataGridScrollState *st;
+    void (*old_destroy)(XtPointer) = NULL;
+    XtPointer old_client = NULL;
+    Cardinal column;
+
+    if (!widget || !XmIsDataGrid(widget) || widget->core.being_destroyed)
+        return False;
+    if (column_count > XmDATA_GRID_MAX_COLUMNS ||
+        row_count > XmDATA_GRID_MAX_VIRTUAL_ROWS ||
+        (column_count && !columns) ||
+        !provider || !provider->get_row_id || !provider->get_cell_text)
+        return False;
+    {
+        Boolean busy = False;
+        _XmProcessLock();
+        st = dg_scroll_state(widget, False);
+        busy = st != NULL && st->in_provider;
+        _XmProcessUnlock();
+        if (busy) return False;
+    }
+
+    if (column_count) {
+        new_columns = (XmDataGridColumnItem *)XtCalloc(column_count,
+                                                       sizeof(*new_columns));
+        if (!new_columns) return False;
+    }
+    for (column = 0; column < column_count; ++column) {
+        if (!columns[column].id || !columns[column].title ||
+            duplicate_columns(columns, column_count, column)) {
+            for (Cardinal k = 0; k < column; ++k)
+                XtFree(new_columns[k].title);
+            XtFree((char *)new_columns);
+            return False;
+        }
+        new_columns[column].id = columns[column].id;
+        new_columns[column].editable = columns[column].editable;
+        new_columns[column].width = columns[column].width ? columns[column].width : 96;
+        new_columns[column].title = XtNewString(columns[column].title);
+        if (!new_columns[column].title) {
+            for (Cardinal k = 0; k < column; ++k)
+                XtFree(new_columns[k].title);
+            XtFree((char *)new_columns);
+            return False;
+        }
+    }
+
+    _XmProcessLock();
+    st = dg_scroll_state(widget, True);
+    if (!st) {
+        _XmProcessUnlock();
+        for (column = 0; column < column_count; ++column)
+            XtFree(new_columns[column].title);
+        XtFree((char *)new_columns);
+        return False;
+    }
+    if (st->virtual_active) {
+        old_destroy = st->provider.destroy_client_data;
+        old_client = st->provider.client_data;
+    }
+    st->virtual_active = True;
+    st->in_provider = False;
+    st->provider = *provider;
+    st->pixel_x = 0;
+    st->pixel_y = 0;
+    _XmProcessUnlock();
+
+    grid = (XmDataGridWidget)widget;
+    free_model(grid);
+    grid->data_grid.columns = new_columns;
+    grid->data_grid.rows = NULL;
+    grid->data_grid.column_count = column_count;
+    grid->data_grid.row_count = row_count;
+    grid->data_grid.selected_row = grid->data_grid.selected_column = -1;
+    grid->data_grid.hovered_row = -1;
+    grid->data_grid.top_row = 0;
+    XtFree(grid->data_grid.edit_text);
+    XtFree(grid->data_grid.edit_error);
+    grid->data_grid.edit_text = NULL;
+    grid->data_grid.edit_error = NULL;
+    grid->data_grid.editing = False;
+
+    if (old_destroy) {
+        Boolean destroyed = False;
+        XtAddCallback(widget, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+        old_destroy(old_client);
+        if (destroyed) return True;
+        XtRemoveCallback(widget, XmNdestroyCallback, dg_mark_destroyed, &destroyed);
+        if (widget->core.being_destroyed) return True;
+    }
+
+    recompute_visible(grid);
+    {
+        Boolean w_unconstrained = !_XmAppearanceDimensionConstrained(widget, 0u);
+        Boolean h_unconstrained = !_XmAppearanceDimensionConstrained(widget, 1u);
+        if (w_unconstrained || h_unconstrained) {
+            Dimension nat_w, nat_h, req_w, req_h, rep_w, rep_h;
+            Boolean destroyed = False;
+            datagrid_natural_size(grid, &nat_w, &nat_h, &destroyed);
+            if (destroyed) return True;
+            req_w = w_unconstrained ? nat_w : grid->core.width;
+            req_h = h_unconstrained ? nat_h : grid->core.height;
+            if (req_w != grid->core.width || req_h != grid->core.height) {
+                XtGeometryResult res = XtMakeResizeRequest(widget, req_w, req_h,
+                                                           &rep_w, &rep_h);
+                if (res == XtGeometryAlmost)
+                    XtMakeResizeRequest(widget, rep_w, rep_h, NULL, NULL);
+                recompute_visible(grid);
+            }
+        }
+    }
+    redraw(grid);
+    return True;
+}
+
+Boolean XmDataGridIsVirtual(Widget widget) {
+    if (!widget || !XmIsDataGrid(widget) || widget->core.being_destroyed)
+        return False;
+    return dg_is_virtual((XmDataGridWidget)widget);
+}
+
+Boolean XmDataGridSetVirtualRowCount(Widget widget, Cardinal row_count) {
+    XmDataGridWidget grid;
+    DataGridScrollState *st;
+    Boolean active = False, busy = False;
+    if (!widget || !XmIsDataGrid(widget) || widget->core.being_destroyed ||
+        row_count > XmDATA_GRID_MAX_VIRTUAL_ROWS)
+        return False;
+    grid = (XmDataGridWidget)widget;
+    _XmProcessLock();
+    st = dg_scroll_state(widget, False);
+    active = st != NULL && st->virtual_active;
+    busy = st != NULL && st->in_provider;
+    _XmProcessUnlock();
+    if (!active || busy)
+        return False;
+    grid->data_grid.row_count = row_count;
+    if (grid->data_grid.selected_row >= 0 &&
+        (Cardinal)grid->data_grid.selected_row >= row_count) {
+        grid->data_grid.selected_row = -1;
+        grid->data_grid.selected_column = -1;
+    }
+    if (grid->data_grid.hovered_row >= 0 &&
+        (Cardinal)grid->data_grid.hovered_row >= row_count)
+        grid->data_grid.hovered_row = -1;
+    if (grid->data_grid.editing &&
+        (grid->data_grid.edit_row < 0 ||
+         (Cardinal)grid->data_grid.edit_row >= row_count))
+        XmDataGridCancelEdit(widget);
+    dg_reset_subpixel_y(grid);
+    clamp_top(grid);
+    redraw(grid);
+    return True;
+}
+
+void XmDataGridInvalidateRows(Widget widget, Cardinal first_row,
+                              Cardinal row_count) {
+    XmDataGridWidget grid;
+    Cardinal vis_start, vis_end, inv_end;
+    if (!widget || !XmIsDataGrid(widget) || widget->core.being_destroyed ||
+        row_count == 0)
+        return;
+    grid = (XmDataGridWidget)widget;
+    vis_start = grid->data_grid.top_row;
+    vis_end = (grid->data_grid.visible_rows + 2 > UINT_MAX - vis_start)
+                  ? UINT_MAX
+                  : vis_start + grid->data_grid.visible_rows + 2;
+    inv_end = (row_count > UINT_MAX - first_row) ? UINT_MAX : first_row + row_count;
+    if (inv_end > vis_start && first_row < vis_end)
+        redraw(grid);
+}
+
+Boolean XmDataGridSetSelectedIndices(Widget widget, Cardinal row_index,
+                                     Cardinal column_index, Boolean notify) {
+    XmDataGridWidget grid;
+    Boolean changed, scrolled = False;
+    if (!widget || !XmIsDataGrid(widget) || widget->core.being_destroyed)
+        return False;
+    grid = (XmDataGridWidget)widget;
+    if (row_index >= grid->data_grid.row_count ||
+        row_index >= dg_effective_max_rows(grid) ||
+        row_index > (Cardinal)INT_MAX ||
+        column_index >= grid->data_grid.column_count ||
+        column_index > (Cardinal)INT_MAX)
+        return False;
+    changed = grid->data_grid.selected_row != (int)row_index ||
+              grid->data_grid.selected_column != (int)column_index;
+    grid->data_grid.selected_row = (int)row_index;
+    grid->data_grid.selected_column = (int)column_index;
+    if (row_index < grid->data_grid.top_row) {
+        grid->data_grid.top_row = row_index;
+        scrolled = True;
+    } else if (grid->data_grid.visible_rows &&
+               row_index - grid->data_grid.top_row >= grid->data_grid.visible_rows) {
+        grid->data_grid.top_row = row_index - grid->data_grid.visible_rows + 1;
+        scrolled = True;
+    }
+    if (scrolled)
+        dg_reset_subpixel_y(grid);
+    clamp_top(grid);
+    redraw(grid);
+    if (notify && changed) notify_selection(grid, NULL);
+    return True;
+}
+
+Boolean XmDataGridGetSelectedIndices(Widget widget,
+                                     Cardinal *row_index_return,
+                                     Cardinal *column_index_return) {
+    XmDataGridWidget grid;
+    if (!widget || !XmIsDataGrid(widget) || widget->core.being_destroyed)
+        return False;
+    grid = (XmDataGridWidget)widget;
+    if (grid->data_grid.selected_row < 0 ||
+        grid->data_grid.selected_column < 0 ||
+        (Cardinal)grid->data_grid.selected_row >= grid->data_grid.row_count ||
+        (Cardinal)grid->data_grid.selected_column >= grid->data_grid.column_count)
+        return False;
+    if (row_index_return)
+        *row_index_return = (Cardinal)grid->data_grid.selected_row;
+    if (column_index_return)
+        *column_index_return = (Cardinal)grid->data_grid.selected_column;
     return True;
 }
 

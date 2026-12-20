@@ -1253,6 +1253,16 @@ tree accessibility summary.  The installed-prefix fixture covers malformed
 model rejection, mutation, expansion/selection callbacks, bounded scrolling
 and accessibility; lazy retrieval and general virtualization remain deferred.
 
+**Status (2026-12-20):** additive synchronous lazy child-retrieval support is
+now implemented in `lib/Xm/TreeView.h` / `lib/Xm/TreeView.c`
+(`XmTreeViewSetLazyProvider`, `XmTreeViewIsLazy`, `XmTreeViewInvalidateNode`,
+`XmTreeViewReloadNode`, `XmTreeViewIsNodeLoaded`,
+`XmTreeViewGetVisibleRowCount`) using an internal ABI-9-preserving side-table
+(leaving `TreeViewP.h` unchanged), open-addressing ID index, cached visible-row
+table, transactional root/branch/reload fetches up to 65,536 direct children
+and 262,144 loaded nodes, and installed-prefix hardening + ASan/UBSan coverage
+(`tests/automated/run-tree-view-lazy.py`, 146 checks).
+
 ### WP-26: Calendar, DatePicker and TimePicker
 
 **Depends on:** WP-19 and WP-15.
@@ -1368,6 +1378,19 @@ installed-prefix consumer fixture.  The full additive regression set and the
 WP-27 prototype/benchmark pass on `uconsole`; lazy providers, variable-height
 rows, frozen panes, merged cells, formulas, charts and general data binding
 remain explicitly excluded.
+
+**Status (2026-12-20):** additive synchronous virtualized dataset support is
+now implemented in `lib/Xm/DataGrid.h` / `lib/Xm/DataGrid.c`
+(`XmDataGridSetVirtualModel`, `XmDataGridIsVirtual`,
+`XmDataGridSetVirtualRowCount`, `XmDataGridInvalidateRows`,
+`XmDataGridSetSelectedIndices`, `XmDataGridGetSelectedIndices`) using the
+existing ABI-9-preserving internal side-table (leaving `DataGridP.h` unchanged),
+viewport-only `get_cell_text` queries up to 10,000,000 rows, optional
+`find_row_index` and `commit_cell` hooks, `Paint.c` teardown-during-repaint
+guarding, `Accessible.c` selection/value reporting, and installed-prefix
+hardening + ASan/UBSan coverage (`tests/automated/run-data-grid-virtual.py`,
+131 checks).  Variable-height rows, frozen panes, merged cells, formulas,
+charts, and background-thread callbacks remain excluded.
 
 ### WP-29: Modern-layout requirements corpus and contract decision
 

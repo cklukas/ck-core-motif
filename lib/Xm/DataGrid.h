@@ -2,6 +2,7 @@
 #ifndef _XmDataGrid_h
 #define _XmDataGrid_h
 
+#include <stddef.h>
 #include <Xm/Xm.h>
 
 #ifdef __cplusplus
@@ -17,7 +18,39 @@ typedef struct _XmDataGridRec *XmDataGridWidget;
 #endif
 
 enum { XmDATA_GRID_MAX_ROWS = 4096, XmDATA_GRID_MAX_COLUMNS = 256,
-       XmDATA_GRID_MAX_EDIT_TEXT = 4096 };
+       XmDATA_GRID_MAX_EDIT_TEXT = 4096,
+       XmDATA_GRID_MAX_VIRTUAL_ROWS = 10000000 };
+
+/* Additive WP-28 virtualized row/cell provider callbacks (Xt thread only). */
+typedef XtPointer (*XmDataGridRowIdProc)(Widget widget,
+                                         Cardinal row_index,
+                                         XtPointer client_data);
+typedef Boolean (*XmDataGridRowIndexProc)(Widget widget,
+                                          XtPointer row_id,
+                                          Cardinal *row_index_return,
+                                          XtPointer client_data);
+typedef Boolean (*XmDataGridCellTextProc)(Widget widget,
+                                          Cardinal row_index,
+                                          Cardinal column_index,
+                                          char *buffer,
+                                          size_t buffer_size,
+                                          XtPointer client_data);
+typedef Boolean (*XmDataGridCellCommitProc)(Widget widget,
+                                            Cardinal row_index,
+                                            Cardinal column_index,
+                                            XtPointer row_id,
+                                            XtPointer column_id,
+                                            const char *new_text,
+                                            XtPointer client_data);
+
+typedef struct {
+    XmDataGridRowIdProc get_row_id;
+    XmDataGridRowIndexProc find_row_index; /* optional fast ID -> index lookup */
+    XmDataGridCellTextProc get_cell_text;
+    XmDataGridCellCommitProc commit_cell;  /* optional virtual edit commit hook */
+    XtPointer client_data;
+    void (*destroy_client_data)(XtPointer client_data); /* optional cleanup */
+} XmDataGridVirtualProvider;
 
 typedef struct {
     XtPointer id;             /* stable application-owned identity */
@@ -85,6 +118,22 @@ void XmDataGridCancelEdit(Widget widget);
 Boolean XmDataGridIsEditing(Widget widget);
 Boolean XmDataGridRequestSort(Widget widget, XtPointer column_id,
                               Boolean ascending, Boolean notify);
+
+/* Additive WP-28 virtualized dataset API (ABI 9 compatible). */
+Boolean XmDataGridSetVirtualModel(Widget widget,
+                                  const XmDataGridColumn *columns,
+                                  Cardinal column_count,
+                                  Cardinal row_count,
+                                  const XmDataGridVirtualProvider *provider);
+Boolean XmDataGridIsVirtual(Widget widget);
+Boolean XmDataGridSetVirtualRowCount(Widget widget, Cardinal row_count);
+void XmDataGridInvalidateRows(Widget widget, Cardinal first_row,
+                              Cardinal row_count);
+Boolean XmDataGridSetSelectedIndices(Widget widget, Cardinal row_index,
+                                     Cardinal column_index, Boolean notify);
+Boolean XmDataGridGetSelectedIndices(Widget widget,
+                                     Cardinal *row_index_return,
+                                     Cardinal *column_index_return);
 
 #ifdef __cplusplus
 }

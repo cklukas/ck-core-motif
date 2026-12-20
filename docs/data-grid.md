@@ -33,11 +33,55 @@ edit-failed callback without changing the copied model value.  A successful
 commit replaces the copied value and emits the edit-committed callback.  The
 callbacks are last actions in their mutation paths and may destroy the widget.
 
-The accessibility bridge reports table role, row/column counts, and the current
-bounded value summary.  A future release may add richer semantic cell
-providers, but this release does not infer formulas, charts, arbitrary data
-binding, lazy providers, variable-height rows, frozen panes, merged cells, or
-background callbacks.  Those restrictions are part of the public contract.
+The accessibility bridge reports table role, row/column counts, selection
+availability, and the current bounded value summary.  Variable-height rows,
+frozen panes, merged cells, formulas, charts, arbitrary data binding, and
+background-thread callbacks remain outside the public contract.
+
+## Virtualized dataset provider (WP-28)
+
+For large tables that exceed the copied snapshot cap (`XmDATA_GRID_MAX_ROWS`,
+4096), `XmDataGrid` provides an additive synchronous virtualized dataset API
+that preserves `XmDataGridRec` (ABI 9) via internal per-widget side-table state
+and allocates zero row storage inside the toolkit:
+
+- `XmDataGridSetVirtualModel(widget, columns, column_count, row_count, &provider)`
+  copies the column definitions (up to `XmDATA_GRID_MAX_COLUMNS`, 256) and binds
+  an `XmDataGridVirtualProvider` covering up to `XmDATA_GRID_MAX_VIRTUAL_ROWS`
+  (10,000,000) rows.  Required callbacks are `get_row_id` and `get_cell_text`
+  (both invoked synchronously on the Xt application thread); optional hooks are
+  `find_row_index` (O(1) ID-to-row lookup for `XmDataGridSetSelectedCell`),
+  `commit_cell` (synchronous edit acceptance/rejection), and
+  `destroy_client_data` (cleanup on model replacement or widget destruction).
+- During painting, `XmDataGrid` queries `get_cell_text` only for cells inside
+  the active viewport (`top_row .. top_row + visible_rows`), and samples at most
+  the first 16 rows during unconstrained natural-size calculation.
+- `XmDataGridIsVirtual(widget)` reports whether a virtual provider is attached.
+- `XmDataGridSetVirtualRowCount(widget, row_count)` resizes the virtual row
+  count dynamically, clamping `top_row`, clearing out-of-range selection, and
+  canceling any out-of-range active edit.
+- `XmDataGridInvalidateRows(widget, first_row, row_count)` schedules a repaint
+  only when `[first_row, first_row + row_count)` overlaps the visible viewport.
+- `XmDataGridSetSelectedIndices` and `XmDataGridGetSelectedIndices` provide
+  direct index-based selection without requiring an ID scan (scrolling the
+  selected row into view); `XmDataGridSetSelectedCell` uses `find_row_index`
+  when supplied or falls back to the current selection and visible viewport.
+- Virtual editing uses `XmDataGridBeginEdit` (seeded from `get_cell_text`),
+  `XmDataGridSetEditText`, and `XmDataGridCommitEdit`: when `commit_cell` is
+  supplied, returning `False` rejects the commit and emits
+  `XmNdataGridEditFailedCallback` (preserving any custom error set via
+  `XmDataGridSetEditError` or supplying a default message); when `commit_cell`
+  is `NULL`, commit emits `XmNdataGridEditCommittedCallback` directly.
+- Reentrant model mutations from inside provider callbacks are refused, and
+  destroying the widget from any provider or edit/selection callback is safe
+  (including during buffered repaints).
+- Switching back to `XmDataGridSetModel` detaches virtual mode cleanly and
+  invokes `destroy_client_data`.
+- `tests/automated/run-data-grid-virtual.py --prefix <install> --out <fresh-dir>`
+  qualifies 1,000,000-row virtual datasets, viewport-only cell query counts,
+  keyboard/wheel/RTL navigation, sorting/invalidation, dynamic row-count
+  resizing, virtual editing, accessibility, reentrancy, and synchronous
+  teardown under hardening and ASan/UBSan builds.
 
 <!-- gallery-demo-tabs: begin -->
 ## Component demo

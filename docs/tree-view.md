@@ -63,9 +63,9 @@ Xft/SVG and core-font builds, with libXm SHA-256 respectively
 `c9b469530e1a9dc91ed292ad39bd49b3055362bf6c9c37979143518605a838a6`.
 The gallery integration additionally checks logical click focus and Tab in its
 actual widget hierarchy.
-Lazy child
-retrieval, incremental model callbacks and remote data loading are deferred
-until a separately specified model contract exists.
+Lazy child retrieval is supported through an additive synchronous provider
+contract (`XmTreeViewSetLazyProvider`); asynchronous/background I/O and
+remote data loading remain outside the toolkit thread model.
 
 Left/right keys expand, collapse, or move to a parent/first child according to
 the logical direction; Up/Down move through visible rows; Return toggles a
@@ -107,10 +107,48 @@ Helpers and the complete factory are in gallery_examples.c.
 
 ## WP-25 decision
 
-The bounded flat-model contract is accepted for the first additive TreeView
-implementation.  It provides deterministic geometry, mutation and lifecycle
-behavior while leaving the existing hierarchy widgets untouched.  General
-virtualization and asynchronous/lazy providers remain out of scope.
+The bounded flat-model contract (`XmTreeViewSetNodes`, up to 4096 nodes) remains
+supported unchanged for static snapshots.  An additive synchronous lazy
+child-retrieval contract (`XmTreeViewSetLazyProvider`) now extends `XmTreeView`
+for large hierarchies without altering `XmTreeViewRec` (preserving ABI 9 via an
+internal widget side-table).
+
+### Lazy child-retrieval provider
+
+Applications attach an `XmTreeViewLazyProvider` with `fetch_children`, optional
+`client_data`, and optional `destroy_client_data`:
+
+- `XmTreeViewSetLazyProvider(widget, &provider)` fetches root nodes
+  (`parent_id == NULL`) transactionally on the Xt application thread.  If the
+  root fetch fails or emits invalid data (null ID, duplicate ID, self-cycle, or
+  `expanded && !has_children`), the existing model stays intact.  Passing
+  `provider == NULL` detaches lazy mode and clears the tree.
+- Direct children of an unloaded branch are requested on demand when the branch
+  is expanded via `XmTreeViewSetExpanded`, keyboard navigation (`Right`/`Return`),
+  disclosure clicks, or accessibility activation (`XmAccessibilityAction`), and
+  iteratively for any pre-expanded nodes (capped at depth 64).
+- Loaded subtrees remain cached across collapse/re-expand cycles until explicitly
+  invalidated or reloaded:
+  - `XmTreeViewInvalidateNode(widget, parent_id)` discards loaded descendants of
+    `parent_id` (moving selection to `parent_id` if a descendant was selected),
+    collapses `parent_id`, and marks it unloaded so the next expand refetches.
+    Passing `parent_id == NULL` reloads roots without destroying `client_data`.
+  - `XmTreeViewReloadNode(widget, parent_id)` fetches replacement children
+    transactionally before splicing; a failed reload preserves the existing
+    subtree and expansion state.
+  - `XmTreeViewIsLazy`, `XmTreeViewIsNodeLoaded`, and
+    `XmTreeViewGetVisibleRowCount` report lazy status, branch load state, and
+    cached visible row count.
+- Limits: up to `XmTREE_VIEW_MAX_LAZY_CHILDREN` (65,536) direct children per
+  fetch and `XmTREE_VIEW_MAX_LAZY_TOTAL_NODES` (262,144) loaded nodes total.
+  An internal hash index and cached visible-row table keep lookups, scrolling,
+  and viewport painting responsive across large expanded trees.
+- Reentrant tree mutations from inside `fetch_children` are refused, and
+  destroying the widget from a provider or callback is safe.
+- `tests/automated/run-tree-view-lazy.py --prefix <install> --out <fresh-dir>`
+  qualifies lazy root/branch loading, 12,000-child branches, scrolling,
+  invalidation/reload, accessibility activation, mode switching, reentrancy, and
+  synchronous teardown under hardening and ASan/UBSan builds.
 
 
 ## Modern disclosure controls

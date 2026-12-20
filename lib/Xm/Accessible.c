@@ -1789,13 +1789,16 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
     }
   }
   if (XmIsDataGrid(w)) {
+    Cardinal sel_row = 0, sel_col = 0;
+    Boolean has_sel = XmDataGridGetSelectedIndices(w, &sel_row, &sel_col);
     i->role = XmACCESSIBLE_TABLE;
     i->rows = bounded_cardinal(XmDataGridGetRowCount(w));
     i->columns = bounded_cardinal(XmDataGridGetColumnCount(w));
+    i->has_selection = has_sel;
     i->has_value = True;
     i->minimum_value = 0;
     i->maximum_value = i->rows;
-    i->current_value = 0;
+    i->current_value = has_sel ? bounded_cardinal(sel_row) : 0;
     i->minimum_increment = 1;
   }
   if (XmIsSegmentedControl(w)) {

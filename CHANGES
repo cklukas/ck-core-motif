@@ -1,3 +1,29 @@
+- `lib/Xm/TreeView.h`, `lib/Xm/TreeView.c`, `lib/Xm/DataGrid.h`,
+  `lib/Xm/DataGrid.c`, `lib/Xm/Accessible.c`, `lib/Xm/Paint.c`,
+  `lib/Xm/libXm.elist`, `docs/tree-view.md`, `docs/data-grid.md`,
+  `modernization_plan.md`, `Makefile.am`,
+  `tests/automated/check-tree-view-lazy.c`,
+  `tests/automated/run-tree-view-lazy.py`,
+  `tests/automated/check-data-grid-virtual.c`,
+  `tests/automated/run-data-grid-virtual.py`,
+  `tests/automated/check-virtual-models-abi9.py`:
+  - Add WP-25 synchronous lazy child-retrieval API for `XmTreeView`
+    (`XmTreeViewSetLazyProvider`, `XmTreeViewIsLazy`,
+    `XmTreeViewInvalidateNode`, `XmTreeViewReloadNode`,
+    `XmTreeViewIsNodeLoaded`, `XmTreeViewGetVisibleRowCount`) with on-demand
+    branch expansion, cached visible-row/ID indexing up to 65,536 direct
+    children and 262,144 loaded nodes, transactional invalidation/reload,
+    reentrancy and synchronous teardown guards, while leaving `TreeViewP.h`
+    and existing static `XmTreeViewSetNodes` behavior ABI-9 compatible.
+  - Add WP-28 synchronous virtualized dataset API for `XmDataGrid`
+    (`XmDataGridSetVirtualModel`, `XmDataGridIsVirtual`,
+    `XmDataGridSetVirtualRowCount`, `XmDataGridInvalidateRows`,
+    `XmDataGridSetSelectedIndices`, `XmDataGridGetSelectedIndices`) with
+    zero row storage, viewport-only `get_cell_text` queries up to 10,000,000
+    rows, optional `find_row_index` and `commit_cell` hooks, accessibility
+    selection/value reporting, and `_XmBufferedPaint` destroy-sentinel
+    hardening, while leaving `DataGridP.h` and existing `XmDataGridSetModel`
+    behavior ABI-9 compatible.
 - `lib/Xm/HeaderBar.h`, `lib/Xm/HeaderBarP.h`, `lib/Xm/HeaderBar.c`,
   `lib/Xm/Accessible.c`, `lib/Xm/Appearance.c`, `lib/Xm/Makefile.am`,
   `lib/Xm/XmAll.h`, `lib/Xm/libXm.elist`, `lib/Xm/xmstring.list.in`,

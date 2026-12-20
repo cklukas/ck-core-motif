@@ -1694,4 +1694,9 @@ EXTRA_DIST += tests/automated/check-extra-dist.py \
               docs/header-bar.md \
               tests/automated/check-header-bar.c \
               tests/automated/run-header-bar.py \
-              tests/automated/check-header-bar-client-only.py
+              tests/automated/check-header-bar-client-only.py \
+              tests/automated/check-tree-view-lazy.c \
+              tests/automated/run-tree-view-lazy.py \
+              tests/automated/check-data-grid-virtual.c \
+              tests/automated/run-data-grid-virtual.py \
+              tests/automated/check-virtual-models-abi9.py

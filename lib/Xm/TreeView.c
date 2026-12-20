@@ -19,6 +19,683 @@
 #include <Xm/ScrolledW.h>
 
 #define TREE_VIEW_MAX_NODES 4096
+#define TREE_VIEW_MAX_LAZY_DEPTH 64
+
+typedef struct TreeViewLazyMeta {
+    int parent_index;
+    int depth;
+    Boolean loaded;
+} TreeViewLazyMeta;
+
+typedef struct TreeViewIdBucket {
+    XtPointer id;
+    Cardinal index;
+} TreeViewIdBucket;
+
+typedef struct TreeViewLazyState {
+    Widget widget;
+    Boolean active;
+    Boolean in_provider;
+    XmTreeViewLazyProvider provider;
+    TreeViewLazyMeta *meta;
+    TreeViewIdBucket *id_map;
+    Cardinal id_map_cap;
+    Cardinal *visible_rows;
+    Cardinal visible_count;
+    struct TreeViewLazyState *next;
+} TreeViewLazyState;
+
+static TreeViewLazyState *g_tv_lazy_states = NULL;
+
+static TreeViewLazyState *tv_lazy_state(Widget w, Boolean create) {
+    TreeViewLazyState *st;
+    _XmProcessLock();
+    for (st = g_tv_lazy_states; st; st = st->next) {
+        if (st->widget == w) {
+            _XmProcessUnlock();
+            return st;
+        }
+    }
+    if (!create || !w) {
+        _XmProcessUnlock();
+        return NULL;
+    }
+    st = (TreeViewLazyState *)XtCalloc(1, sizeof(*st));
+    if (st) {
+        st->widget = w;
+        st->next = g_tv_lazy_states;
+        g_tv_lazy_states = st;
+    }
+    _XmProcessUnlock();
+    return st;
+}
+
+static size_t tv_hash_id(XtPointer id) {
+    uintptr_t x = (uintptr_t)id;
+    x ^= x >> 16;
+    x *= (uintptr_t)0x45d9f3bu;
+    x ^= x >> 16;
+    return (size_t)x;
+}
+
+static int tv_id_map_find(const TreeViewIdBucket *map, Cardinal cap,
+                          XtPointer id) {
+    Cardinal mask, slot;
+    if (!map || !cap || !id)
+        return -1;
+    mask = cap - 1;
+    slot = (Cardinal)(tv_hash_id(id) & mask);
+    for (;;) {
+        if (map[slot].id == NULL)
+            return -1;
+        if (map[slot].id == id)
+            return (int)map[slot].index;
+        slot = (slot + 1) & mask;
+    }
+}
+
+static Boolean tv_id_map_insert(TreeViewIdBucket *map, Cardinal cap,
+                                XtPointer id, Cardinal index) {
+    Cardinal mask, slot;
+    if (!map || !cap || !id)
+        return False;
+    mask = cap - 1;
+    slot = (Cardinal)(tv_hash_id(id) & mask);
+    for (;;) {
+        if (map[slot].id == NULL) {
+            map[slot].id = id;
+            map[slot].index = index;
+            return True;
+        }
+        if (map[slot].id == id)
+            return False;
+        slot = (slot + 1) & mask;
+    }
+}
+
+static Cardinal tv_next_pow2(Cardinal n) {
+    Cardinal cap = 16;
+    Cardinal need = (n < UINT_MAX / 2) ? (n * 2 + 4) : UINT_MAX;
+    while (cap < need && cap <= (UINT_MAX >> 1))
+        cap <<= 1;
+    return cap;
+}
+
+static void tv_rebuild_visible(XmTreeViewWidget view, TreeViewLazyState *st) {
+    Cardinal count = view->tree_view.count;
+    Cardinal *vis = NULL;
+    unsigned char *flags = NULL;
+    Cardinal used = 0;
+
+    if (!st || !st->active)
+        return;
+    if (count == 0) {
+        XtFree((char *)st->visible_rows);
+        st->visible_rows = NULL;
+        st->visible_count = 0;
+        return;
+    }
+    if (count > UINT_MAX / sizeof(*vis)) {
+        XtFree((char *)st->visible_rows);
+        st->visible_rows = NULL;
+        st->visible_count = 0;
+        return;
+    }
+    vis = (Cardinal *)XtMalloc((Cardinal)((size_t)count * sizeof(*vis)));
+    flags = (unsigned char *)XtCalloc(count, sizeof(*flags));
+    if (!vis || !flags) {
+        XtFree((char *)vis);
+        XtFree((char *)flags);
+        XtFree((char *)st->visible_rows);
+        st->visible_rows = NULL;
+        st->visible_count = 0;
+        return;
+    }
+    for (Cardinal i = 0; i < count; ++i) {
+        int p = st->meta ? st->meta[i].parent_index : -1;
+        if (p < 0 || ((Cardinal)p < i && flags[p] && view->tree_view.items[p].expanded)) {
+            flags[i] = 1;
+            vis[used++] = i;
+        }
+    }
+    XtFree((char *)flags);
+    XtFree((char *)st->visible_rows);
+    st->visible_rows = vis;
+    st->visible_count = used;
+}
+
+static Boolean tv_rebuild_index(XmTreeViewWidget view, TreeViewLazyState *st) {
+    Cardinal count = view->tree_view.count;
+    Cardinal cap;
+    TreeViewIdBucket *map = NULL;
+
+    if (!st || !st->active)
+        return False;
+    if (count == 0) {
+        XtFree((char *)st->id_map);
+        st->id_map = NULL;
+        st->id_map_cap = 0;
+        XtFree((char *)st->visible_rows);
+        st->visible_rows = NULL;
+        st->visible_count = 0;
+        return True;
+    }
+    cap = tv_next_pow2(count);
+    if (cap > UINT_MAX / sizeof(*map)) {
+        XtFree((char *)st->id_map);
+        st->id_map = NULL;
+        st->id_map_cap = 0;
+        XtFree((char *)st->visible_rows);
+        st->visible_rows = NULL;
+        st->visible_count = 0;
+        return False;
+    }
+    map = (TreeViewIdBucket *)XtCalloc(cap, sizeof(*map));
+    if (!map) {
+        XtFree((char *)st->id_map);
+        st->id_map = NULL;
+        st->id_map_cap = 0;
+        XtFree((char *)st->visible_rows);
+        st->visible_rows = NULL;
+        st->visible_count = 0;
+        return False;
+    }
+    for (Cardinal i = 0; i < count; ++i) {
+        if (!tv_id_map_insert(map, cap, view->tree_view.items[i].id, i)) {
+            XtFree((char *)map);
+            XtFree((char *)st->id_map);
+            st->id_map = NULL;
+            st->id_map_cap = 0;
+            XtFree((char *)st->visible_rows);
+            st->visible_rows = NULL;
+            st->visible_count = 0;
+            return False;
+        }
+    }
+    XtFree((char *)st->id_map);
+    st->id_map = map;
+    st->id_map_cap = cap;
+
+    if (st->meta) {
+        for (Cardinal i = 0; i < count; ++i) {
+            XtPointer pid = view->tree_view.items[i].parent_id;
+            if (!pid) {
+                st->meta[i].parent_index = -1;
+                st->meta[i].depth = 0;
+            } else {
+                int p = tv_id_map_find(map, cap, pid);
+                st->meta[i].parent_index = p;
+                st->meta[i].depth = (p >= 0 && (Cardinal)p < i)
+                                        ? (st->meta[p].depth + 1)
+                                        : 0;
+            }
+        }
+    }
+    tv_rebuild_visible(view, st);
+    return True;
+}
+
+static void tv_clear_lazy_data(TreeViewLazyState *st,
+                               void (**destroy_out)(XtPointer),
+                               XtPointer *client_out) {
+    if (destroy_out) *destroy_out = NULL;
+    if (client_out) *client_out = NULL;
+    if (!st)
+        return;
+    if (st->active) {
+        if (destroy_out) *destroy_out = st->provider.destroy_client_data;
+        if (client_out) *client_out = st->provider.client_data;
+    }
+    st->active = False;
+    st->in_provider = False;
+    memset(&st->provider, 0, sizeof(st->provider));
+    XtFree((char *)st->meta);
+    st->meta = NULL;
+    XtFree((char *)st->id_map);
+    st->id_map = NULL;
+    st->id_map_cap = 0;
+    XtFree((char *)st->visible_rows);
+    st->visible_rows = NULL;
+    st->visible_count = 0;
+}
+
+static void tv_free_lazy_state(Widget w) {
+    TreeViewLazyState **pp;
+    TreeViewLazyState *dead = NULL;
+    void (*destroy_cb)(XtPointer) = NULL;
+    XtPointer client_data = NULL;
+
+    _XmProcessLock();
+    for (pp = &g_tv_lazy_states; *pp; pp = &(*pp)->next) {
+        if ((*pp)->widget == w) {
+            dead = *pp;
+            *pp = dead->next;
+            break;
+        }
+    }
+    _XmProcessUnlock();
+    if (dead) {
+        tv_clear_lazy_data(dead, &destroy_cb, &client_data);
+        XtFree((char *)dead);
+        if (destroy_cb)
+            destroy_cb(client_data);
+    }
+}
+
+typedef struct TreeViewFetchBatch {
+    XmTreeViewItem *items;
+    Cardinal count;
+    Cardinal capacity;
+    XtPointer expected_parent_id;
+    Cardinal max_new;
+    const TreeViewIdBucket *existing_map;
+    Cardinal existing_cap;
+    Cardinal skip_lo; /* inclusive range of existing indices being replaced */
+    Cardinal skip_hi; /* exclusive */
+    TreeViewIdBucket *batch_map;
+    Cardinal batch_cap;
+    Boolean failed;
+} TreeViewFetchBatch;
+
+static void tv_free_batch(TreeViewFetchBatch *batch) {
+    if (!batch)
+        return;
+    for (Cardinal i = 0; i < batch->count; ++i)
+        XtFree(batch->items[i].label);
+    XtFree((char *)batch->items);
+    XtFree((char *)batch->batch_map);
+    batch->items = NULL;
+    batch->batch_map = NULL;
+    batch->count = 0;
+    batch->capacity = 0;
+    batch->batch_cap = 0;
+}
+
+static Boolean tv_batch_grow_map(TreeViewFetchBatch *batch) {
+    Cardinal new_cap = batch->batch_cap ? (batch->batch_cap << 1) : 32;
+    TreeViewIdBucket *new_map;
+    if (new_cap > UINT_MAX / sizeof(*new_map))
+        return False;
+    new_map = (TreeViewIdBucket *)XtCalloc(new_cap, sizeof(*new_map));
+    if (!new_map)
+        return False;
+    for (Cardinal i = 0; i < batch->count; ++i)
+        (void)tv_id_map_insert(new_map, new_cap, batch->items[i].id, i);
+    XtFree((char *)batch->batch_map);
+    batch->batch_map = new_map;
+    batch->batch_cap = new_cap;
+    return True;
+}
+
+static Boolean tv_append_cb(XtPointer context, const XmTreeViewNode *node) {
+    TreeViewFetchBatch *batch = (TreeViewFetchBatch *)context;
+    char *copy;
+    int existing_idx;
+
+    if (!batch || batch->failed || !node || !node->id ||
+        (node->expanded && !node->has_children) ||
+        batch->count >= batch->max_new) {
+        if (batch)
+            batch->failed = True;
+        return False;
+    }
+    if (batch->expected_parent_id && node->id == batch->expected_parent_id) {
+        batch->failed = True;
+        return False;
+    }
+    if (batch->existing_map && batch->existing_cap) {
+        existing_idx = tv_id_map_find(batch->existing_map, batch->existing_cap,
+                                      node->id);
+        if (existing_idx >= 0 &&
+            !((Cardinal)existing_idx >= batch->skip_lo &&
+              (Cardinal)existing_idx < batch->skip_hi)) {
+            batch->failed = True;
+            return False;
+        }
+    }
+    if (!batch->batch_map || (batch->count + 1) * 2 >= batch->batch_cap) {
+        if (!tv_batch_grow_map(batch)) {
+            batch->failed = True;
+            return False;
+        }
+    }
+    if (tv_id_map_find(batch->batch_map, batch->batch_cap, node->id) >= 0) {
+        batch->failed = True;
+        return False;
+    }
+    if (batch->count >= batch->capacity) {
+        Cardinal new_cap = batch->capacity ? (batch->capacity * 2) : 16;
+        XmTreeViewItem *grown;
+        if (new_cap > batch->max_new)
+            new_cap = batch->max_new;
+        if (new_cap <= batch->capacity || new_cap > UINT_MAX / sizeof(*grown)) {
+            batch->failed = True;
+            return False;
+        }
+        grown = (XmTreeViewItem *)XtRealloc(
+            (char *)batch->items, (Cardinal)((size_t)new_cap * sizeof(*grown)));
+        if (!grown) {
+            batch->failed = True;
+            return False;
+        }
+        batch->items = grown;
+        batch->capacity = new_cap;
+    }
+    copy = XtNewString(node->label ? node->label : "");
+    if (!copy) {
+        batch->failed = True;
+        return False;
+    }
+    batch->items[batch->count].id = node->id;
+    batch->items[batch->count].parent_id = batch->expected_parent_id;
+    batch->items[batch->count].label = copy;
+    batch->items[batch->count].has_children = node->has_children;
+    batch->items[batch->count].expanded = node->expanded;
+    (void)tv_id_map_insert(batch->batch_map, batch->batch_cap,
+                           node->id, batch->count);
+    ++batch->count;
+    return True;
+}
+
+static void tv_mark_destroyed(Widget w, XtPointer client, XtPointer call) {
+    (void)w;
+    (void)call;
+    *(Boolean *)client = True;
+}
+
+static Boolean tv_fetch_children(XmTreeViewWidget view,
+                                 TreeViewLazyState *st,
+                                 const XmTreeViewLazyProvider *provider,
+                                 XtPointer parent_id,
+                                 Boolean check_existing,
+                                 Cardinal skip_lo,
+                                 Cardinal skip_hi,
+                                 Cardinal existing_count_after_skip,
+                                 TreeViewFetchBatch *batch_out,
+                                 Boolean *destroyed_out) {
+    Boolean destroyed = False;
+    Boolean ok;
+    Cardinal room;
+
+    if (destroyed_out)
+        *destroyed_out = False;
+    memset(batch_out, 0, sizeof(*batch_out));
+    if (!view || view->core.being_destroyed || !provider ||
+        !provider->fetch_children)
+        return False;
+    if (existing_count_after_skip > XmTREE_VIEW_MAX_LAZY_TOTAL_NODES)
+        return False;
+    room = XmTREE_VIEW_MAX_LAZY_TOTAL_NODES - existing_count_after_skip;
+    batch_out->expected_parent_id = parent_id;
+    batch_out->max_new = MIN(room, (Cardinal)XmTREE_VIEW_MAX_LAZY_CHILDREN);
+    if (check_existing && st && st->active) {
+        batch_out->existing_map = st->id_map;
+        batch_out->existing_cap = st->id_map_cap;
+    }
+    batch_out->skip_lo = skip_lo;
+    batch_out->skip_hi = skip_hi;
+
+    if (st)
+        st->in_provider = True;
+    XtAddCallback((Widget)view, XmNdestroyCallback, tv_mark_destroyed, &destroyed);
+    ok = provider->fetch_children((Widget)view, parent_id, tv_append_cb,
+                                  batch_out, provider->client_data);
+    if (destroyed) {
+        if (destroyed_out)
+            *destroyed_out = True;
+        tv_free_batch(batch_out);
+        return False;
+    }
+    XtRemoveCallback((Widget)view, XmNdestroyCallback, tv_mark_destroyed,
+                     &destroyed);
+    if (st)
+        st->in_provider = False;
+    if (view->core.being_destroyed || !ok || batch_out->failed) {
+        if (view->core.being_destroyed && destroyed_out)
+            *destroyed_out = True;
+        tv_free_batch(batch_out);
+        return False;
+    }
+    return True;
+}
+
+static Boolean tv_splice_children(XmTreeViewWidget view,
+                                  TreeViewLazyState *st,
+                                  Cardinal parent_idx,
+                                  Cardinal old_end,
+                                  TreeViewFetchBatch *batch,
+                                  Boolean mark_loaded) {
+    Cardinal old_count = view->tree_view.count;
+    Cardinal remove_count = (old_end > parent_idx + 1) ? (old_end - (parent_idx + 1)) : 0;
+    Cardinal add_count = batch->count;
+    Cardinal new_count;
+    XmTreeViewItem *new_items = NULL;
+    TreeViewLazyMeta *new_meta = NULL;
+    Cardinal tail_count = old_count - old_end;
+
+    if (old_count - remove_count > XmTREE_VIEW_MAX_LAZY_TOTAL_NODES - add_count)
+        return False;
+    new_count = old_count - remove_count + add_count;
+    if (new_count > UINT_MAX / sizeof(*new_items) ||
+        new_count > UINT_MAX / sizeof(*new_meta))
+        return False;
+
+    if (new_count > 0) {
+        new_items = (XmTreeViewItem *)XtCalloc(new_count, sizeof(*new_items));
+        new_meta = (TreeViewLazyMeta *)XtCalloc(new_count, sizeof(*new_meta));
+        if (!new_items || !new_meta) {
+            XtFree((char *)new_items);
+            XtFree((char *)new_meta);
+            return False;
+        }
+    }
+    if (parent_idx + 1 > 0 && new_items && new_meta) {
+        memcpy(new_items, view->tree_view.items,
+               (size_t)(parent_idx + 1) * sizeof(*new_items));
+        memcpy(new_meta, st->meta,
+               (size_t)(parent_idx + 1) * sizeof(*new_meta));
+    }
+    for (Cardinal i = 0; i < add_count; ++i) {
+        new_items[parent_idx + 1 + i] = batch->items[i];
+        new_meta[parent_idx + 1 + i].parent_index = (int)parent_idx;
+        new_meta[parent_idx + 1 + i].depth = new_meta[parent_idx].depth + 1;
+        new_meta[parent_idx + 1 + i].loaded = False;
+    }
+    if (tail_count > 0 && new_items && new_meta) {
+        memcpy(new_items + parent_idx + 1 + add_count,
+               view->tree_view.items + old_end,
+               (size_t)tail_count * sizeof(*new_items));
+        memcpy(new_meta + parent_idx + 1 + add_count,
+               st->meta + old_end,
+               (size_t)tail_count * sizeof(*new_meta));
+    }
+    if (mark_loaded && new_meta)
+        new_meta[parent_idx].loaded = True;
+
+    for (Cardinal i = parent_idx + 1; i < old_end; ++i)
+        XtFree(view->tree_view.items[i].label);
+    XtFree((char *)view->tree_view.items);
+    XtFree((char *)st->meta);
+    XtFree((char *)batch->items);
+    XtFree((char *)batch->batch_map);
+    batch->items = NULL;
+    batch->batch_map = NULL;
+    batch->count = 0;
+
+    view->tree_view.items = new_items;
+    view->tree_view.count = new_count;
+    view->tree_view.hovered_index = -1;
+    view->tree_view.pressed_id = NULL;
+    st->meta = new_meta;
+    (void)tv_rebuild_index(view, st);
+    return True;
+}
+
+typedef struct TreeViewPreExpandItem {
+    XtPointer id;
+    unsigned depth;
+} TreeViewPreExpandItem;
+
+static Boolean tv_collect_pre_expanded(XmTreeViewItem *items,
+                                       Cardinal count,
+                                       unsigned child_depth,
+                                       TreeViewPreExpandItem **stack_inout,
+                                       Cardinal *len_inout,
+                                       Cardinal *cap_inout) {
+    Cardinal want = 0;
+    if (!items || count == 0)
+        return True;
+    if (child_depth >= TREE_VIEW_MAX_LAZY_DEPTH) {
+        for (Cardinal i = 0; i < count; ++i)
+            items[i].expanded = False;
+        return True;
+    }
+    for (Cardinal i = 0; i < count; ++i) {
+        if (items[i].expanded && items[i].has_children)
+            ++want;
+    }
+    if (want == 0)
+        return True;
+    if (*len_inout > UINT_MAX - want) {
+        for (Cardinal i = 0; i < count; ++i)
+            items[i].expanded = False;
+        return False;
+    }
+    if (*len_inout + want > *cap_inout) {
+        Cardinal need = *len_inout + want;
+        Cardinal new_cap = *cap_inout ? *cap_inout : 16;
+        TreeViewPreExpandItem *grown;
+        while (new_cap < need && new_cap <= (UINT_MAX >> 1))
+            new_cap <<= 1;
+        if (new_cap < need)
+            new_cap = need;
+        if (new_cap > UINT_MAX / sizeof(*grown)) {
+            for (Cardinal i = 0; i < count; ++i)
+                items[i].expanded = False;
+            return False;
+        }
+        grown = (TreeViewPreExpandItem *)XtRealloc(
+            (char *)*stack_inout, (Cardinal)((size_t)new_cap * sizeof(*grown)));
+        if (!grown) {
+            for (Cardinal i = 0; i < count; ++i)
+                items[i].expanded = False;
+            return False;
+        }
+        *stack_inout = grown;
+        *cap_inout = new_cap;
+    }
+    /* Push in reverse order so popping visits pre-expanded siblings top-down. */
+    for (Cardinal i = count; i > 0; --i) {
+        Cardinal idx = i - 1;
+        if (items[idx].expanded && items[idx].has_children) {
+            (*stack_inout)[*len_inout].id = items[idx].id;
+            (*stack_inout)[*len_inout].depth = child_depth;
+            ++(*len_inout);
+        }
+    }
+    return True;
+}
+
+static Boolean tv_drain_pre_expanded(XmTreeViewWidget view,
+                                     TreeViewLazyState *st,
+                                     TreeViewPreExpandItem *stack,
+                                     Cardinal stack_len,
+                                     Cardinal stack_cap,
+                                     Boolean *destroyed_out) {
+    Boolean destroyed = False;
+    if (destroyed_out)
+        *destroyed_out = False;
+
+    while (stack_len > 0) {
+        TreeViewPreExpandItem cur = stack[--stack_len];
+        TreeViewFetchBatch batch;
+        int cidx;
+        if (!st->active)
+            break;
+        cidx = tv_id_map_find(st->id_map, st->id_map_cap, cur.id);
+        if (cidx < 0 || !view->tree_view.items[cidx].has_children ||
+            st->meta[cidx].loaded)
+            continue;
+        if (cur.depth >= TREE_VIEW_MAX_LAZY_DEPTH) {
+            view->tree_view.items[cidx].expanded = False;
+            continue;
+        }
+        if (!tv_fetch_children(view, st, &st->provider, cur.id, True,
+                               (Cardinal)cidx + 1, (Cardinal)cidx + 1,
+                               view->tree_view.count, &batch, &destroyed)) {
+            if (destroyed) {
+                XtFree((char *)stack);
+                if (destroyed_out)
+                    *destroyed_out = True;
+                return False;
+            }
+            cidx = tv_id_map_find(st->id_map, st->id_map_cap, cur.id);
+            if (cidx >= 0)
+                view->tree_view.items[cidx].expanded = False;
+            continue;
+        }
+        (void)tv_collect_pre_expanded(batch.items, batch.count, cur.depth + 1,
+                                      &stack, &stack_len, &stack_cap);
+        if (!tv_splice_children(view, st, (Cardinal)cidx, (Cardinal)cidx + 1,
+                                &batch, True)) {
+            tv_free_batch(&batch);
+            cidx = tv_id_map_find(st->id_map, st->id_map_cap, cur.id);
+            if (cidx >= 0)
+                view->tree_view.items[cidx].expanded = False;
+        }
+    }
+
+    XtFree((char *)stack);
+    if (st->active)
+        tv_rebuild_visible(view, st);
+    return True;
+}
+
+static Boolean tv_fetch_into_parent(XmTreeViewWidget view,
+                                    TreeViewLazyState *st,
+                                    Cardinal parent_idx,
+                                    unsigned depth,
+                                    Boolean *destroyed_out) {
+    TreeViewFetchBatch batch;
+    XtPointer parent_id;
+    TreeViewPreExpandItem *stack = NULL;
+    Cardinal stack_len = 0, stack_cap = 0;
+    Boolean destroyed = False;
+
+    if (destroyed_out)
+        *destroyed_out = False;
+    if (!st || !st->active || st->in_provider || parent_idx >= view->tree_view.count)
+        return False;
+    parent_id = view->tree_view.items[parent_idx].id;
+    if (!tv_fetch_children(view, st, &st->provider, parent_id, True,
+                           parent_idx + 1, parent_idx + 1,
+                           view->tree_view.count, &batch, &destroyed)) {
+        if (destroyed && destroyed_out)
+            *destroyed_out = True;
+        return False;
+    }
+
+    (void)tv_collect_pre_expanded(batch.items, batch.count, depth + 1,
+                                  &stack, &stack_len, &stack_cap);
+
+    if (!tv_splice_children(view, st, parent_idx, parent_idx + 1, &batch, True)) {
+        tv_free_batch(&batch);
+        XtFree((char *)stack);
+        return False;
+    }
+
+    if (stack_len > 0) {
+        if (!tv_drain_pre_expanded(view, st, stack, stack_len, stack_cap,
+                                   &destroyed)) {
+            if (destroyed && destroyed_out)
+                *destroyed_out = True;
+            return False;
+        }
+    } else {
+        XtFree((char *)stack);
+    }
+    return True;
+}
 
 static int clamp_coordinate(long long value) {
     return value < INT_MIN ? INT_MIN :
@@ -104,7 +781,10 @@ externaldef(xmtreeviewwidgetclass) WidgetClass xmTreeViewWidgetClass =
     (WidgetClass)&xmTreeViewClassRec;
 
 static int find_id(XmTreeViewWidget view, XtPointer id) {
+    TreeViewLazyState *st = tv_lazy_state((Widget)view, False);
     Cardinal i;
+    if (st && st->active && st->id_map && st->id_map_cap)
+        return tv_id_map_find(st->id_map, st->id_map_cap, id);
     for (i = 0; i < view->tree_view.count; ++i)
         if (view->tree_view.items[i].id == id)
             return (int)i;
@@ -191,9 +871,13 @@ static Cardinal *input_preorder(const XmTreeViewNode *nodes, Cardinal count) {
 }
 
 static int depth_of(XmTreeViewWidget view, Cardinal index) {
+    TreeViewLazyState *st = tv_lazy_state((Widget)view, False);
     int depth = 0;
-    XtPointer parent = view->tree_view.items[index].parent_id;
+    XtPointer parent;
     Cardinal steps = 0;
+    if (st && st->active && st->meta && index < view->tree_view.count)
+        return st->meta[index].depth;
+    parent = view->tree_view.items[index].parent_id;
     while (parent != NULL && steps++ < view->tree_view.count) {
         int p = find_id(view, parent);
         if (p < 0)
@@ -205,8 +889,19 @@ static int depth_of(XmTreeViewWidget view, Cardinal index) {
 }
 
 static Boolean is_visible(XmTreeViewWidget view, Cardinal index) {
-    XtPointer parent = view->tree_view.items[index].parent_id;
+    TreeViewLazyState *st = tv_lazy_state((Widget)view, False);
+    XtPointer parent;
     Cardinal steps = 0;
+    if (st && st->active && st->meta && index < view->tree_view.count) {
+        int p = st->meta[index].parent_index;
+        while (p >= 0 && steps++ < view->tree_view.count) {
+            if (!view->tree_view.items[p].expanded)
+                return False;
+            p = st->meta[p].parent_index;
+        }
+        return p < 0;
+    }
+    parent = view->tree_view.items[index].parent_id;
     while (parent != NULL && steps++ < view->tree_view.count) {
         int p = find_id(view, parent);
         if (p < 0 || !view->tree_view.items[p].expanded)
@@ -217,7 +912,10 @@ static Boolean is_visible(XmTreeViewWidget view, Cardinal index) {
 }
 
 static Cardinal visible_count(XmTreeViewWidget view) {
+    TreeViewLazyState *st = tv_lazy_state((Widget)view, False);
     Cardinal i, count = 0;
+    if (st && st->active)
+        return st->visible_count;
     for (i = 0; i < view->tree_view.count; ++i)
         if (is_visible(view, i))
             ++count;
@@ -225,7 +923,12 @@ static Cardinal visible_count(XmTreeViewWidget view) {
 }
 
 static int visible_item(XmTreeViewWidget view, Cardinal row) {
+    TreeViewLazyState *st = tv_lazy_state((Widget)view, False);
     Cardinal i, seen = 0;
+    if (st && st->active)
+        return (row < st->visible_count && st->visible_rows)
+                   ? (int)st->visible_rows[row]
+                   : -1;
     for (i = 0; i < view->tree_view.count; ++i) {
         if (!is_visible(view, i))
             continue;
@@ -236,7 +939,24 @@ static int visible_item(XmTreeViewWidget view, Cardinal row) {
 }
 
 static int visible_row_for_id(XmTreeViewWidget view, XtPointer id) {
+    TreeViewLazyState *st = tv_lazy_state((Widget)view, False);
     Cardinal i, seen = 0;
+    if (st && st->active) {
+        int idx = find_id(view, id);
+        Cardinal lo = 0, hi = st->visible_count;
+        if (idx < 0 || !st->visible_rows)
+            return -1;
+        while (lo < hi) {
+            Cardinal mid = lo + (hi - lo) / 2;
+            if (st->visible_rows[mid] == (Cardinal)idx)
+                return (int)mid;
+            if (st->visible_rows[mid] < (Cardinal)idx)
+                lo = mid + 1;
+            else
+                hi = mid;
+        }
+        return -1;
+    }
     for (i = 0; i < view->tree_view.count; ++i) {
         if (!is_visible(view, i))
             continue;
@@ -248,7 +968,16 @@ static int visible_row_for_id(XmTreeViewWidget view, XtPointer id) {
 }
 
 static int first_child(XmTreeViewWidget view, XtPointer parent_id) {
+    TreeViewLazyState *st = tv_lazy_state((Widget)view, False);
     Cardinal i;
+    if (st && st->active) {
+        int p = find_id(view, parent_id);
+        if (p >= 0 && (Cardinal)p + 1 < view->tree_view.count &&
+            view->tree_view.items[p + 1].parent_id == parent_id &&
+            is_visible(view, (Cardinal)p + 1))
+            return p + 1;
+        return -1;
+    }
     for (i = 0; i < view->tree_view.count; ++i)
         if (view->tree_view.items[i].parent_id == parent_id &&
             is_visible(view, i))
@@ -380,15 +1109,35 @@ static void select_id(XmTreeViewWidget view, XtPointer id, Boolean notify,
     if (notify && changed) notify_selection(view,event);
 }
 
-static void toggle_item(XmTreeViewWidget view, int index, Boolean expanded,
-                        Boolean notify, XEvent *event) {
-    if (index < 0 || !view->tree_view.items[index].has_children ||
-        view->tree_view.items[index].expanded == expanded)
-        return;
+static Boolean toggle_item(XmTreeViewWidget view, int index, Boolean expanded,
+                           Boolean notify, XEvent *event) {
+    TreeViewLazyState *st;
+    if (index < 0 || (Cardinal)index >= view->tree_view.count ||
+        !view->tree_view.items[index].has_children)
+        return False;
+    if (view->tree_view.items[index].expanded == expanded)
+        return True;
+    st = tv_lazy_state((Widget)view, False);
+    if (expanded && st && st->active && st->meta && !st->meta[index].loaded) {
+        XtPointer target_id = view->tree_view.items[index].id;
+        unsigned base_depth = st->meta[index].depth >= 0
+                                  ? (unsigned)st->meta[index].depth
+                                  : 0u;
+        Boolean destroyed = False;
+        if (!tv_fetch_into_parent(view, st, (Cardinal)index, base_depth, &destroyed) ||
+            destroyed)
+            return False;
+        index = find_id(view, target_id);
+        if (index < 0 || !view->tree_view.items[index].has_children)
+            return False;
+    }
     view->tree_view.items[index].expanded = expanded;
+    if (st && st->active)
+        tv_rebuild_visible(view, st);
     redraw(view);
     if (notify)
         notify_expansion(view, index, event);
+    return True;
 }
 
 Boolean _XmTreeViewHasSelectionAction(Widget widget) {
@@ -443,18 +1192,24 @@ static void natural_metrics(XmTreeViewWidget view, Dimension *width, Dimension *
         XmStringExtent(view->tree_view.render_table,sample,&w,&h);
     XmStringFree(sample);tallest=h;
     (void)XmGetAppearanceSpacing(XtDisplay((Widget)view),XmAPPEARANCE_SPACING_XS,&padding);
-    for (Cardinal i=0;i<view->tree_view.count;++i) {
-        XmString label=XmStringCreateLocalized(view->tree_view.items[i].label);
-        uint64_t extent;
-        w=h=0;
-        if (view->tree_view.render_table)
-            XmStringExtent(view->tree_view.render_table,label,&w,&h);
-        XmStringFree(label);
-        extent=(uint64_t)w+(uint64_t)depth_of(view,i)*view->tree_view.indent+
-            (modern ? 2ULL*(uint64_t)inset+(uint64_t)indicator+(uint64_t)gap
-                    : 22ULL);
-        if (extent>widest) widest=extent;
-        if (h>tallest) tallest=h;
+    {
+        TreeViewLazyState *st = tv_lazy_state((Widget)view, False);
+        Cardinal scan_limit = (st && st->active && view->tree_view.count > 256)
+                                  ? 256
+                                  : view->tree_view.count;
+        for (Cardinal i = 0; i < scan_limit; ++i) {
+            XmString label=XmStringCreateLocalized(view->tree_view.items[i].label);
+            uint64_t extent;
+            w=h=0;
+            if (view->tree_view.render_table)
+                XmStringExtent(view->tree_view.render_table,label,&w,&h);
+            XmStringFree(label);
+            extent=(uint64_t)w+(uint64_t)depth_of(view,i)*view->tree_view.indent+
+                (modern ? 2ULL*(uint64_t)inset+(uint64_t)indicator+(uint64_t)gap
+                        : 22ULL);
+            if (extent>widest) widest=extent;
+            if (h>tallest) tallest=h;
+        }
     }
     if (!widest) widest=_XmDpiDefaultDimension((Widget)view,120);
     tallest=MAX(tallest,(uint64_t)indicator)+2*(uint64_t)padding;
@@ -555,6 +1310,9 @@ static void Destroy(Widget widget) {
     for (i = 0; i < view->tree_view.count; ++i)
         XtFree(view->tree_view.items[i].label);
     XtFree((char *)view->tree_view.items);
+    view->tree_view.items = NULL;
+    view->tree_view.count = 0;
+    tv_free_lazy_state(widget);
     if (view->tree_view.render_table)
         XmRenderTableFree(view->tree_view.render_table);
     if (view->tree_view.gc)
@@ -1017,6 +1775,11 @@ void XmTreeViewSetNodes(Widget widget, const XmTreeViewNode *nodes,
         !valid_input(nodes, count))
         return;
     view = (XmTreeViewWidget)widget;
+    {
+        TreeViewLazyState *st = tv_lazy_state(widget, False);
+        if (st && st->in_provider)
+            return;
+    }
     selected = view->tree_view.selected_id;
     items = count ? (XmTreeViewItem *)XtCalloc(count, sizeof(*items)) : NULL;
     if (count != 0 && items == NULL)
@@ -1042,14 +1805,32 @@ void XmTreeViewSetNodes(Widget widget, const XmTreeViewNode *nodes,
         items[i].expanded = node->expanded;
     }
     XtFree((char *)order);
-    for (i = 0; i < view->tree_view.count; ++i)
-        XtFree(view->tree_view.items[i].label);
-    XtFree((char *)view->tree_view.items);
-    view->tree_view.pressed_id = NULL;
-    view->tree_view.items = items;
-    view->tree_view.count = count;
-    view->tree_view.selected_id = find_id(view, selected) >= 0 ? selected : NULL;
-    view->tree_view.top_row = 0;
+    {
+        TreeViewLazyState *st = tv_lazy_state(widget, False);
+        void (*destroy_cb)(XtPointer) = NULL;
+        XtPointer client_data = NULL;
+        if (st && st->active)
+            tv_clear_lazy_data(st, &destroy_cb, &client_data);
+        for (i = 0; i < view->tree_view.count; ++i)
+            XtFree(view->tree_view.items[i].label);
+        XtFree((char *)view->tree_view.items);
+        view->tree_view.pressed_id = NULL;
+        view->tree_view.hovered_index = -1;
+        view->tree_view.items = items;
+        view->tree_view.count = count;
+        view->tree_view.selected_id = find_id(view, selected) >= 0 ? selected : NULL;
+        view->tree_view.top_row = 0;
+        if (destroy_cb) {
+            Boolean destroyed = False;
+            XtAddCallback(widget, XmNdestroyCallback, tv_mark_destroyed, &destroyed);
+            destroy_cb(client_data);
+            if (destroyed)
+                return;
+            XtRemoveCallback(widget, XmNdestroyCallback, tv_mark_destroyed, &destroyed);
+            if (widget->core.being_destroyed)
+                return;
+        }
+    }
     if (view->tree_view.automatic_row_height) {
         Dimension width;
         natural_metrics(view,&width,&view->tree_view.row_height);
@@ -1102,8 +1883,7 @@ Boolean XmTreeViewSetExpanded(Widget widget, XtPointer id, Boolean expanded,
     index = find_id(view, id);
     if (index < 0 || !view->tree_view.items[index].has_children)
         return False;
-    toggle_item(view, index, expanded, notify_change, NULL);
-    return True;
+    return toggle_item(view, index, expanded, notify_change, NULL);
 }
 
 Boolean XmTreeViewGetExpanded(Widget widget, XtPointer id) {
@@ -1129,6 +1909,301 @@ void XmTreeViewSetTopRow(Widget widget, Cardinal top_row) {
 Cardinal XmTreeViewGetTopRow(Widget widget) {
     return widget != NULL && XmIsTreeView(widget) && !widget->core.being_destroyed
         ? ((XmTreeViewWidget)widget)->tree_view.top_row : 0;
+}
+
+static void tv_request_natural_size(XmTreeViewWidget view) {
+    Widget widget = (Widget)view;
+    if (view->tree_view.automatic_row_height) {
+        Dimension width;
+        natural_metrics(view, &width, &view->tree_view.row_height);
+    }
+    if (view->tree_view.automatic_width || view->tree_view.automatic_height) {
+        Dimension nat_w, row_h, nat_h, req_w, req_h, rep_w, rep_h;
+        unsigned long long total_h;
+        natural_metrics(view, &nat_w, &row_h);
+        if (!view->tree_view.automatic_row_height)
+            row_h = view->tree_view.row_height;
+        total_h = (unsigned long long)row_h *
+                  (unsigned long long)view->tree_view.visible_rows;
+        nat_h = total_h > (unsigned long long)(Dimension)-1 ?
+                (Dimension)-1 : (Dimension)total_h;
+        req_w = view->tree_view.automatic_width ? nat_w : view->core.width;
+        req_h = view->tree_view.automatic_height ? nat_h : view->core.height;
+        if (req_w != view->core.width || req_h != view->core.height) {
+            XtGeometryResult res = XtMakeResizeRequest(widget, req_w, req_h,
+                                                       &rep_w, &rep_h);
+            if (res == XtGeometryAlmost)
+                XtMakeResizeRequest(widget, rep_w, rep_h, NULL, NULL);
+        }
+    }
+}
+
+static Boolean tv_set_lazy_provider_internal(
+    Widget widget,
+    const XmTreeViewLazyProvider *provider,
+    Boolean destroy_old) {
+    XmTreeViewWidget view;
+    TreeViewLazyState *st;
+    TreeViewFetchBatch roots;
+    TreeViewLazyMeta *new_meta = NULL;
+    void (*old_destroy)(XtPointer) = NULL;
+    XtPointer old_client = NULL;
+    XtPointer prev_selected;
+    TreeViewPreExpandItem *pre_stack = NULL;
+    Cardinal pre_len = 0, pre_cap = 0;
+    Boolean destroyed = False;
+
+    if (widget == NULL || !XmIsTreeView(widget) || widget->core.being_destroyed)
+        return False;
+    view = (XmTreeViewWidget)widget;
+    st = tv_lazy_state(widget, provider != NULL);
+    if (st && st->in_provider)
+        return False;
+
+    if (provider == NULL) {
+        if (st && st->active)
+            tv_clear_lazy_data(st, &old_destroy, &old_client);
+        for (Cardinal i = 0; i < view->tree_view.count; ++i)
+            XtFree(view->tree_view.items[i].label);
+        XtFree((char *)view->tree_view.items);
+        view->tree_view.items = NULL;
+        view->tree_view.count = 0;
+        view->tree_view.selected_id = NULL;
+        view->tree_view.pressed_id = NULL;
+        view->tree_view.hovered_index = -1;
+        view->tree_view.top_row = 0;
+        if (destroy_old && old_destroy) {
+            XtAddCallback(widget, XmNdestroyCallback, tv_mark_destroyed, &destroyed);
+            old_destroy(old_client);
+            if (destroyed)
+                return True;
+            XtRemoveCallback(widget, XmNdestroyCallback, tv_mark_destroyed, &destroyed);
+            if (widget->core.being_destroyed)
+                return True;
+        }
+        redraw(view);
+        return True;
+    }
+
+    if (!provider->fetch_children || !st)
+        return False;
+
+    if (!tv_fetch_children(view, st, provider, NULL, False, 0, 0, 0, &roots,
+                           &destroyed))
+        return False;
+    if (roots.count > 0) {
+        if (roots.count > UINT_MAX / sizeof(*new_meta)) {
+            tv_free_batch(&roots);
+            return False;
+        }
+        new_meta = (TreeViewLazyMeta *)XtCalloc(roots.count, sizeof(*new_meta));
+        if (!new_meta) {
+            tv_free_batch(&roots);
+            return False;
+        }
+        for (Cardinal i = 0; i < roots.count; ++i) {
+            new_meta[i].parent_index = -1;
+            new_meta[i].depth = 0;
+            new_meta[i].loaded = False;
+        }
+        (void)tv_collect_pre_expanded(roots.items, roots.count, 0,
+                                      &pre_stack, &pre_len, &pre_cap);
+    }
+
+    prev_selected = view->tree_view.selected_id;
+    if (st->active)
+        tv_clear_lazy_data(st, &old_destroy, &old_client);
+    for (Cardinal i = 0; i < view->tree_view.count; ++i)
+        XtFree(view->tree_view.items[i].label);
+    XtFree((char *)view->tree_view.items);
+    XtFree((char *)roots.batch_map);
+
+    view->tree_view.pressed_id = NULL;
+    view->tree_view.hovered_index = -1;
+    view->tree_view.items = roots.items;
+    view->tree_view.count = roots.count;
+    view->tree_view.top_row = 0;
+    st->active = True;
+    st->provider = *provider;
+    st->meta = new_meta;
+    (void)tv_rebuild_index(view, st);
+
+    if (destroy_old && old_destroy) {
+        XtAddCallback(widget, XmNdestroyCallback, tv_mark_destroyed, &destroyed);
+        old_destroy(old_client);
+        if (destroyed) {
+            XtFree((char *)pre_stack);
+            return True;
+        }
+        XtRemoveCallback(widget, XmNdestroyCallback, tv_mark_destroyed, &destroyed);
+        if (widget->core.being_destroyed) {
+            XtFree((char *)pre_stack);
+            return True;
+        }
+    }
+
+    if (pre_len > 0) {
+        (void)tv_drain_pre_expanded(view, st, pre_stack, pre_len, pre_cap,
+                                    &destroyed);
+        if (destroyed)
+            return True;
+    } else {
+        XtFree((char *)pre_stack);
+    }
+
+    view->tree_view.selected_id = find_id(view, prev_selected) >= 0 ? prev_selected : NULL;
+    tv_request_natural_size(view);
+    clamp_top_row(view);
+    redraw(view);
+    return True;
+}
+
+Boolean XmTreeViewSetLazyProvider(Widget widget,
+                                  const XmTreeViewLazyProvider *provider) {
+    return tv_set_lazy_provider_internal(widget, provider, True);
+}
+
+Boolean XmTreeViewIsLazy(Widget widget) {
+    TreeViewLazyState *st;
+    if (widget == NULL || !XmIsTreeView(widget) || widget->core.being_destroyed)
+        return False;
+    st = tv_lazy_state(widget, False);
+    return st != NULL && st->active;
+}
+
+static Cardinal tv_subtree_end(XmTreeViewWidget view, TreeViewLazyState *st,
+                               Cardinal parent_idx) {
+    int base_depth = st->meta[parent_idx].depth;
+    Cardinal end = parent_idx + 1;
+    while (end < view->tree_view.count && st->meta[end].depth > base_depth)
+        ++end;
+    return end;
+}
+
+Boolean XmTreeViewInvalidateNode(Widget widget, XtPointer parent_id) {
+    XmTreeViewWidget view;
+    TreeViewLazyState *st;
+    int p;
+    Cardinal end;
+    TreeViewFetchBatch empty_batch;
+    Boolean selected_in_subtree = False;
+
+    if (widget == NULL || !XmIsTreeView(widget) || widget->core.being_destroyed)
+        return False;
+    view = (XmTreeViewWidget)widget;
+    st = tv_lazy_state(widget, False);
+    if (!st || !st->active || st->in_provider)
+        return False;
+
+    if (parent_id == NULL) {
+        XmTreeViewLazyProvider copy = st->provider;
+        return tv_set_lazy_provider_internal(widget, &copy, False);
+    }
+
+    p = find_id(view, parent_id);
+    if (p < 0)
+        return False;
+    end = tv_subtree_end(view, st, (Cardinal)p);
+    if (view->tree_view.selected_id) {
+        for (Cardinal i = (Cardinal)p + 1; i < end; ++i) {
+            if (view->tree_view.items[i].id == view->tree_view.selected_id) {
+                selected_in_subtree = True;
+                break;
+            }
+        }
+    }
+    memset(&empty_batch, 0, sizeof(empty_batch));
+    if (!tv_splice_children(view, st, (Cardinal)p, end, &empty_batch, False))
+        return False;
+    view->tree_view.items[p].expanded = False;
+    st->meta[p].loaded = False;
+    if (selected_in_subtree)
+        view->tree_view.selected_id = parent_id;
+    tv_rebuild_visible(view, st);
+    clamp_top_row(view);
+    redraw(view);
+    return True;
+}
+
+Boolean XmTreeViewReloadNode(Widget widget, XtPointer parent_id) {
+    XmTreeViewWidget view;
+    TreeViewLazyState *st;
+    int p;
+    Cardinal end, kept;
+    TreeViewFetchBatch batch;
+    Boolean was_expanded;
+    XtPointer prev_selected;
+    TreeViewPreExpandItem *pre_stack = NULL;
+    Cardinal pre_len = 0, pre_cap = 0;
+    unsigned child_depth;
+    Boolean destroyed = False;
+
+    if (widget == NULL || !XmIsTreeView(widget) || widget->core.being_destroyed)
+        return False;
+    view = (XmTreeViewWidget)widget;
+    st = tv_lazy_state(widget, False);
+    if (!st || !st->active || st->in_provider)
+        return False;
+
+    if (parent_id == NULL)
+        return XmTreeViewInvalidateNode(widget, NULL);
+
+    p = find_id(view, parent_id);
+    if (p < 0 || !view->tree_view.items[p].has_children)
+        return False;
+    end = tv_subtree_end(view, st, (Cardinal)p);
+    kept = view->tree_view.count - (end - ((Cardinal)p + 1));
+    was_expanded = view->tree_view.items[p].expanded;
+    prev_selected = view->tree_view.selected_id;
+    child_depth = st->meta[p].depth >= 0 ? (unsigned)st->meta[p].depth + 1u : 1u;
+
+    if (!tv_fetch_children(view, st, &st->provider, parent_id, True,
+                           (Cardinal)p + 1, end, kept, &batch, &destroyed))
+        return False;
+    (void)tv_collect_pre_expanded(batch.items, batch.count, child_depth,
+                                  &pre_stack, &pre_len, &pre_cap);
+    if (!tv_splice_children(view, st, (Cardinal)p, end, &batch, True)) {
+        tv_free_batch(&batch);
+        XtFree((char *)pre_stack);
+        return False;
+    }
+    view->tree_view.items[p].expanded = was_expanded;
+    if (pre_len > 0) {
+        (void)tv_drain_pre_expanded(view, st, pre_stack, pre_len, pre_cap,
+                                    &destroyed);
+        if (destroyed)
+            return True;
+    } else {
+        XtFree((char *)pre_stack);
+    }
+    if (prev_selected && find_id(view, prev_selected) < 0)
+        view->tree_view.selected_id = parent_id;
+    tv_rebuild_visible(view, st);
+    clamp_top_row(view);
+    redraw(view);
+    return True;
+}
+
+Boolean XmTreeViewIsNodeLoaded(Widget widget, XtPointer parent_id) {
+    XmTreeViewWidget view;
+    TreeViewLazyState *st;
+    int p;
+    if (widget == NULL || !XmIsTreeView(widget) || widget->core.being_destroyed)
+        return False;
+    view = (XmTreeViewWidget)widget;
+    st = tv_lazy_state(widget, False);
+    if (!st || !st->active)
+        return parent_id == NULL || find_id(view, parent_id) >= 0;
+    if (parent_id == NULL)
+        return True;
+    p = find_id(view, parent_id);
+    return p >= 0 && st->meta && st->meta[p].loaded;
+}
+
+Cardinal XmTreeViewGetVisibleRowCount(Widget widget) {
+    if (widget == NULL || !XmIsTreeView(widget) || widget->core.being_destroyed)
+        return 0;
+    return visible_count((XmTreeViewWidget)widget);
 }
 
 /* Xt's default redisplay request clears the front window. Queue our complete

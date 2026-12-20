@@ -245,6 +245,12 @@ void _XmPaintInvalidate(Widget widget)
     _XmProcessUnlock();
 }
 
+static void paint_mark_destroyed(Widget widget, XtPointer client, XtPointer call)
+{
+    (void)widget; (void)call;
+    *(Boolean *)client = True;
+}
+
 void _XmBufferedPaint(Widget widget, XtExposeProc paint, XEvent *event, Region region)
 {
     PaintState *state;
@@ -293,7 +299,24 @@ void _XmBufferedPaint(Widget widget, XtExposeProc paint, XEvent *event, Region r
     state->active = state->buffer ? state->buffer : state->window;
     background(state);
     /* These painters repaint the whole widget, including the background. */
-    paint(widget, event, NULL);
+    {
+        Boolean paint_destroyed = False;
+        XtAddCallback(widget, XmNdestroyCallback, paint_mark_destroyed,
+                      &paint_destroyed);
+        paint(widget, event, NULL);
+        if (paint_destroyed) {
+            _XmProcessUnlock();
+            return;
+        }
+        XtRemoveCallback(widget, XmNdestroyCallback, paint_mark_destroyed,
+                         &paint_destroyed);
+        if (widget->core.being_destroyed || find_state(widget) != state) {
+            if (find_state(widget) == state)
+                state->active = None;
+            _XmProcessUnlock();
+            return;
+        }
+    }
     if (state->buffer) {
 #ifdef HAVE_X11_EXTENSIONS_XDBE_H
         if (state->dbe) {
