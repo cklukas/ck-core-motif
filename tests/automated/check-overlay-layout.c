@@ -282,6 +282,54 @@ int main(int argc, char **argv)
         i_base = window_stack_index(dpy, XtWindow(ol2), XtWindow(base2));
         i_ov = window_stack_index(dpy, XtWindow(ol2), XtWindow(ov2));
         CHECK(i_base >= 0 && i_ov > i_base);
+
+        /* 3c. Dynamically add a lower-z child AFTER ol2 is realized: ov2 must remain on top! */
+        {
+            Widget late_base = XtVaCreateManagedWidget(
+                "lateBase", xmPushButtonWidgetClass, ol2,
+                XmNoverlayZOrder, -10,
+                XmNoverlayHorizontalAlignment, XmOVERLAY_ALIGN_FILL,
+                XmNoverlayVerticalAlignment, XmOVERLAY_ALIGN_FILL, NULL);
+            int i_late;
+            pump(app, dpy);
+            i_late = window_stack_index(dpy, XtWindow(ol2), XtWindow(late_base));
+            i_ov = window_stack_index(dpy, XtWindow(ol2), XtWindow(ov2));
+            CHECK(i_late >= 0 && i_ov > i_late);
+        }
+
+        /* 3d. SetValues(XmNwidth, 0) auto-sizing, GeometryManager Almost side-effect freedom,
+         * gadget z-order swap & focused hidden gadget eviction. */
+        {
+            Widget gad = XtVaCreateManagedWidget(
+                "ovGad", xmPushButtonGadgetClass, ol2,
+                XmNoverlayZOrder, 15, XmNwidth, 70, XmNheight, 26,
+                XmNoverlayHorizontalAlignment, XmOVERLAY_ALIGN_START,
+                XmNoverlayVerticalAlignment, XmOVERLAY_ALIGN_START, NULL);
+            Dimension ow0 = 0, ow1 = 0;
+            XtWidgetGeometry req = {0}, rep = {0};
+            pump(app, dpy);
+
+            XtVaSetValues(ol2, XmNwidth, 0, NULL);
+            pump(app, dpy);
+            XtVaGetValues(ol2, XmNwidth, &ow0, NULL);
+            CHECK(ow0 >= 80 && ow0 < 300);
+
+            req.request_mode = CWWidth | CWX;
+            req.width = 180;
+            req.x = 40;
+            CHECK(XtMakeGeometryRequest(ov2, &req, &rep) == XtGeometryAlmost);
+            XtVaGetValues(ol2, XmNwidth, &ow1, NULL);
+            CHECK(ow1 == ow0);
+
+            CHECK(XmOverlayLayoutSetChildZOrder(ol2, gad, 25));
+            pump(app, dpy);
+            CHECK(XmOverlayLayoutGetChildZOrder(ol2, gad) == 25);
+            CHECK(XmProcessTraversal(gad, XmTRAVERSE_CURRENT));
+            CHECK(XmGetFocusWidget(ol2) == gad);
+            CHECK(XmOverlayLayoutSetChildVisible(ol2, gad, False));
+            pump(app, dpy);
+            CHECK(XmGetFocusWidget(ol2) != gad);
+        }
         XtDestroyWidget(ol2);
     }
 

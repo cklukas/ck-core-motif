@@ -168,6 +168,24 @@ static Position clamp_pos(long value)
     return (Position)value;
 }
 
+static long mul_div_floor_u64(long amount, uint64_t weight, uint64_t wsum)
+{
+    if (amount <= 0L || weight == 0 || wsum == 0)
+        return 0L;
+    if (weight >= wsum)
+        return amount;
+    if ((uint64_t)amount <= UINT64_MAX / weight)
+        return (long)(((uint64_t)amount * weight) / wsum);
+    {
+        double v = (double)amount * ((double)weight / (double)wsum);
+        if (v < 0.0)
+            return 0L;
+        if (v > (double)amount)
+            return amount;
+        return (long)v;
+    }
+}
+
 static unsigned char normalize_orientation(unsigned char orient)
 {
     return (orient == XmHORIZONTAL) ? XmHORIZONTAL : XmVERTICAL;
@@ -460,7 +478,9 @@ static Cardinal solve_stack(XmStackLayoutWidget sl, Dimension avail_w,
                         if (weights[j] > 0)
                             any_expand = True;
                     }
-                    if (any_expand || usable < sum_alloc) {
+                    if (any_expand ||
+                        (usable < sum_alloc &&
+                         sl->stack.overflow_policy == XmSTACK_OVERFLOW_SHRINK)) {
                         long min_total = 0L;
                         long share = usable / (long)vis_n;
                         long rem = usable % (long)vis_n;
@@ -490,16 +510,16 @@ static Cardinal solve_stack(XmStackLayoutWidget sl, Dimension avail_w,
                         frozen[j] = (weights[j] <= 0 || main_alloc[j] >= main_max[j]);
 
                     for (Cardinal iter = 0; iter < vis_n && rem_free > 0L; ++iter) {
-                        long wsum = 0L;
+                        uint64_t wsum = 0;
                         Cardinal active = 0;
                         Boolean capped_any = False;
                         for (Cardinal j = 0; j < vis_n; ++j) {
                             if (!frozen[j]) {
-                                wsum += (long)weights[j];
+                                wsum += (uint64_t)weights[j];
                                 ++active;
                             }
                         }
-                        if (wsum <= 0L || active == 0)
+                        if (wsum == 0 || active == 0)
                             break;
 
                         /* Check if any unfrozen item hits its max_main cap. */
@@ -509,7 +529,7 @@ static Cardinal solve_stack(XmStackLayoutWidget sl, Dimension avail_w,
                                 long share;
                                 if (frozen[j])
                                     continue;
-                                share = (pass_free * (long)weights[j]) / wsum;
+                                share = mul_div_floor_u64(pass_free, (uint64_t)weights[j], wsum);
                                 if (main_alloc[j] + share >= main_max[j]) {
                                     long delta = main_max[j] - main_alloc[j];
                                     main_alloc[j] = main_max[j];
@@ -529,7 +549,7 @@ static Cardinal solve_stack(XmStackLayoutWidget sl, Dimension avail_w,
                                 long share;
                                 if (frozen[j])
                                     continue;
-                                share = (rem_free * (long)weights[j]) / wsum;
+                                share = mul_div_floor_u64(rem_free, (uint64_t)weights[j], wsum);
                                 main_alloc[j] += share;
                                 distributed += share;
                             }
@@ -800,22 +820,26 @@ cleanup:
     return total;
 }
 
-static void apply_rects(XmStackLayoutWidget sl, const StackRect *rects,
-                        Cardinal count)
+static Boolean apply_rects(XmStackLayoutWidget sl, const StackRect *rects,
+                           Cardinal count)
 {
+    Widget focused = XtIsRealized((Widget)sl) ? XmGetFocusWidget((Widget)sl) : NULL;
+    Boolean hidden_focused = False;
     for (Cardinal i = 0; i < count; ++i) {
         Widget ch = rects[i].child;
         if (!ch || ch->core.being_destroyed || !XtIsRectObj(ch) || !XtIsManaged(ch))
             continue;
         if (!rects[i].visible) {
             set_child_visible(ch, False);
+            if (focused == ch)
+                hidden_focused = True;
             continue;
         }
         set_child_visible(ch, True);
         XmeConfigureObject(ch, rects[i].x, rects[i].y, rects[i].width,
                            rects[i].height, rects[i].border_width);
     }
-    (void)sl;
+    return hidden_focused;
 }
 
 static void relayout_now(XmStackLayoutWidget sl, Boolean negotiate_parent)
@@ -824,6 +848,7 @@ static void relayout_now(XmStackLayoutWidget sl, Boolean negotiate_parent)
     StackRect *rects = NULL;
     Dimension nat_w = 1, nat_h = 1;
     Cardinal vis_count = 0;
+    Boolean hidden_focused = False;
 
     if (!sl || sl->core.being_destroyed || sl->stack.initializing ||
         sl->stack.laying_out)
@@ -861,11 +886,13 @@ static void relayout_now(XmStackLayoutWidget sl, Boolean negotiate_parent)
                     NULL, NULL, rects, &nat_w, &nat_h, &vis_count);
         sl->stack.visible_count = vis_count;
         if (rects != NULL)
-            apply_rects(sl, rects, total);
+            hidden_focused = apply_rects(sl, rects, total);
     }
 
     XtFree((char *)rects);
     sl->stack.laying_out = False;
+    if (hidden_focused && !sl->core.being_destroyed)
+        XmeNavigChangeManaged((Widget)sl);
 }
 
 static Boolean layout_work_proc(XtPointer closure)
@@ -986,6 +1013,11 @@ static Boolean SetValues(Widget old_w, Widget req_w, Widget new_w,
         old->stack.cross_alignment != sl->stack.cross_alignment ||
         old->stack.homogeneous != sl->stack.homogeneous ||
         old->stack.overflow_policy != sl->stack.overflow_policy ||
+        old->stack.automatic_width != sl->stack.automatic_width ||
+        old->stack.automatic_height != sl->stack.automatic_height ||
+        old->core.width != sl->core.width ||
+        old->core.height != sl->core.height ||
+        sl->core.width == 0 || sl->core.height == 0 ||
         old->manager.shadow_thickness != sl->manager.shadow_thickness ||
         old->manager.string_direction != sl->manager.string_direction) {
         layout_changed = True;
@@ -1059,6 +1091,8 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
     {
         Dimension target_w = sl->core.width;
         Dimension target_h = sl->core.height;
+        Boolean need_parent_resize = False;
+        Boolean hidden_focused = False;
 
         if (sl->stack.automatic_width || sl->stack.automatic_height) {
             Dimension want_w = sl->stack.automatic_width ? nat_w : sl->core.width;
@@ -1066,27 +1100,18 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
             if (want_w != sl->core.width || want_h != sl->core.height) {
                 XtWidgetGeometry preq = {0}, prep = {0};
                 XtGeometryResult pres;
-                preq.request_mode = CWWidth | CWHeight |
-                                    (query_only ? XtCWQueryOnly : 0);
+                preq.request_mode = CWWidth | CWHeight | XtCWQueryOnly;
                 preq.width = want_w;
                 preq.height = want_h;
                 pres = XtMakeGeometryRequest((Widget)sl, &preq, &prep);
                 if (pres == XtGeometryYes) {
                     target_w = want_w;
                     target_h = want_h;
+                    need_parent_resize = True;
                 } else if (pres == XtGeometryAlmost) {
                     target_w = (prep.request_mode & CWWidth) ? prep.width : sl->core.width;
                     target_h = (prep.request_mode & CWHeight) ? prep.height : sl->core.height;
-                    if (!query_only) {
-                        preq.width = target_w;
-                        preq.height = target_h;
-                        (void)XtMakeGeometryRequest((Widget)sl, &preq, NULL);
-                        target_w = sl->core.width;
-                        target_h = sl->core.height;
-                    }
-                } else {
-                    target_w = sl->core.width;
-                    target_h = sl->core.height;
+                    need_parent_resize = (target_w != sl->core.width || target_h != sl->core.height);
                 }
             }
         }
@@ -1120,8 +1145,25 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
                 if (query_only) {
                     result = XtGeometryYes;
                 } else {
+                    if (need_parent_resize) {
+                        XtWidgetGeometry preq = {0}, prep = {0};
+                        XtGeometryResult pres;
+                        preq.request_mode = CWWidth | CWHeight;
+                        preq.width = target_w;
+                        preq.height = target_h;
+                        pres = XtMakeGeometryRequest((Widget)sl, &preq, &prep);
+                        if (pres == XtGeometryAlmost) {
+                            if (prep.request_mode & CWWidth) preq.width = prep.width;
+                            if (prep.request_mode & CWHeight) preq.height = prep.height;
+                            (void)XtMakeGeometryRequest((Widget)sl, &preq, NULL);
+                        }
+                        if (sl->core.width != target_w || sl->core.height != target_h) {
+                            solve_stack(sl, sl->core.width, sl->core.height, True, True,
+                                        child, request, rects, &nat_w, &nat_h, &vis);
+                        }
+                    }
                     sl->stack.visible_count = vis;
-                    apply_rects(sl, rects, total);
+                    hidden_focused = apply_rects(sl, rects, total);
                     result = XtGeometryDone;
                 }
             } else if (cw != child->core.width || ch != child->core.height ||
@@ -1131,11 +1173,13 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
                 result = XtGeometryNo;
             }
         }
-    }
 
-    XtFree((char *)rects);
-    sl->stack.laying_out = False;
-    return result;
+        XtFree((char *)rects);
+        sl->stack.laying_out = False;
+        if (hidden_focused && !sl->core.being_destroyed)
+            XmeNavigChangeManaged((Widget)sl);
+        return result;
+    }
 }
 
 static XtGeometryResult QueryGeometry(Widget widget, XtWidgetGeometry *request,

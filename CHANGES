@@ -1,3 +1,25 @@
+- `lib/Xm/StackLayout.c`, `lib/Xm/FlexLayout.c`, `lib/Xm/GridLayout.c`,
+  `lib/Xm/OverlayLayout.c`, `lib/Xm/SplitLayout.c`, `lib/Xm/DockLayout.c`,
+  `lib/Xm/Accessible.c`, `demos/programs/ckmotif-gallery/`,
+  `docs/gallery-screenshots/xm-overlaylayoutwidgetclass.png`,
+  `docs/gallery-screenshots/manifest.json`,
+  `tests/automated/check-{stack,flex,grid,overlay,split,dock}-layout.c`:
+  - Fix WP-30..WP-33 layout manager edge cases: handle `XmNwidth=0`/`XmNheight=0`
+    re-enabling automatic sizing in `SetValues` without sending zero-dimension
+    X11 configures; make `GeometryManager` query-only against the parent before
+    committing so `XtGeometryAlmost`/`XtGeometryNo` never mutates parent size;
+    evict Motif keyboard focus via `XmeNavigChangeManaged` when hiding a
+    currently focused gadget or pane; prevent `uint64_t`/signed integer
+    overflow in weighted surplus/shrink distribution; preserve homogeneous
+    natural widths under `XmSTACK_OVERFLOW_CLIP`; keep `XmGridLayout`
+    `min_width`/`min_height` precedence consistent under `XmGRID_ALIGN_STRETCH`;
+    trigger gadget repaint on `XmOverlayLayout` z-order changes; fix
+    `XmSplitLayout` `XmNsplitLiveResize=False` commit callbacks,
+    `KEEP_FIRST`/`KEEP_SECOND` resize policies when initialized via
+    `XmNsplitRatio`, `collapsible` bound ordering, mid-drag pane destruction
+    cleanup, and `XmACCESSIBLE_SLIDER` divider change notifications in
+    `Accessible.c`; align `overlayBadge` gallery caption (`z = 20`) and
+    recapture its screenshot.
 - `.github/workflows/build.yml`:
   - Wire all 10 Batch A and Batch B additive widget/model/layout suites
     (`labeled-scale`, `header-bar`, `tree-view-lazy`, `data-grid-virtual`,

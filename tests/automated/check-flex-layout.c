@@ -5,6 +5,7 @@
 #include <Xm/BulletinB.h>
 #include <Xm/PushB.h>
 #include <Xm/PushBG.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -102,6 +103,22 @@ int main(int argc, char **argv)
         XtDestroyWidget(f2);
         XtDestroyWidget(f3);
         XtDestroyWidget(flow);
+
+        /* Verify caller-supplied args override XmCreateFlowLayout defaults. */
+        {
+            Arg ov_args[3];
+            Widget flow_ov;
+            XtSetArg(ov_args[0], XmNflexDirection, XmFLEX_DIRECTION_COLUMN);
+            XtSetArg(ov_args[1], XmNflexWrap, XmFLEX_WRAP_WRAP_REVERSE);
+            XtSetArg(ov_args[2], XmNflexAlignItems, XmFLEX_ALIGN_STRETCH);
+            flow_ov = XmCreateFlowLayout(board, (char *)"flowOv", ov_args, 3);
+            XtVaGetValues(flow_ov, XmNflexDirection, &dir, XmNflexWrap, &wrap,
+                          XmNflexAlignItems, &al, NULL);
+            CHECK(dir == XmFLEX_DIRECTION_COLUMN);
+            CHECK(wrap == XmFLEX_WRAP_WRAP_REVERSE);
+            CHECK(al == XmFLEX_ALIGN_STRETCH);
+            XtDestroyWidget(flow_ov);
+        }
     }
 
     /* 2. Single-line mixed fixed/flexible grow, shrink, basis, min/max, alignSelf. */
@@ -339,11 +356,69 @@ int main(int argc, char **argv)
         get_rect(r1, &x1, &y1, &w1, &h1);
         CHECK(w1 == 70);
 
-        /* Focus traversal across children */
+        /* Focus traversal across children + hidden focused gadget eviction +
+         * GeometryManager Almost side-effect freedom + INT_MAX shrink overflow safety. */
         CHECK(XmProcessTraversal(r1, XmTRAVERSE_CURRENT));
         CHECK(XmGetFocusWidget(rtl_flex) == r1);
         CHECK(XmProcessTraversal(r3, XmTRAVERSE_CURRENT));
         CHECK(XmGetFocusWidget(rtl_flex) == r3);
+
+        {
+            Widget edge_fl = XmVaCreateManagedFlexLayout(
+                board, (char *)"edgeFlex",
+                XmNflexDirection, XmFLEX_DIRECTION_ROW,
+                XmNflexMainGap, 0, XmNmarginWidth, 0, XmNmarginHeight, 0, NULL);
+            Widget e1 = XtVaCreateManagedWidget(
+                "e1", xmPushButtonWidgetClass, edge_fl,
+                XmNwidth, 80, XmNheight, 30, XmNflexMaxWidth, 120, NULL);
+            Widget eg = XtVaCreateManagedWidget(
+                "eg", xmPushButtonGadgetClass, edge_fl,
+                XmNwidth, 60, XmNheight, 30, NULL);
+            Dimension fw0 = 0, fw1 = 0;
+            XtWidgetGeometry req = {0}, rep = {0};
+            pump(app, dpy);
+            XtVaGetValues(edge_fl, XmNwidth, &fw0, NULL);
+            req.request_mode = CWWidth;
+            req.width = 200;
+            CHECK(XtMakeGeometryRequest(e1, &req, &rep) == XtGeometryAlmost);
+            CHECK(rep.width == 120);
+            XtVaGetValues(edge_fl, XmNwidth, &fw1, NULL);
+            CHECK(fw1 == fw0);
+
+            CHECK(XmProcessTraversal(eg, XmTRAVERSE_CURRENT));
+            CHECK(XmGetFocusWidget(edge_fl) == eg);
+            CHECK(XmFlexLayoutSetChildVisible(edge_fl, eg, False));
+            pump(app, dpy);
+            CHECK(XmGetFocusWidget(edge_fl) != eg);
+            XtDestroyWidget(edge_fl);
+        }
+
+        /* Large shrink weight overflow safety: shrink=0 fixed item must remain 100px
+         * even alongside 10 items with basis=30000 and shrink=INT_MAX. */
+        {
+            Widget ovf = XmVaCreateManagedFlexLayout(
+                board, (char *)"ovfFlex",
+                XmNwidth, 500, XmNheight, 80,
+                XmNflexDirection, XmFLEX_DIRECTION_ROW,
+                XmNflexMainGap, 0, XmNmarginWidth, 0, NULL);
+            Widget fixed = XtVaCreateManagedWidget(
+                "fixed", xmPushButtonWidgetClass, ovf,
+                XmNflexBasis, 100, XmNflexShrink, 0, NULL);
+            Widget big[10];
+            Dimension wf = 0, wb0 = 0;
+            for (int i = 0; i < 10; ++i) {
+                char nm[16];
+                snprintf(nm, sizeof(nm), "b%d", i);
+                big[i] = XtVaCreateManagedWidget(
+                    nm, xmPushButtonWidgetClass, ovf,
+                    XmNflexBasis, 30000, XmNflexShrink, INT_MAX, NULL);
+            }
+            pump(app, dpy);
+            XtVaGetValues(fixed, XmNwidth, &wf, NULL);
+            XtVaGetValues(big[0], XmNwidth, &wb0, NULL);
+            CHECK(wf == 100 && wb0 == 40);
+            XtDestroyWidget(ovf);
+        }
 
         /* Appearance profiles, density, and live DPI scale */
         {

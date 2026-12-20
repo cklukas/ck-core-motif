@@ -300,11 +300,69 @@ int main(int argc, char **argv)
         get_rect(c0, &x0, &y0, &w0, &h0);
         CHECK(w0 == 60);
 
-        /* Focus traversal */
+        /* Focus traversal + edge regressions: XmNwidth=0 auto-sizing,
+         * contradictory min>max under STRETCH, Almost side-effect freedom,
+         * focused hidden gadget eviction, adversarial track specs. */
         CHECK(XmProcessTraversal(c0, XmTRAVERSE_CURRENT));
         CHECK(XmGetFocusWidget(rtl) == c0);
         CHECK(XmProcessTraversal(c1, XmTRAVERSE_CURRENT));
         CHECK(XmGetFocusWidget(rtl) == c1);
+
+        {
+            XmGridTrackSpec adv_cols[4] = {
+                {XmGRID_TRACK_FLEX, 0, 80, 40},
+                {XmGRID_TRACK_FIXED, 0, 40, 20},
+                {99, 10, 0, 0},
+                {XmGRID_TRACK_AUTO, 0, 0, 0}
+            };
+            Widget edge_gl = XmVaCreateManagedGridLayout(
+                board, (char *)"edgeGrid",
+                XmNwidth, 320, XmNheight, 120, XmNgridColumns, 1, NULL);
+            Widget mm = XtVaCreateManagedWidget(
+                "mm", xmPushButtonWidgetClass, edge_gl,
+                XmNgridRow, 0, XmNgridColumn, 0,
+                XmNgridMinWidth, 120, XmNgridMaxWidth, 80,
+                XmNgridHorizontalAlignment, XmGRID_ALIGN_STRETCH, NULL);
+            Widget eg = XtVaCreateManagedWidget(
+                "eg", xmPushButtonGadgetClass, edge_gl,
+                XmNgridRow, 1, XmNgridColumn, 0,
+                XmNwidth, 60, XmNheight, 28, NULL);
+            Dimension wm = 0, gw0 = 0, gw1 = 0;
+            XtWidgetGeometry req = {0}, rep = {0};
+            pump(app, dpy);
+            XtVaGetValues(mm, XmNwidth, &wm, NULL);
+            CHECK(wm == 120); /* minWidth wins consistently over contradictory maxWidth */
+
+            /* Re-enable automatic width via XmNwidth=0 */
+            XtVaSetValues(edge_gl, XmNwidth, 0, NULL);
+            pump(app, dpy);
+            XtVaGetValues(edge_gl, XmNwidth, &gw0, NULL);
+            CHECK(gw0 >= 120 && gw0 < 320);
+
+            /* GeometryManager Almost must not resize parent */
+            XtVaSetValues(mm, XmNgridMinWidth, 0, XmNgridMaxWidth, 140, XmNwidth, 80, NULL);
+            pump(app, dpy);
+            XtVaGetValues(edge_gl, XmNwidth, &gw0, NULL);
+            req.request_mode = CWWidth;
+            req.width = 240;
+            CHECK(XtMakeGeometryRequest(mm, &req, &rep) == XtGeometryAlmost);
+            CHECK(rep.width == 140);
+            XtVaGetValues(edge_gl, XmNwidth, &gw1, NULL);
+            CHECK(gw1 == gw0);
+
+            /* Hiding focused gadget must evict focus */
+            CHECK(XmProcessTraversal(eg, XmTRAVERSE_CURRENT));
+            CHECK(XmGetFocusWidget(edge_gl) == eg);
+            CHECK(XmGridLayoutSetChildVisible(edge_gl, eg, False));
+            pump(app, dpy);
+            CHECK(XmGetFocusWidget(edge_gl) != eg);
+
+            /* Adversarial track specs */
+            CHECK(XmGridLayoutSetColumnTracks(edge_gl, adv_cols, 4));
+            pump(app, dpy);
+            CHECK(XmGridLayoutGetColumnCount(edge_gl) == 4);
+            XtDestroyWidget(edge_gl);
+        }
 
         /* Resize storm */
         {

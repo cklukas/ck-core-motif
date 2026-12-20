@@ -656,20 +656,26 @@ cleanup:
     return total;
 }
 
-static void apply_rects(const DockRect *rects, Cardinal count)
+static Boolean apply_rects(XmDockLayoutWidget dl, const DockRect *rects,
+                           Cardinal count)
 {
+    Widget focused = XtIsRealized((Widget)dl) ? XmGetFocusWidget((Widget)dl) : NULL;
+    Boolean hidden_focused = False;
     for (Cardinal i = 0; i < count; ++i) {
         Widget ch = rects[i].child;
         if (!ch || ch->core.being_destroyed || !XtIsRectObj(ch) || !XtIsManaged(ch))
             continue;
         if (!rects[i].visible) {
             set_child_visible(ch, False);
+            if (focused == ch)
+                hidden_focused = True;
             continue;
         }
         set_child_visible(ch, True);
         XmeConfigureObject(ch, rects[i].x, rects[i].y, rects[i].width,
                            rects[i].height, rects[i].border_width);
     }
+    return hidden_focused;
 }
 
 static void relayout_now(XmDockLayoutWidget dl, Boolean negotiate_parent)
@@ -678,6 +684,7 @@ static void relayout_now(XmDockLayoutWidget dl, Boolean negotiate_parent)
     DockRect *rects = NULL;
     Dimension nat_w = 1, nat_h = 1;
     Widget active = NULL;
+    Boolean hidden_focused = False;
 
     if (!dl || dl->core.being_destroyed || dl->dock.initializing ||
         dl->dock.laying_out)
@@ -713,11 +720,13 @@ static void relayout_now(XmDockLayoutWidget dl, Boolean negotiate_parent)
                    NULL, NULL, rects, &nat_w, &nat_h, &active);
         dl->dock.active_center = active;
         if (rects != NULL)
-            apply_rects(rects, total);
+            hidden_focused = apply_rects(dl, rects, total);
     }
 
     XtFree((char *)rects);
     dl->dock.laying_out = False;
+    if (hidden_focused && !dl->core.being_destroyed)
+        XmeNavigChangeManaged((Widget)dl);
 }
 
 static Boolean layout_work_proc(XtPointer closure)
@@ -834,6 +843,11 @@ static Boolean SetValues(Widget old_w, Widget req_w, Widget new_w,
         old->dock.center_policy != dl->dock.center_policy ||
         old->dock.min_center_width != dl->dock.min_center_width ||
         old->dock.min_center_height != dl->dock.min_center_height ||
+        old->dock.automatic_width != dl->dock.automatic_width ||
+        old->dock.automatic_height != dl->dock.automatic_height ||
+        old->core.width != dl->core.width ||
+        old->core.height != dl->core.height ||
+        dl->core.width == 0 || dl->core.height == 0 ||
         old->manager.shadow_thickness != dl->manager.shadow_thickness ||
         old->manager.string_direction != dl->manager.string_direction) {
         layout_changed = True;
@@ -906,6 +920,8 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
     {
         Dimension target_w = dl->core.width;
         Dimension target_h = dl->core.height;
+        Boolean need_parent_resize = False;
+        Boolean hidden_focused = False;
 
         if (dl->dock.automatic_width || dl->dock.automatic_height) {
             Dimension want_w = dl->dock.automatic_width ? nat_w : dl->core.width;
@@ -913,27 +929,18 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
             if (want_w != dl->core.width || want_h != dl->core.height) {
                 XtWidgetGeometry preq = {0}, prep = {0};
                 XtGeometryResult pres;
-                preq.request_mode = CWWidth | CWHeight |
-                                    (query_only ? XtCWQueryOnly : 0);
+                preq.request_mode = CWWidth | CWHeight | XtCWQueryOnly;
                 preq.width = want_w;
                 preq.height = want_h;
                 pres = XtMakeGeometryRequest((Widget)dl, &preq, &prep);
                 if (pres == XtGeometryYes) {
                     target_w = want_w;
                     target_h = want_h;
+                    need_parent_resize = True;
                 } else if (pres == XtGeometryAlmost) {
                     target_w = (prep.request_mode & CWWidth) ? prep.width : dl->core.width;
                     target_h = (prep.request_mode & CWHeight) ? prep.height : dl->core.height;
-                    if (!query_only) {
-                        preq.width = target_w;
-                        preq.height = target_h;
-                        (void)XtMakeGeometryRequest((Widget)dl, &preq, NULL);
-                        target_w = dl->core.width;
-                        target_h = dl->core.height;
-                    }
-                } else {
-                    target_w = dl->core.width;
-                    target_h = dl->core.height;
+                    need_parent_resize = (target_w != dl->core.width || target_h != dl->core.height);
                 }
             }
         }
@@ -967,8 +974,25 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
                 if (query_only) {
                     result = XtGeometryYes;
                 } else {
+                    if (need_parent_resize) {
+                        XtWidgetGeometry preq = {0}, prep = {0};
+                        XtGeometryResult pres;
+                        preq.request_mode = CWWidth | CWHeight;
+                        preq.width = target_w;
+                        preq.height = target_h;
+                        pres = XtMakeGeometryRequest((Widget)dl, &preq, &prep);
+                        if (pres == XtGeometryAlmost) {
+                            if (prep.request_mode & CWWidth) preq.width = prep.width;
+                            if (prep.request_mode & CWHeight) preq.height = prep.height;
+                            (void)XtMakeGeometryRequest((Widget)dl, &preq, NULL);
+                        }
+                        if (dl->core.width != target_w || dl->core.height != target_h) {
+                            solve_dock(dl, dl->core.width, dl->core.height, True, True,
+                                       child, request, rects, &nat_w, &nat_h, &active);
+                        }
+                    }
                     dl->dock.active_center = active;
-                    apply_rects(rects, total);
+                    hidden_focused = apply_rects(dl, rects, total);
                     result = XtGeometryDone;
                 }
             } else if (cw != child->core.width || ch != child->core.height ||
@@ -978,11 +1002,13 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
                 result = XtGeometryNo;
             }
         }
-    }
 
-    XtFree((char *)rects);
-    dl->dock.laying_out = False;
-    return result;
+        XtFree((char *)rects);
+        dl->dock.laying_out = False;
+        if (hidden_focused && !dl->core.being_destroyed)
+            XmeNavigChangeManaged((Widget)dl);
+        return result;
+    }
 }
 
 static XtGeometryResult QueryGeometry(Widget widget, XtWidgetGeometry *request,

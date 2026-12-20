@@ -236,7 +236,59 @@ int main(int argc, char **argv)
         get_rect(c2, &x2, &y2, &w2, &h2);
         CHECK(!rects_overlap(c1, c2) && y2 > y1 + (int)h1);
 
+        /* Hiding active center under LAST_WINS promotes the next visible center */
+        XtVaSetValues(dock, XmNdockCenterPolicy, XmDOCK_CENTER_LAST_WINS, NULL);
+        pump(app, dpy);
+        CHECK(XmDockLayoutGetActiveCenter(dock) == c2);
+        CHECK(XmDockLayoutSetChildVisible(dock, c2, False));
+        pump(app, dpy);
+        CHECK(XmDockLayoutGetActiveCenter(dock) == c1);
+
+        /* Extreme tiny sizes (5x5, 1x1) remain bounded without error */
+        XtVaSetValues(dock, XmNwidth, 5, XmNheight, 5, NULL);
+        pump(app, dpy);
+        XtVaSetValues(dock, XmNwidth, 1, XmNheight, 1, NULL);
+        pump(app, dpy);
+
         XtDestroyWidget(dock);
+    }
+
+    /* 3b. Edge regressions: XmNwidth=0 auto-sizing, GeometryManager Almost side-effect
+     * freedom, and focused hidden gadget eviction. */
+    {
+        Widget ed = XmVaCreateManagedDockLayout(
+            board, (char *)"edgeDock",
+            XmNwidth, 320, XmNheight, 160, XmNspacing, 6, NULL);
+        Widget lead = XtVaCreateManagedWidget(
+            "el", xmPushButtonWidgetClass, ed,
+            XmNdockArea, XmDOCK_AREA_LEADING,
+            XmNwidth, 80, XmNheight, 30, XmNdockMaxWidth, 120, NULL);
+        Widget cg = XtVaCreateManagedWidget(
+            "ecg", xmPushButtonGadgetClass, ed,
+            XmNdockArea, XmDOCK_AREA_CENTER, XmNwidth, 80, XmNheight, 30, NULL);
+        Dimension dw0 = 0, dw1 = 0;
+        XtWidgetGeometry req = {0}, rep = {0};
+        pump(app, dpy);
+
+        XtVaSetValues(ed, XmNwidth, 0, NULL);
+        pump(app, dpy);
+        XtVaGetValues(ed, XmNwidth, &dw0, NULL);
+        CHECK(dw0 >= 140 && dw0 < 320);
+
+        req.request_mode = CWWidth;
+        req.width = 200;
+        CHECK(XtMakeGeometryRequest(lead, &req, &rep) == XtGeometryAlmost);
+        CHECK(rep.width == 120);
+        XtVaGetValues(ed, XmNwidth, &dw1, NULL);
+        CHECK(dw1 == dw0);
+
+        CHECK(XmProcessTraversal(cg, XmTRAVERSE_CURRENT));
+        CHECK(XmGetFocusWidget(ed) == cg);
+        CHECK(XmDockLayoutSetChildVisible(ed, cg, False));
+        pump(app, dpy);
+        CHECK(XmGetFocusWidget(ed) != cg);
+
+        XtDestroyWidget(ed);
     }
 
     /* 4. RTL mirroring + focus traversal + appearance/DPI + callback destruction. */

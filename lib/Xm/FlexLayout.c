@@ -184,6 +184,24 @@ static Position clamp_pos(long value)
     return (Position)value;
 }
 
+static long mul_div_floor_u64(long amount, uint64_t weight, uint64_t wsum)
+{
+    if (amount <= 0L || weight == 0 || wsum == 0)
+        return 0L;
+    if (weight >= wsum)
+        return amount;
+    if ((uint64_t)amount <= UINT64_MAX / weight)
+        return (long)(((uint64_t)amount * weight) / wsum);
+    {
+        double v = (double)amount * ((double)weight / (double)wsum);
+        if (v < 0.0)
+            return 0L;
+        if (v > (double)amount)
+            return amount;
+        return (long)v;
+    }
+}
+
 static unsigned char normalize_direction(unsigned char d)
 {
     return (d <= XmFLEX_DIRECTION_COLUMN_REVERSE) ? d : XmFLEX_DIRECTION_ROW;
@@ -545,13 +563,13 @@ static Cardinal solve_flex(XmFlexLayoutWidget fl, Dimension avail_w,
                         frozen[st + j] = (grows[st + j] <= 0 ||
                                           main_alloc[st + j] >= main_max[st + j]);
                     for (Cardinal iter = 0; iter < cnt && rem > 0L; ++iter) {
-                        long wsum = 0L;
+                        uint64_t wsum = 0;
                         Boolean capped_any = False;
                         for (Cardinal j = 0; j < cnt; ++j) {
                             if (!frozen[st + j])
-                                wsum += (long)grows[st + j];
+                                wsum += (uint64_t)grows[st + j];
                         }
-                        if (wsum <= 0L)
+                        if (wsum == 0)
                             break;
                         {
                             long pass_rem = rem;
@@ -559,7 +577,7 @@ static Cardinal solve_flex(XmFlexLayoutWidget fl, Dimension avail_w,
                                 long share;
                                 if (frozen[st + j])
                                     continue;
-                                share = (pass_rem * (long)grows[st + j]) / wsum;
+                                share = mul_div_floor_u64(pass_rem, (uint64_t)grows[st + j], wsum);
                                 if (main_alloc[st + j] + share >= main_max[st + j]) {
                                     long delta = main_max[st + j] - main_alloc[st + j];
                                     main_alloc[st + j] = main_max[st + j];
@@ -577,7 +595,7 @@ static Cardinal solve_flex(XmFlexLayoutWidget fl, Dimension avail_w,
                                 long share;
                                 if (frozen[st + j])
                                     continue;
-                                share = (rem * (long)grows[st + j]) / wsum;
+                                share = mul_div_floor_u64(rem, (uint64_t)grows[st + j], wsum);
                                 main_alloc[st + j] += share;
                                 distributed += share;
                             }
@@ -617,7 +635,7 @@ static Cardinal solve_flex(XmFlexLayoutWidget fl, Dimension avail_w,
                                 wt = (uint64_t)shrinks[st + j] *
                                      (uint64_t)MAX(1L, base_main[st + j]);
                                 slack = main_alloc[st + j] - main_min[st + j];
-                                cut = (long)(((uint64_t)pass_def * wt) / wsum);
+                                cut = mul_div_floor_u64(pass_def, wt, wsum);
                                 if (cut >= slack) {
                                     main_alloc[st + j] = main_min[st + j];
                                     deficit -= slack;
@@ -637,7 +655,7 @@ static Cardinal solve_flex(XmFlexLayoutWidget fl, Dimension avail_w,
                                     continue;
                                 wt = (uint64_t)shrinks[st + j] *
                                      (uint64_t)MAX(1L, base_main[st + j]);
-                                cut = (long)(((uint64_t)deficit * wt) / wsum);
+                                cut = mul_div_floor_u64(deficit, wt, wsum);
                                 main_alloc[st + j] -= cut;
                                 taken += cut;
                             }
@@ -896,20 +914,26 @@ cleanup:
     return total;
 }
 
-static void apply_rects(const FlexRect *rects, Cardinal count)
+static Boolean apply_rects(XmFlexLayoutWidget fl, const FlexRect *rects,
+                           Cardinal count)
 {
+    Widget focused = XtIsRealized((Widget)fl) ? XmGetFocusWidget((Widget)fl) : NULL;
+    Boolean hidden_focused = False;
     for (Cardinal i = 0; i < count; ++i) {
         Widget ch = rects[i].child;
         if (!ch || ch->core.being_destroyed || !XtIsRectObj(ch) || !XtIsManaged(ch))
             continue;
         if (!rects[i].visible) {
             set_child_visible(ch, False);
+            if (focused == ch)
+                hidden_focused = True;
             continue;
         }
         set_child_visible(ch, True);
         XmeConfigureObject(ch, rects[i].x, rects[i].y, rects[i].width,
                            rects[i].height, rects[i].border_width);
     }
+    return hidden_focused;
 }
 
 static void relayout_now(XmFlexLayoutWidget fl, Boolean negotiate_parent)
@@ -918,6 +942,7 @@ static void relayout_now(XmFlexLayoutWidget fl, Boolean negotiate_parent)
     FlexRect *rects = NULL;
     Dimension nat_w = 1, nat_h = 1;
     Cardinal lines = 0, vis = 0;
+    Boolean hidden_focused = False;
 
     if (!fl || fl->core.being_destroyed || fl->flex.initializing ||
         fl->flex.laying_out)
@@ -958,11 +983,13 @@ static void relayout_now(XmFlexLayoutWidget fl, Boolean negotiate_parent)
         fl->flex.line_count = lines;
         fl->flex.visible_count = vis;
         if (rects != NULL)
-            apply_rects(rects, total);
+            hidden_focused = apply_rects(fl, rects, total);
     }
 
     XtFree((char *)rects);
     fl->flex.laying_out = False;
+    if (hidden_focused && !fl->core.being_destroyed)
+        XmeNavigChangeManaged((Widget)fl);
 }
 
 static Boolean layout_work_proc(XtPointer closure)
@@ -1088,8 +1115,11 @@ static Boolean SetValues(Widget old_w, Widget req_w, Widget new_w,
         old->flex.cross_gap != fl->flex.cross_gap ||
         old->flex.margin_width != fl->flex.margin_width ||
         old->flex.margin_height != fl->flex.margin_height ||
+        old->flex.automatic_width != fl->flex.automatic_width ||
+        old->flex.automatic_height != fl->flex.automatic_height ||
         old->core.width != fl->core.width ||
         old->core.height != fl->core.height ||
+        fl->core.width == 0 || fl->core.height == 0 ||
         old->manager.shadow_thickness != fl->manager.shadow_thickness ||
         old->manager.string_direction != fl->manager.string_direction) {
         layout_changed = True;
@@ -1165,6 +1195,8 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
     {
         Dimension target_w = fl->core.width;
         Dimension target_h = fl->core.height;
+        Boolean need_parent_resize = False;
+        Boolean hidden_focused = False;
 
         if (fl->flex.automatic_width || fl->flex.automatic_height) {
             Dimension want_w = fl->flex.automatic_width ? nat_w : fl->core.width;
@@ -1172,27 +1204,18 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
             if (want_w != fl->core.width || want_h != fl->core.height) {
                 XtWidgetGeometry preq = {0}, prep = {0};
                 XtGeometryResult pres;
-                preq.request_mode = CWWidth | CWHeight |
-                                    (query_only ? XtCWQueryOnly : 0);
+                preq.request_mode = CWWidth | CWHeight | XtCWQueryOnly;
                 preq.width = want_w;
                 preq.height = want_h;
                 pres = XtMakeGeometryRequest((Widget)fl, &preq, &prep);
                 if (pres == XtGeometryYes) {
                     target_w = want_w;
                     target_h = want_h;
+                    need_parent_resize = True;
                 } else if (pres == XtGeometryAlmost) {
                     target_w = (prep.request_mode & CWWidth) ? prep.width : fl->core.width;
                     target_h = (prep.request_mode & CWHeight) ? prep.height : fl->core.height;
-                    if (!query_only) {
-                        preq.width = target_w;
-                        preq.height = target_h;
-                        (void)XtMakeGeometryRequest((Widget)fl, &preq, NULL);
-                        target_w = fl->core.width;
-                        target_h = fl->core.height;
-                    }
-                } else {
-                    target_w = fl->core.width;
-                    target_h = fl->core.height;
+                    need_parent_resize = (target_w != fl->core.width || target_h != fl->core.height);
                 }
             }
         }
@@ -1226,9 +1249,26 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
                 if (query_only) {
                     result = XtGeometryYes;
                 } else {
+                    if (need_parent_resize) {
+                        XtWidgetGeometry preq = {0}, prep = {0};
+                        XtGeometryResult pres;
+                        preq.request_mode = CWWidth | CWHeight;
+                        preq.width = target_w;
+                        preq.height = target_h;
+                        pres = XtMakeGeometryRequest((Widget)fl, &preq, &prep);
+                        if (pres == XtGeometryAlmost) {
+                            if (prep.request_mode & CWWidth) preq.width = prep.width;
+                            if (prep.request_mode & CWHeight) preq.height = prep.height;
+                            (void)XtMakeGeometryRequest((Widget)fl, &preq, NULL);
+                        }
+                        if (fl->core.width != target_w || fl->core.height != target_h) {
+                            solve_flex(fl, fl->core.width, fl->core.height, True, True,
+                                       child, request, rects, &nat_w, &nat_h, &lines, &vis);
+                        }
+                    }
                     fl->flex.line_count = lines;
                     fl->flex.visible_count = vis;
-                    apply_rects(rects, total);
+                    hidden_focused = apply_rects(fl, rects, total);
                     result = XtGeometryDone;
                 }
             } else if (cw != child->core.width || ch != child->core.height ||
@@ -1238,11 +1278,13 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
                 result = XtGeometryNo;
             }
         }
-    }
 
-    XtFree((char *)rects);
-    fl->flex.laying_out = False;
-    return result;
+        XtFree((char *)rects);
+        fl->flex.laying_out = False;
+        if (hidden_focused && !fl->core.being_destroyed)
+            XmeNavigChangeManaged((Widget)fl);
+        return result;
+    }
 }
 
 static XtGeometryResult QueryGeometry(Widget widget, XtWidgetGeometry *request,

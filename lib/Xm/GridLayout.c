@@ -191,6 +191,24 @@ static Position clamp_pos(long value)
     return (Position)value;
 }
 
+static long mul_div_floor_u64(long amount, uint64_t weight, uint64_t wsum)
+{
+    if (amount <= 0L || weight == 0 || wsum == 0)
+        return 0L;
+    if (weight >= wsum)
+        return amount;
+    if ((uint64_t)amount <= UINT64_MAX / weight)
+        return (long)(((uint64_t)amount * weight) / wsum);
+    {
+        double v = (double)amount * ((double)weight / (double)wsum);
+        if (v < 0.0)
+            return 0L;
+        if (v > (double)amount)
+            return amount;
+        return (long)v;
+    }
+}
+
 static int clamp_track_count(int v, int min_v)
 {
     if (v < min_v)
@@ -519,22 +537,23 @@ static void distribute_axis(TrackState *tracks, Cardinal n, long avail,
                 frozen[i] = (w <= 0L || tracks[i].size >= tracks[i].max_sz);
             }
             for (Cardinal iter = 0; iter < n && rem > 0L; ++iter) {
-                long wsum = 0L;
+                uint64_t wsum = 0;
                 Boolean capped_any = False;
                 for (Cardinal i = 0; i < n; ++i) {
                     if (!frozen[i])
-                        wsum += any_flex ? tracks[i].weight : 1L;
+                        wsum += any_flex ? (uint64_t)tracks[i].weight : 1ULL;
                 }
-                if (wsum <= 0L)
+                if (wsum == 0)
                     break;
                 {
                     long pass_rem = rem;
                     for (Cardinal i = 0; i < n; ++i) {
-                        long wt, share;
+                        uint64_t wt;
+                        long share;
                         if (frozen[i])
                             continue;
-                        wt = any_flex ? tracks[i].weight : 1L;
-                        share = (pass_rem * wt) / wsum;
+                        wt = any_flex ? (uint64_t)tracks[i].weight : 1ULL;
+                        share = mul_div_floor_u64(pass_rem, wt, wsum);
                         if (tracks[i].size + share >= tracks[i].max_sz) {
                             long delta = tracks[i].max_sz - tracks[i].size;
                             tracks[i].size = tracks[i].max_sz;
@@ -549,11 +568,12 @@ static void distribute_axis(TrackState *tracks, Cardinal n, long avail,
                 {
                     long dist = 0L;
                     for (Cardinal i = 0; i < n; ++i) {
-                        long wt, share;
+                        uint64_t wt;
+                        long share;
                         if (frozen[i])
                             continue;
-                        wt = any_flex ? tracks[i].weight : 1L;
-                        share = (rem * wt) / wsum;
+                        wt = any_flex ? (uint64_t)tracks[i].weight : 1ULL;
+                        share = mul_div_floor_u64(rem, wt, wsum);
                         tracks[i].size += share;
                         dist += share;
                     }
@@ -955,7 +975,12 @@ static Cardinal solve_grid(XmGridLayoutWidget gl, Dimension avail_w,
             long mx = 0L;
             for (Cardinal i = 0; i < n_cols; ++i)
                 if (cols[i].size > mx) mx = cols[i].size;
-            sum_c = mx * (long)n_cols;
+            for (Cardinal i = 0; i < n_cols; ++i) {
+                long v = mx;
+                if (v < cols[i].min_sz) v = cols[i].min_sz;
+                if (v > cols[i].max_sz) v = cols[i].max_sz;
+                sum_c += v;
+            }
         } else {
             for (Cardinal i = 0; i < n_cols; ++i)
                 sum_c += cols[i].size;
@@ -964,7 +989,12 @@ static Cardinal solve_grid(XmGridLayoutWidget gl, Dimension avail_w,
             long mx = 0L;
             for (Cardinal i = 0; i < n_rows; ++i)
                 if (rows[i].size > mx) mx = rows[i].size;
-            sum_r = mx * (long)n_rows;
+            for (Cardinal i = 0; i < n_rows; ++i) {
+                long v = mx;
+                if (v < rows[i].min_sz) v = rows[i].min_sz;
+                if (v > rows[i].max_sz) v = rows[i].max_sz;
+                sum_r += v;
+            }
         } else {
             for (Cardinal i = 0; i < n_rows; ++i)
                 sum_r += rows[i].size;
@@ -1044,16 +1074,20 @@ static Cardinal solve_grid(XmGridLayoutWidget gl, Dimension avail_w,
             cell_y = row_pos[r0];
 
             if (ha == XmGRID_ALIGN_STRETCH) {
-                alloc_w = cell_w;
-                if (c->max_width > 0 && alloc_w > (long)c->max_width + bw2)
-                    alloc_w = (long)c->max_width + bw2;
+                long lo_w = (c->min_width > 0) ? (long)c->min_width + bw2 : 1L + bw2;
+                long hi_w = (c->max_width > 0) ? (long)c->max_width + bw2 : (long)SHRT_MAX;
+                if (hi_w < lo_w)
+                    hi_w = lo_w;
+                alloc_w = MIN(cell_w, hi_w);
             } else {
                 alloc_w = MIN(pref_w[k], cell_w);
             }
             if (va == XmGRID_ALIGN_STRETCH) {
-                alloc_h = cell_h;
-                if (c->max_height > 0 && alloc_h > (long)c->max_height + bw2)
-                    alloc_h = (long)c->max_height + bw2;
+                long lo_h = (c->min_height > 0) ? (long)c->min_height + bw2 : 1L + bw2;
+                long hi_h = (c->max_height > 0) ? (long)c->max_height + bw2 : (long)SHRT_MAX;
+                if (hi_h < lo_h)
+                    hi_h = lo_h;
+                alloc_h = MIN(cell_h, hi_h);
             } else {
                 alloc_h = MIN(pref_h[k], cell_h);
             }
@@ -1119,8 +1153,11 @@ cleanup:
     return total;
 }
 
-static void apply_rects(const GridRect *rects, Cardinal count)
+static Boolean apply_rects(XmGridLayoutWidget gl, const GridRect *rects,
+                           Cardinal count)
 {
+    Widget focused = XtIsRealized((Widget)gl) ? XmGetFocusWidget((Widget)gl) : NULL;
+    Boolean hidden_focused = False;
     for (Cardinal i = 0; i < count; ++i) {
         Widget ch = rects[i].child;
         if (!ch || ch->core.being_destroyed || !XtIsRectObj(ch) || !XtIsManaged(ch))
@@ -1135,12 +1172,15 @@ static void apply_rects(const GridRect *rects, Cardinal count)
         }
         if (!rects[i].visible) {
             set_child_visible(ch, False);
+            if (focused == ch)
+                hidden_focused = True;
             continue;
         }
         set_child_visible(ch, True);
         XmeConfigureObject(ch, rects[i].x, rects[i].y, rects[i].width,
                            rects[i].height, rects[i].border_width);
     }
+    return hidden_focused;
 }
 
 static void relayout_now(XmGridLayoutWidget gl, Boolean negotiate_parent)
@@ -1149,6 +1189,7 @@ static void relayout_now(XmGridLayoutWidget gl, Boolean negotiate_parent)
     GridRect *rects = NULL;
     Dimension nat_w = 1, nat_h = 1;
     Cardinal rcols = 0, rrows = 0;
+    Boolean hidden_focused = False;
 
     if (!gl || gl->core.being_destroyed || gl->grid.initializing ||
         gl->grid.laying_out)
@@ -1187,11 +1228,13 @@ static void relayout_now(XmGridLayoutWidget gl, Boolean negotiate_parent)
         gl->grid.resolved_cols = rcols;
         gl->grid.resolved_rows = rrows;
         if (rects != NULL)
-            apply_rects(rects, total);
+            hidden_focused = apply_rects(gl, rects, total);
     }
 
     XtFree((char *)rects);
     gl->grid.laying_out = False;
+    if (hidden_focused && !gl->core.being_destroyed)
+        XmeNavigChangeManaged((Widget)gl);
 }
 
 static Boolean layout_work_proc(XtPointer closure)
@@ -1322,6 +1365,11 @@ static Boolean SetValues(Widget old_w, Widget req_w, Widget new_w,
         old->grid.homogeneous_rows != gl->grid.homogeneous_rows ||
         old->grid.margin_width != gl->grid.margin_width ||
         old->grid.margin_height != gl->grid.margin_height ||
+        old->grid.automatic_width != gl->grid.automatic_width ||
+        old->grid.automatic_height != gl->grid.automatic_height ||
+        old->core.width != gl->core.width ||
+        old->core.height != gl->core.height ||
+        gl->core.width == 0 || gl->core.height == 0 ||
         old->manager.shadow_thickness != gl->manager.shadow_thickness ||
         old->manager.string_direction != gl->manager.string_direction) {
         layout_changed = True;
@@ -1395,6 +1443,8 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
     {
         Dimension target_w = gl->core.width;
         Dimension target_h = gl->core.height;
+        Boolean need_parent_resize = False;
+        Boolean hidden_focused = False;
 
         if (gl->grid.automatic_width || gl->grid.automatic_height) {
             Dimension want_w = gl->grid.automatic_width ? nat_w : gl->core.width;
@@ -1402,27 +1452,18 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
             if (want_w != gl->core.width || want_h != gl->core.height) {
                 XtWidgetGeometry preq = {0}, prep = {0};
                 XtGeometryResult pres;
-                preq.request_mode = CWWidth | CWHeight |
-                                    (query_only ? XtCWQueryOnly : 0);
+                preq.request_mode = CWWidth | CWHeight | XtCWQueryOnly;
                 preq.width = want_w;
                 preq.height = want_h;
                 pres = XtMakeGeometryRequest((Widget)gl, &preq, &prep);
                 if (pres == XtGeometryYes) {
                     target_w = want_w;
                     target_h = want_h;
+                    need_parent_resize = True;
                 } else if (pres == XtGeometryAlmost) {
                     target_w = (prep.request_mode & CWWidth) ? prep.width : gl->core.width;
                     target_h = (prep.request_mode & CWHeight) ? prep.height : gl->core.height;
-                    if (!query_only) {
-                        preq.width = target_w;
-                        preq.height = target_h;
-                        (void)XtMakeGeometryRequest((Widget)gl, &preq, NULL);
-                        target_w = gl->core.width;
-                        target_h = gl->core.height;
-                    }
-                } else {
-                    target_w = gl->core.width;
-                    target_h = gl->core.height;
+                    need_parent_resize = (target_w != gl->core.width || target_h != gl->core.height);
                 }
             }
         }
@@ -1456,9 +1497,26 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
                 if (query_only) {
                     result = XtGeometryYes;
                 } else {
+                    if (need_parent_resize) {
+                        XtWidgetGeometry preq = {0}, prep = {0};
+                        XtGeometryResult pres;
+                        preq.request_mode = CWWidth | CWHeight;
+                        preq.width = target_w;
+                        preq.height = target_h;
+                        pres = XtMakeGeometryRequest((Widget)gl, &preq, &prep);
+                        if (pres == XtGeometryAlmost) {
+                            if (prep.request_mode & CWWidth) preq.width = prep.width;
+                            if (prep.request_mode & CWHeight) preq.height = prep.height;
+                            (void)XtMakeGeometryRequest((Widget)gl, &preq, NULL);
+                        }
+                        if (gl->core.width != target_w || gl->core.height != target_h) {
+                            solve_grid(gl, gl->core.width, gl->core.height, True, True,
+                                       child, request, rects, &nat_w, &nat_h, &rcols, &rrows);
+                        }
+                    }
                     gl->grid.resolved_cols = rcols;
                     gl->grid.resolved_rows = rrows;
-                    apply_rects(rects, total);
+                    hidden_focused = apply_rects(gl, rects, total);
                     result = XtGeometryDone;
                 }
             } else if (cw != child->core.width || ch != child->core.height ||
@@ -1468,11 +1526,13 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
                 result = XtGeometryNo;
             }
         }
-    }
 
-    XtFree((char *)rects);
-    gl->grid.laying_out = False;
-    return result;
+        XtFree((char *)rects);
+        gl->grid.laying_out = False;
+        if (hidden_focused && !gl->core.being_destroyed)
+            XmeNavigChangeManaged((Widget)gl);
+        return result;
+    }
 }
 
 static XtGeometryResult QueryGeometry(Widget widget, XtWidgetGeometry *request,

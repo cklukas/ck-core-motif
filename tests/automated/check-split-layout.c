@@ -5,6 +5,7 @@
 #include <Xm/BulletinB.h>
 #include <Xm/PanedW.h>
 #include <Xm/PushB.h>
+#include <Xm/PushBG.h>
 #include <X11/keysym.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -351,6 +352,148 @@ int main(int argc, char **argv)
         pump(app, dpy);
         CHECK(XmSplitLayoutGetPosition(rtl) == 250);
         XtDestroyWidget(rtl);
+    }
+
+    /* 3b. Edge regressions: live_resize=False commit callback, KEEP_FIRST/KEEP_SECOND
+     * initialized from splitRatio, collapsible vs non-collapsible bounds,
+     * pane destroy mid-drag clearing drag state, XmNwidth=0 auto-sizing,
+     * GeometryManager query_only CWHeight, and gadget panes + focus eviction. */
+    {
+        SplitLog nlog = {0};
+        Widget sp = XmVaCreateManagedSplitLayout(
+            board, (char *)"noLiveSplit",
+            XmNx, 0, XmNy, 0, XmNwidth, 408, XmNheight, 150,
+            XmNorientation, XmHORIZONTAL, XmNsplitDividerThickness, 8,
+            XmNsplitRatio, 500, XmNsplitLiveResize, False, NULL);
+        Widget p1 = XtVaCreateManagedWidget("nl1", xmPushButtonWidgetClass, sp, NULL);
+        Widget p2 = XtVaCreateManagedWidget("nl2", xmPushButtonWidgetClass, sp, NULL);
+        Widget div = XmSplitLayoutGetDivider(sp);
+        XEvent ev;
+        Dimension w_mid = 0, w_end = 0;
+        (void)p2;
+        XtAddCallback(sp, XmNsplitPositionChangedCallback, on_split_cb, &nlog);
+        XtAddCallback(sp, XmNsplitDragCallback, on_split_cb, &nlog);
+        pump(app, dpy);
+
+        memset(&ev, 0, sizeof(ev));
+        ev.xbutton.type = ButtonPress; ev.xbutton.display = dpy;
+        ev.xbutton.window = XtWindow(div); ev.xbutton.root = RootWindowOfScreen(XtScreen(div));
+        ev.xbutton.button = Button1; ev.xbutton.x = 2; ev.xbutton.y = 2;
+        ev.xbutton.x_root = 200; ev.xbutton.y_root = 60; ev.xbutton.same_screen = True;
+        XtDispatchEvent(&ev);
+
+        memset(&ev, 0, sizeof(ev));
+        ev.xmotion.type = MotionNotify; ev.xmotion.display = dpy;
+        ev.xmotion.window = XtWindow(div); ev.xmotion.root = RootWindowOfScreen(XtScreen(div));
+        ev.xmotion.state = Button1Mask; ev.xmotion.x = 2; ev.xmotion.y = 2;
+        ev.xmotion.x_root = 260; ev.xmotion.y_root = 60; ev.xmotion.same_screen = True;
+        XtDispatchEvent(&ev);
+        pump(app, dpy);
+        XtVaGetValues(p1, XmNwidth, &w_mid, NULL);
+        CHECK(w_mid == 200 && nlog.drag_count >= 1 && nlog.changed_count == 0);
+
+        memset(&ev, 0, sizeof(ev));
+        ev.xbutton.type = ButtonRelease; ev.xbutton.display = dpy;
+        ev.xbutton.window = XtWindow(div); ev.xbutton.root = RootWindowOfScreen(XtScreen(div));
+        ev.xbutton.button = Button1; ev.xbutton.state = Button1Mask;
+        ev.xbutton.x = 2; ev.xbutton.y = 2;
+        ev.xbutton.x_root = 260; ev.xbutton.y_root = 60; ev.xbutton.same_screen = True;
+        XtDispatchEvent(&ev);
+        pump(app, dpy);
+        XtVaGetValues(p1, XmNwidth, &w_end, NULL);
+        CHECK(w_end == 260 && nlog.changed_count == 1);
+
+        /* Destroying pane2 mid-drag clears drag state cleanly */
+        memset(&ev, 0, sizeof(ev));
+        ev.xbutton.type = ButtonPress; ev.xbutton.display = dpy;
+        ev.xbutton.window = XtWindow(div); ev.xbutton.root = RootWindowOfScreen(XtScreen(div));
+        ev.xbutton.button = Button1; ev.xbutton.x = 2; ev.xbutton.y = 2;
+        ev.xbutton.x_root = 260; ev.xbutton.y_root = 60; ev.xbutton.same_screen = True;
+        XtDispatchEvent(&ev);
+        XtDestroyWidget(p2);
+        pump(app, dpy);
+        XtVaCreateManagedWidget("nl2b", xmPushButtonWidgetClass, sp, NULL);
+        pump(app, dpy);
+        {
+            Dimension pos_before = XmSplitLayoutGetPosition(sp);
+            memset(&ev, 0, sizeof(ev));
+            ev.xmotion.type = MotionNotify; ev.xmotion.display = dpy;
+            ev.xmotion.window = XtWindow(div); ev.xmotion.root = RootWindowOfScreen(XtScreen(div));
+            ev.xmotion.state = Button1Mask; ev.xmotion.x = 2; ev.xmotion.y = 2;
+            ev.xmotion.x_root = 320; ev.xmotion.y_root = 60; ev.xmotion.same_screen = True;
+            XtDispatchEvent(&ev);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == pos_before);
+        }
+
+        /* SetValues(XmNwidth, 0) auto-sizing */
+        {
+            Dimension sw = 0;
+            XtVaSetValues(sp, XmNwidth, 0, NULL);
+            pump(app, dpy);
+            XtVaGetValues(sp, XmNwidth, &sw, NULL);
+            CHECK(sw >= 96 && sw < 408);
+        }
+        XtDestroyWidget(sp);
+
+        /* KEEP_FIRST & KEEP_SECOND initialized from splitRatio (no prior SetPosition) */
+        sp = XmVaCreateManagedSplitLayout(
+            board, (char *)"keepRatio1",
+            XmNwidth, 408, XmNheight, 140, XmNsplitDividerThickness, 8,
+            XmNsplitRatio, 300, XmNsplitResizePolicy, XmSPLIT_RESIZE_KEEP_FIRST, NULL);
+        XtVaCreateManagedWidget("kr1", xmPushButtonWidgetClass, sp, NULL);
+        XtVaCreateManagedWidget("kr2", xmPushButtonWidgetClass, sp, NULL);
+        pump(app, dpy);
+        CHECK(XmSplitLayoutGetPosition(sp) == 120);
+        XtVaSetValues(sp, XmNwidth, 608, NULL);
+        pump(app, dpy);
+        CHECK(XmSplitLayoutGetPosition(sp) == 120);
+        XtDestroyWidget(sp);
+
+        sp = XmVaCreateManagedSplitLayout(
+            board, (char *)"keepRatio2",
+            XmNwidth, 408, XmNheight, 140, XmNsplitDividerThickness, 8,
+            XmNsplitRatio, 300, XmNsplitResizePolicy, XmSPLIT_RESIZE_KEEP_SECOND, NULL);
+        XtVaCreateManagedWidget("kr3", xmPushButtonWidgetClass, sp, NULL);
+        XtVaCreateManagedWidget("kr4", xmPushButtonWidgetClass, sp, NULL);
+        pump(app, dpy);
+        XtVaSetValues(sp, XmNwidth, 608, NULL);
+        pump(app, dpy);
+        CHECK(XmSplitLayoutGetPosition(sp) == 320);
+        XtDestroyWidget(sp);
+
+        /* Collapsible pane1 vs non-collapsible pane2 minimum preservation */
+        sp = XmVaCreateManagedSplitLayout(
+            board, (char *)"collMinSplit",
+            XmNwidth, 108, XmNheight, 120, XmNsplitDividerThickness, 8, NULL);
+        XtVaCreateManagedWidget("cm1", xmPushButtonWidgetClass, sp,
+                                XmNsplitPaneMinSize, 80, XmNsplitPaneCollapsible, True, NULL);
+        XtVaCreateManagedWidget("cm2", xmPushButtonWidgetClass, sp,
+                                XmNsplitPaneMinSize, 80, XmNsplitPaneCollapsible, False, NULL);
+        pump(app, dpy);
+        CHECK(XmSplitLayoutSetPosition(sp, 90, False));
+        CHECK(XmSplitLayoutGetPosition(sp) <= 20);
+        XtDestroyWidget(sp);
+
+        /* Gadget panes + collapsing focused gadget pane evicts focus */
+        sp = XmVaCreateManagedSplitLayout(
+            board, (char *)"gadSplit",
+            XmNwidth, 308, XmNheight, 120, XmNsplitRatio, 500, NULL);
+        {
+            Widget g1 = XtVaCreateManagedWidget("g1", xmPushButtonGadgetClass, sp, NULL);
+            Widget g2 = XtVaCreateManagedWidget("g2", xmPushButtonGadgetClass, sp, NULL);
+            Dimension gw1 = 0, gw2 = 0;
+            pump(app, dpy);
+            XtVaGetValues(g1, XmNwidth, &gw1, NULL);
+            XtVaGetValues(g2, XmNwidth, &gw2, NULL);
+            CHECK(gw1 == 150 && gw2 == 150);
+            CHECK(XmProcessTraversal(g1, XmTRAVERSE_CURRENT));
+            CHECK(XmGetFocusWidget(sp) == g1);
+            XtVaSetValues(g1, XmNsplitPaneCollapsed, True, NULL);
+            pump(app, dpy);
+            CHECK(XmGetFocusWidget(sp) != g1);
+        }
+        XtDestroyWidget(sp);
     }
 
     /* 4. Callback-triggered destruction safety (self-destroy inside split callback). */

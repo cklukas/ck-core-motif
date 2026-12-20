@@ -8,6 +8,7 @@
 #include <Xm/PushBG.h>
 #include <Xm/RowColumn.h>
 #include <Xm/TextF.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -237,6 +238,16 @@ int main(int argc, char **argv)
         get_rect(b, &bx, &by, &bw, &bh);
         CHECK(aw == 60 && bw == 80);
 
+        /* Homogeneous + OVERFLOW_CLIP must also preserve natural homogeneous size (80). */
+        XtVaSetValues(hstack, XmNwidth, 150,
+                      XmNstackHomogeneous, True,
+                      XmNstackOverflowPolicy, XmSTACK_OVERFLOW_CLIP, NULL);
+        pump(app, dpy);
+        get_rect(a, &ax, &ay, &aw, &ah);
+        get_rect(b, &bx, &by, &bw, &bh);
+        get_rect(c, &cx, &cy, &cw, &ch);
+        CHECK(aw == 80 && bw == 80 && cw == 80);
+
         /* Homogeneous mode: exact divisibility (340 - 20 - 20 = 300 -> 100 each)
          * and deterministic remainder distribution (320 -> 94, 93, 93). */
         XtVaSetValues(hstack, XmNwidth, 340,
@@ -389,13 +400,58 @@ int main(int argc, char **argv)
         CHECK(x1 > x2 && x2 > x3);
         CHECK(!rects_overlap(r1, r2) && !rects_overlap(r2, r3));
 
-        /* Keyboard focus traversal across visible children, skipping hidden r2. */
+        /* Keyboard focus traversal across visible children, skipping hidden r2 and gadget. */
         CHECK(XmStackLayoutSetChildVisible(rtl_row, r2, False));
         pump(app, dpy);
+        CHECK(!XmProcessTraversal(r2, XmTRAVERSE_CURRENT));
         CHECK(XmProcessTraversal(r1, XmTRAVERSE_CURRENT));
         CHECK(XmGetFocusWidget(rtl_row) == r1);
-        CHECK(XmProcessTraversal(r3, XmTRAVERSE_CURRENT));
+        CHECK(XmProcessTraversal(r1, XmTRAVERSE_NEXT));
         CHECK(XmGetFocusWidget(rtl_row) == r3);
+
+        /* SetValues(XmNwidth, 0) re-enables automatic width without 0-width error;
+         * GeometryManager Almost must not resize parent; focused hidden gadget evicts focus;
+         * INT_MAX weights must not overflow. */
+        {
+            Widget auto_sl = XmVaCreateManagedStackLayout(
+                board, (char *)"autoStackEdge",
+                XmNorientation, XmHORIZONTAL, XmNmarginWidth, 8, XmNmarginHeight, 8,
+                XmNwidth, 320, XmNheight, 80, NULL);
+            Widget e1 = XtVaCreateManagedWidget(
+                "e1", xmPushButtonWidgetClass, auto_sl,
+                XmNwidth, 80, XmNheight, 30, XmNstackMaxWidth, 120,
+                XmNstackWeight, INT_MAX, NULL);
+            Widget eg = XtVaCreateManagedWidget(
+                "eg", xmPushButtonGadgetClass, auto_sl,
+                XmNwidth, 60, XmNheight, 30, XmNstackWeight, INT_MAX, NULL);
+            Dimension sw_auto = 0, sw_after = 0;
+            XtWidgetGeometry req = {0}, rep = {0};
+            pump(app, dpy);
+
+            /* Re-enable automatic width via XmNwidth=0 */
+            XtVaSetValues(auto_sl, XmNwidth, 0, NULL);
+            pump(app, dpy);
+            XtVaGetValues(auto_sl, XmNwidth, &sw_auto, NULL);
+            CHECK(sw_auto >= 140 && sw_auto < 320);
+
+            /* GeometryManager Almost on e1 exceeding maxWidth must NOT resize auto_sl */
+            req.request_mode = CWWidth;
+            req.width = 200;
+            CHECK(XtMakeGeometryRequest(e1, &req, &rep) == XtGeometryAlmost);
+            CHECK(rep.width == 120);
+            XtVaGetValues(auto_sl, XmNwidth, &sw_after, NULL);
+            CHECK(sw_after == sw_auto);
+
+            /* Focusing gadget eg then hiding it must move focus off eg */
+            CHECK(XmProcessTraversal(eg, XmTRAVERSE_CURRENT));
+            CHECK(XmGetFocusWidget(auto_sl) == eg);
+            CHECK(XmStackLayoutSetChildVisible(auto_sl, eg, False));
+            pump(app, dpy);
+            CHECK(!XmProcessTraversal(eg, XmTRAVERSE_CURRENT));
+            CHECK(XmGetFocusWidget(auto_sl) != eg);
+
+            XtDestroyWidget(auto_sl);
+        }
 
         /* Resize storm across wide, narrow, and tiny dimensions. */
         {

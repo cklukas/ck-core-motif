@@ -610,6 +610,22 @@ static void color_value_changed(Widget w, XtPointer data, XtPointer call) {
     if (ids[i] && _XmAccessibilityNode(a, ids[i])) XmAccessibilityChanged(a, ids[i]);
   --a->dispatch_depth;_XmAccessibilityDispatchDone(a);
 }
+static void split_value_changed(Widget w, XtPointer data, XtPointer call) {
+  XmAccessibility *a = (XmAccessibility *)data;
+  XmAccessibleId ids[2];
+  Widget div;
+  (void)call;
+  if (!a || a->destroy_requested) return;
+  ++a->dispatch_depth;
+  ids[0] = XmAccessibilityWidget(a, w);
+  div = XmSplitLayoutGetDivider(w);
+  ids[1] = div ? XmAccessibilityWidget(a, div) : XmACCESSIBLE_NONE;
+  for (unsigned i = 0; i < 2 && !a->destroy_requested; ++i)
+    if (ids[i] && _XmAccessibilityNode(a, ids[i]))
+      XmAccessibilityChanged(a, ids[i]);
+  --a->dispatch_depth;
+  _XmAccessibilityDispatchDone(a);
+}
 static const char *scroll_callbacks[] = {
     XmNvalueChangedCallback, XmNdragCallback,          XmNincrementCallback,
     XmNdecrementCallback,    XmNpageIncrementCallback, XmNpageDecrementCallback,
@@ -926,9 +942,9 @@ static void add_widgets(XmAccessibility *a, Widget w, XmAccessibleId parent) {
                     (XtPointer)a);
     }
     if (XmIsSplitLayout(w)) {
-      XtAddCallback(w, XmNsplitPositionChangedCallback, text_value_changed,
+      XtAddCallback(w, XmNsplitPositionChangedCallback, split_value_changed,
                     (XtPointer)a);
-      XtAddCallback(w, XmNsplitDragCallback, text_value_changed,
+      XtAddCallback(w, XmNsplitDragCallback, split_value_changed,
                     (XtPointer)a);
     }
     if (XtIsWidget(w)) {
@@ -1196,9 +1212,9 @@ static void remove_callbacks(XmAccessibility *a, XmAccessibleNode *n) {
     }
     if (XmIsSplitLayout(n->widget)) {
       XtRemoveCallback(n->widget, XmNsplitPositionChangedCallback,
-                       text_value_changed, (XtPointer)a);
+                       split_value_changed, (XtPointer)a);
       XtRemoveCallback(n->widget, XmNsplitDragCallback,
-                       text_value_changed, (XtPointer)a);
+                       split_value_changed, (XtPointer)a);
     }
     if (XtIsWidget(n->widget)) {
       XtRemoveRawEventHandler(n->widget, KeyPressMask | KeyReleaseMask, False,

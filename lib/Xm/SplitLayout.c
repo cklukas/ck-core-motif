@@ -40,6 +40,7 @@ typedef struct {
     Boolean hovered;
     int drag_start_root;
     long drag_start_pos;
+    long drag_current_pos;
     unsigned char cursor_orient;
 } SplitDividerPart;
 
@@ -59,9 +60,10 @@ static void DividerRelease(Widget, XEvent *, String *, Cardinal *);
 static void DividerKey(Widget, XEvent *, String *, Cardinal *);
 static void DividerEnter(Widget, XEvent *, String *, Cardinal *);
 static void DividerLeave(Widget, XEvent *, String *, Cardinal *);
+static void DividerUnmap(Widget, XEvent *, String *, Cardinal *);
 
 static char divider_translations[] =
-    "<Unmap>: PrimitiveUnmap()\n"
+    "<Unmap>: SplitDividerUnmap() PrimitiveUnmap()\n"
     "<FocusIn>: PrimitiveFocusIn()\n"
     "<FocusOut>: PrimitiveFocusOut()\n"
     "<Btn1Down>: SplitDividerArm()\n"
@@ -104,7 +106,8 @@ static XtActionsRec divider_actions[] = {
     {"SplitDividerRelease", DividerRelease},
     {"SplitDividerKey", DividerKey},
     {"SplitDividerEnter", DividerEnter},
-    {"SplitDividerLeave", DividerLeave}
+    {"SplitDividerLeave", DividerLeave},
+    {"SplitDividerUnmap", DividerUnmap}
 };
 
 static XtResource divider_resources[] = {
@@ -400,6 +403,11 @@ static void compute_bounds(Widget first, Widget second, long usable_span,
         return;
     }
 
+    if (c1 && c1->collapsible)
+        min1 = 0L;
+    if (c2 && c2->collapsible)
+        min2 = 0L;
+
     if (min1 + min2 > usable_span && (min1 + min2) > 0L) {
         long scaled1 = (usable_span * min1) / (min1 + min2);
         long scaled2 = usable_span - scaled1;
@@ -410,11 +418,6 @@ static void compute_bounds(Widget first, Widget second, long usable_span,
             min2 = MAX(0L, usable_span - min1);
         }
     }
-
-    if (c1 && c1->collapsible)
-        min1 = 0L;
-    if (c2 && c2->collapsible)
-        min2 = 0L;
 
     lo = MAX(min1, usable_span - max2);
     hi = MIN(max1, usable_span - min2);
@@ -495,6 +498,8 @@ static void natural_size(XmSplitLayoutWidget sp, Widget req_child,
 static void relayout_now(XmSplitLayoutWidget sp, Boolean negotiate_parent)
 {
     Widget first = NULL, second = NULL;
+    Widget focused = NULL;
+    Boolean hidden_focused = False;
     Boolean horiz, rtl;
     long shadow, pad_x, pad_y, eff_px, eff_py, inner_w, inner_h;
 
@@ -503,6 +508,8 @@ static void relayout_now(XmSplitLayoutWidget sp, Boolean negotiate_parent)
         return;
 
     sp->split.laying_out = True;
+    if (XtIsRealized((Widget)sp))
+        focused = XmGetFocusWidget((Widget)sp);
 
     if (negotiate_parent && (sp->split.automatic_width || sp->split.automatic_height)) {
         Dimension nat_w = 1, nat_h = 1;
@@ -543,8 +550,11 @@ static void relayout_now(XmSplitLayoutWidget sp, Boolean negotiate_parent)
             continue;
         if (SP_CONSTR(ch)->is_internal)
             continue;
-        if (ch != first && ch != second)
+        if (ch != first && ch != second) {
             set_child_visible(ch, False);
+            if (focused == ch)
+                hidden_focused = True;
+        }
     }
 
     if (first && second) {
@@ -560,20 +570,19 @@ static void relayout_now(XmSplitLayoutWidget sp, Boolean negotiate_parent)
         }
 
         compute_bounds(first, second, usable, &lo, &hi);
-        if (sp->split.position_explicit) {
-            if (sp->split.resize_policy == XmSPLIT_RESIZE_KEEP_SECOND &&
-                sp->split.last_usable_span > 0 &&
-                sp->split.last_usable_span != (Dimension)usable) {
+        if (sp->split.last_usable_span > 0 &&
+            sp->split.last_usable_span != (Dimension)usable) {
+            if (sp->split.resize_policy == XmSPLIT_RESIZE_KEEP_FIRST) {
+                pos = (long)sp->split.split_position;
+            } else if (sp->split.resize_policy == XmSPLIT_RESIZE_KEEP_SECOND) {
                 long prev_second = MAX(0L, (long)sp->split.last_usable_span -
                                            (long)sp->split.split_position);
                 pos = usable - prev_second;
-            } else if (sp->split.resize_policy == XmSPLIT_RESIZE_PROPORTIONAL &&
-                       sp->split.last_usable_span > 0 &&
-                       sp->split.last_usable_span != (Dimension)usable) {
-                pos = (usable * (long)sp->split.split_ratio + 500L) / 1000L;
             } else {
-                pos = (long)sp->split.split_position;
+                pos = (usable * (long)sp->split.split_ratio + 500L) / 1000L;
             }
+        } else if (sp->split.position_explicit) {
+            pos = (long)sp->split.split_position;
         } else {
             pos = (usable * (long)sp->split.split_ratio + 500L) / 1000L;
         }
@@ -592,6 +601,11 @@ static void relayout_now(XmSplitLayoutWidget sp, Boolean negotiate_parent)
             Boolean vis2 = !SP_CONSTR(second)->collapsed && size2 > 0L;
             long bw1 = 2L * (long)first->core.border_width;
             long bw2 = 2L * (long)second->core.border_width;
+
+            if (!vis1 && focused == first)
+                hidden_focused = True;
+            if (!vis2 && focused == second)
+                hidden_focused = True;
 
             if (horiz) {
                 long x1, xd, x2;
@@ -644,13 +658,21 @@ static void relayout_now(XmSplitLayoutWidget sp, Boolean negotiate_parent)
         }
     } else {
         if (sp->split.divider && !sp->split.divider->core.being_destroyed) {
-            if (XtIsManaged(sp->split.divider))
+            SplitDividerWidget dw = (SplitDividerWidget)sp->split.divider;
+            dw->divider.dragging = False;
+            dw->divider.hovered = False;
+            if (XtIsManaged(sp->split.divider)) {
                 XtUnmanageChild(sp->split.divider);
+                if (focused == sp->split.divider)
+                    hidden_focused = True;
+            }
         }
         if (first) {
             Boolean vis1 = !SP_CONSTR(first)->collapsed;
             long bw1 = 2L * (long)first->core.border_width;
             set_child_visible(first, vis1);
+            if (!vis1 && focused == first)
+                hidden_focused = True;
             if (vis1)
                 XmeConfigureObject(first, clamp_pos(eff_px), clamp_pos(eff_py),
                                    clamp_dim(MAX(1L, inner_w - bw1)),
@@ -660,6 +682,8 @@ static void relayout_now(XmSplitLayoutWidget sp, Boolean negotiate_parent)
     }
 
     sp->split.laying_out = False;
+    if (hidden_focused && !sp->core.being_destroyed)
+        XmeNavigChangeManaged((Widget)sp);
 }
 
 static Boolean layout_work_proc(XtPointer closure)
@@ -713,6 +737,27 @@ static void apply_interactive_position(XmSplitLayoutWidget sp, long target_pos,
     if (target_pos < lo) target_pos = lo;
     if (target_pos > hi) target_pos = hi;
 
+    if (is_drag && !sp->split.live_resize) {
+        /* Report prospective drag position without mutating committed split_position
+         * so DividerRelease commits and fires XmNsplitPositionChangedCallback accurately. */
+        SplitDividerWidget dw = (SplitDividerWidget)sp->split.divider;
+        long prev_drag = dw ? dw->divider.drag_current_pos : (long)sp->split.split_position;
+        if (dw)
+            dw->divider.drag_current_pos = target_pos;
+        if (target_pos != prev_drag) {
+            XmSplitLayoutCallbackStruct cb;
+            cb.reason = XmSPLIT_REASON_DRAG;
+            cb.event = event;
+            cb.split_position = (Dimension)MIN(target_pos, (long)SHRT_MAX);
+            cb.split_ratio_mille = (usable > 0L)
+                ? clamp_ratio_mille((int)((target_pos * 1000L + usable / 2L) / usable))
+                : sp->split.split_ratio;
+            cb.interactive = True;
+            (void)_XmCallCallbacksUntilDestroyed((Widget)sp, XmNsplitDragCallback, &cb);
+        }
+        return;
+    }
+
     old_pos = sp->split.split_position;
     sp->split.split_position = (Dimension)MIN(target_pos, (long)SHRT_MAX);
     sp->split.position_explicit = True;
@@ -720,8 +765,7 @@ static void apply_interactive_position(XmSplitLayoutWidget sp, long target_pos,
         sp->split.split_ratio = clamp_ratio_mille((int)((target_pos * 1000L + usable / 2L) / usable));
     sp->split.last_usable_span = (Dimension)MIN(usable, (long)SHRT_MAX);
 
-    if (!is_drag || sp->split.live_resize)
-        relayout_now(sp, False);
+    relayout_now(sp, False);
 
     if (sp->core.being_destroyed)
         return;
@@ -775,6 +819,7 @@ static void DividerInitialize(Widget req, Widget w, ArgList args, Cardinal *n)
     dw->divider.hovered = False;
     dw->divider.drag_start_root = 0;
     dw->divider.drag_start_pos = 0;
+    dw->divider.drag_current_pos = 0;
     dw->divider.cursor_orient = XmHORIZONTAL;
     vals.foreground = dw->primitive.bottom_shadow_color;
     dw->divider.draw_gc = XtAllocateGC(w, 0, GCForeground, &vals, GCForeground, 0);
@@ -873,6 +918,16 @@ static void DividerLeave(Widget w, XEvent *event, String *params, Cardinal *n)
     DividerRedisplay(w, NULL, NULL);
 }
 
+static void DividerUnmap(Widget w, XEvent *event, String *params, Cardinal *n)
+{
+    SplitDividerWidget dw = (SplitDividerWidget)w;
+    (void)event;
+    (void)params;
+    (void)n;
+    dw->divider.dragging = False;
+    dw->divider.hovered = False;
+}
+
 static void DividerArm(Widget w, XEvent *event, String *params, Cardinal *n)
 {
     SplitDividerWidget dw = (SplitDividerWidget)w;
@@ -882,12 +937,13 @@ static void DividerArm(Widget w, XEvent *event, String *params, Cardinal *n)
     (void)n;
 
     if (!parent || !XmIsSplitLayout(parent) || parent->core.being_destroyed ||
-        !XtIsSensitive(parent) || !event)
+        !XtIsSensitive(w) || !XtIsSensitive(parent) || !event)
         return;
     sp = (XmSplitLayoutWidget)parent;
     (void)XmProcessTraversal(w, XmTRAVERSE_CURRENT);
     dw->divider.dragging = True;
     dw->divider.drag_start_pos = (long)sp->split.split_position;
+    dw->divider.drag_current_pos = dw->divider.drag_start_pos;
     dw->divider.drag_start_root = (sp->split.orientation == XmHORIZONTAL)
                                       ? event->xbutton.x_root
                                       : event->xbutton.y_root;
@@ -947,21 +1003,25 @@ static void DividerRelease(Widget w, XEvent *event, String *params, Cardinal *n)
         apply_interactive_position(sp, target, False, True, event);
     } else {
         /* Commit position changed notification after live drag. */
-        long dth = 8L;
-        long usable = usable_span_for(sp, sp->core.width, sp->core.height, &dth);
         Widget f = NULL, s = NULL;
-        long lo = 0L, hi = usable;
         find_panes(sp, &f, &s);
-        compute_bounds(f, s, usable, &lo, &hi);
-        if (target < lo) target = lo;
-        if (target > hi) target = hi;
-        sp->split.split_position = (Dimension)MIN(target, (long)SHRT_MAX);
-        if (usable > 0L)
-            sp->split.split_ratio = clamp_ratio_mille((int)((target * 1000L + usable / 2L) / usable));
-        relayout_now(sp, False);
-        if (!sp->core.being_destroyed && target != dw->divider.drag_start_pos)
-            emit_callback(sp, XmNsplitPositionChangedCallback,
-                          XmSPLIT_REASON_POSITION_CHANGED, event, True);
+        if (f && s) {
+            long dth = 8L;
+            long usable = usable_span_for(sp, sp->core.width, sp->core.height, &dth);
+            long lo = 0L, hi = usable;
+            compute_bounds(f, s, usable, &lo, &hi);
+            if (target < lo) target = lo;
+            if (target > hi) target = hi;
+            sp->split.split_position = (Dimension)MIN(target, (long)SHRT_MAX);
+            sp->split.position_explicit = True;
+            if (usable > 0L)
+                sp->split.split_ratio = clamp_ratio_mille((int)((target * 1000L + usable / 2L) / usable));
+            sp->split.last_usable_span = (Dimension)MIN(usable, (long)SHRT_MAX);
+            relayout_now(sp, False);
+            if (!sp->core.being_destroyed && target != dw->divider.drag_start_pos)
+                emit_callback(sp, XmNsplitPositionChangedCallback,
+                              XmSPLIT_REASON_POSITION_CHANGED, event, True);
+        }
     }
     if (!w->core.being_destroyed)
         DividerRedisplay(w, NULL, NULL);
@@ -978,7 +1038,7 @@ static void DividerKey(Widget w, XEvent *event, String *params, Cardinal *n)
     const char *mode;
 
     if (!parent || !XmIsSplitLayout(parent) || parent->core.being_destroyed ||
-        !XtIsSensitive(parent) || !params || !n || *n < 1)
+        !XtIsSensitive(w) || !XtIsSensitive(parent) || !params || !n || *n < 1)
         return;
 
     sp = (XmSplitLayoutWidget)parent;
@@ -1137,10 +1197,13 @@ static Boolean SetValues(Widget old_w, Widget req_w, Widget new_w,
     if (sp->split.keyboard_step < 1)
         sp->split.keyboard_step = 1;
 
-    if (explicit_pos_set)
+    if (explicit_pos_set) {
         sp->split.position_explicit = (sp->split.split_position > 0);
-    else if (explicit_ratio_set)
+        sp->split.last_usable_span = 0;
+    } else if (explicit_ratio_set) {
         sp->split.position_explicit = False;
+        sp->split.last_usable_span = 0;
+    }
 
     if (old->split.orientation != sp->split.orientation) {
         sync_divider_cursor(sp);
@@ -1152,6 +1215,11 @@ static Boolean SetValues(Widget old_w, Widget req_w, Widget new_w,
         old->split.resize_policy != sp->split.resize_policy ||
         old->split.margin_width != sp->split.margin_width ||
         old->split.margin_height != sp->split.margin_height ||
+        old->split.automatic_width != sp->split.automatic_width ||
+        old->split.automatic_height != sp->split.automatic_height ||
+        old->core.width != sp->core.width ||
+        old->core.height != sp->core.height ||
+        sp->core.width == 0 || sp->core.height == 0 ||
         old->manager.shadow_thickness != sp->manager.shadow_thickness ||
         old->manager.string_direction != sp->manager.string_direction) {
         layout_changed = True;
@@ -1200,22 +1268,22 @@ static XtGeometryResult GeometryManager(Widget child, XtWidgetGeometry *request,
             reply->width = child->core.width;
             reply->height = child->core.height;
         }
-        if (((request->request_mode & CWWidth) && request->width == child->core.width) &&
+        if ((!(request->request_mode & CWWidth) || request->width == child->core.width) &&
             (!(request->request_mode & CWHeight) || request->height == child->core.height))
             return XtGeometryYes;
         return XtGeometryNo;
     }
 
-    relayout_now(sp, True);
+    if ((!(request->request_mode & CWWidth) || request->width == child->core.width) &&
+        (!(request->request_mode & CWHeight) || request->height == child->core.height))
+        return XtGeometryYes;
+
     if (reply) {
         reply->request_mode = CWWidth | CWHeight;
         reply->width = child->core.width;
         reply->height = child->core.height;
     }
-    if (((request->request_mode & CWWidth) && request->width != child->core.width) ||
-        ((request->request_mode & CWHeight) && request->height != child->core.height))
-        return XtGeometryNo;
-    return XtGeometryDone;
+    return XtGeometryNo;
 }
 
 static XtGeometryResult QueryGeometry(Widget widget, XtWidgetGeometry *request,

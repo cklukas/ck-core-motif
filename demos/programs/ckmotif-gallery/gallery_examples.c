@@ -1016,7 +1016,7 @@ gallery_create_component_example(Widget parent, WidgetClass class,
         /* GALLERY-SOURCE-BEGIN: construction xmOverlayLayoutWidgetClass */
         XmString base_lbl = XmStringCreateLocalized((char *)"Canvas preview\nBase layer fills overlay bounds");
         XmString act_lbl = XmStringCreateLocalized((char *)"Zoom 100%");
-        XmString pill_lbl = XmStringCreateLocalized((char *)"Floating overlay · z = 10");
+        XmString pill_lbl = XmStringCreateLocalized((char *)"Floating overlay · z = 20");
         Widget base_frame, action_btn;
         example = XtVaCreateManagedWidget((char *)name, class, parent,
             XmNwidth, 460, XmNheight, 210,
