@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import platform
+import select
 import shlex
 import shutil
 import subprocess
@@ -30,7 +31,13 @@ def run_with_xvfb(binary: Path, env: dict[str, str], log_dir: Path) -> None:
     try:
         chunks = []
         deadline = time.monotonic() + 15.0
-        while time.monotonic() < deadline:
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            ready, _, _ = select.select([r_fd], [], [], remaining)
+            if not ready:
+                break
             data = os.read(r_fd, 64)
             if not data:
                 break

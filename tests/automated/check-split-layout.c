@@ -479,86 +479,6 @@ int main(int argc, char **argv)
         }
 
         XtDestroyWidget(sp);
-
-        /* 3c. Preserve pre-clamp XmNsplitRatio across temporary narrow resizes
-         * under XmSPLIT_RESIZE_PROPORTIONAL (both ratio-initialized and after
-         * explicit interactive positioning or SetRatio while clamped). */
-        sp = XmVaCreateManagedSplitLayout(
-            board, (char *)"propPreserve",
-            XmNwidth, 408, XmNheight, 140,
-            XmNorientation, XmHORIZONTAL,
-            XmNsplitDividerThickness, 8,
-            XmNsplitRatio, 250,
-            XmNsplitResizePolicy, XmSPLIT_RESIZE_PROPORTIONAL,
-            NULL);
-        XtVaCreateManagedWidget("pp1", xmPushButtonWidgetClass, sp,
-                                XmNsplitPaneMinSize, 80, NULL);
-        XtVaCreateManagedWidget("pp2", xmPushButtonWidgetClass, sp,
-                                XmNsplitPaneMinSize, 80, NULL);
-        {
-            int ratio_res = -1;
-            pump(app, dpy);
-            CHECK(XmSplitLayoutGetPosition(sp) == 100);
-            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
-            CHECK(ratio_res == 250);
-
-            /* Narrow so 25% of 200 = 50 clamps to min_size 80; ratio must remain 250. */
-            XtVaSetValues(sp, XmNwidth, 208, NULL);
-            pump(app, dpy);
-            CHECK(XmSplitLayoutGetPosition(sp) == 80);
-            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
-            CHECK(ratio_res == 250);
-
-            /* Narrow further to 168 (usable=160, lo=hi=80) and tiny 24; ratio stays 250. */
-            XtVaSetValues(sp, XmNwidth, 168, NULL);
-            pump(app, dpy);
-            CHECK(XmSplitLayoutGetPosition(sp) == 80);
-            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
-            CHECK(ratio_res == 250);
-
-            XtVaSetValues(sp, XmNwidth, 24, NULL);
-            pump(app, dpy);
-            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
-            CHECK(ratio_res == 250);
-
-            /* Widen back to 408 (usable=400) and 608 (usable=600): restores 25% cleanly! */
-            XtVaSetValues(sp, XmNwidth, 408, NULL);
-            pump(app, dpy);
-            CHECK(XmSplitLayoutGetPosition(sp) == 100);
-            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
-            CHECK(ratio_res == 250);
-
-            XtVaSetValues(sp, XmNwidth, 608, NULL);
-            pump(app, dpy);
-            CHECK(XmSplitLayoutGetPosition(sp) == 150);
-
-            /* Explicit SetPosition -> temporary narrow clamp -> widen restores 75%. */
-            XtVaSetValues(sp, XmNwidth, 408, NULL);
-            pump(app, dpy);
-            CHECK(XmSplitLayoutSetPosition(sp, 300, False));
-            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
-            CHECK(ratio_res == 750);
-            XtVaSetValues(sp, XmNwidth, 168, NULL);
-            pump(app, dpy);
-            CHECK(XmSplitLayoutGetPosition(sp) == 80);
-            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
-            CHECK(ratio_res == 750);
-            XtVaSetValues(sp, XmNwidth, 408, NULL);
-            pump(app, dpy);
-            CHECK(XmSplitLayoutGetPosition(sp) == 300);
-
-            /* XmSplitLayoutSetRatio while narrow/clamped still remembers requested ratio. */
-            XtVaSetValues(sp, XmNwidth, 168, NULL);
-            pump(app, dpy);
-            CHECK(XmSplitLayoutSetRatio(sp, 0.25, False));
-            CHECK(XmSplitLayoutGetPosition(sp) == 80);
-            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
-            CHECK(ratio_res == 250);
-            XtVaSetValues(sp, XmNwidth, 408, NULL);
-            pump(app, dpy);
-            CHECK(XmSplitLayoutGetPosition(sp) == 100);
-        }
-        XtDestroyWidget(sp);
     }
 
     /* 3. RTL horizontal split: first pane on right, second on left, Left key widens first! */
@@ -733,8 +653,9 @@ int main(int argc, char **argv)
         XtDestroyWidget(sp);
 
         /* 3c. Preserve pre-clamp XmNsplitRatio across temporary narrow resizes
-         * under XmSPLIT_RESIZE_PROPORTIONAL (both ratio-initialized and after
-         * explicit interactive positioning or SetRatio while clamped). */
+         * under XmSPLIT_RESIZE_PROPORTIONAL (ratio-initialized, explicit
+         * positioning, SetRatio while clamped, focus-click / clamped key bump,
+         * and temporary min-size clamp/relax at unchanged width). */
         sp = XmVaCreateManagedSplitLayout(
             board, (char *)"propPreserve",
             XmNwidth, 408, XmNheight, 140,
@@ -745,9 +666,10 @@ int main(int argc, char **argv)
             NULL);
         XtVaCreateManagedWidget("pp1", xmPushButtonWidgetClass, sp,
                                 XmNsplitPaneMinSize, 80, NULL);
-        XtVaCreateManagedWidget("pp2", xmPushButtonWidgetClass, sp,
-                                XmNsplitPaneMinSize, 80, NULL);
         {
+            Widget pp2 = XtVaCreateManagedWidget("pp2", xmPushButtonWidgetClass, sp,
+                                                 XmNsplitPaneMinSize, 80, NULL);
+            Widget pdiv = XmSplitLayoutGetDivider(sp);
             int ratio_res = -1;
             pump(app, dpy);
             CHECK(XmSplitLayoutGetPosition(sp) == 100);
@@ -765,6 +687,14 @@ int main(int argc, char **argv)
             XtVaSetValues(sp, XmNwidth, 168, NULL);
             pump(app, dpy);
             CHECK(XmSplitLayoutGetPosition(sp) == 80);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+
+            /* Zero-delta focus-click on clamped divider and blocked Left arrow
+             * bump must NOT clobber the preserved 250 ratio. */
+            send_drag(dpy, pdiv, 200, 200, True);
+            send_key(dpy, pdiv, XK_Left, 0);
+            pump(app, dpy);
             XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
             CHECK(ratio_res == 250);
 
@@ -799,7 +729,29 @@ int main(int argc, char **argv)
             pump(app, dpy);
             CHECK(XmSplitLayoutGetPosition(sp) == 300);
 
-            /* XmSplitLayoutSetRatio while narrow/clamped still remembers requested ratio. */
+            /* Temporary min-size clamp & relax at unchanged width also restores 300. */
+            XtVaSetValues(pp2, XmNsplitPaneMinSize, 200, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 200);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 750);
+            XtVaSetValues(pp2, XmNsplitPaneMinSize, 80, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 300);
+
+            /* XtVaSetValues(XmNsplitPosition) -> temporary narrow -> widen restores. */
+            XtVaSetValues(sp, XmNsplitPosition, 300, NULL);
+            pump(app, dpy);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 750);
+            XtVaSetValues(sp, XmNwidth, 168, NULL);
+            pump(app, dpy);
+            XtVaSetValues(sp, XmNwidth, 408, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 300);
+
+            /* XmSplitLayoutSetRatio while narrow/clamped still remembers requested ratio,
+             * and Return on divider explicitly resets ratio to 500 even while clamped. */
             XtVaSetValues(sp, XmNwidth, 168, NULL);
             pump(app, dpy);
             CHECK(XmSplitLayoutSetRatio(sp, 0.25, False));
@@ -809,6 +761,15 @@ int main(int argc, char **argv)
             XtVaSetValues(sp, XmNwidth, 408, NULL);
             pump(app, dpy);
             CHECK(XmSplitLayoutGetPosition(sp) == 100);
+            XtVaSetValues(sp, XmNwidth, 168, NULL);
+            pump(app, dpy);
+            send_key(dpy, pdiv, XK_Return, 0);
+            pump(app, dpy);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 500);
+            XtVaSetValues(sp, XmNwidth, 408, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 200);
         }
         XtDestroyWidget(sp);
     }

@@ -1367,17 +1367,14 @@ Motif widget class.
 consumer suite, while it leaves all existing Motif widget APIs and components
 unchanged.
 
-**Status (2026-10-25):** the additive `XmDataGrid` is implemented with the
-WP-27 bounded model, copied labels/cell values, stable opaque IDs, bounded
-viewport realization, keyboard/wheel/top-row scrolling, request-only sorting,
-explicit edit commit/cancel/error handling, table accessibility summary and an
-installed-prefix consumer fixture.  The full additive regression set and the
-WP-27 prototype/benchmark pass on `uconsole`; lazy providers, variable-height
-rows, frozen panes, merged cells, formulas, charts and general data binding
-remain explicitly excluded.
-
-**Status (2026-12-20):** additive synchronous virtualized dataset support is
-now implemented in `lib/Xm/DataGrid.h` / `lib/Xm/DataGrid.c`
+**Status (2026-12-20):** **Complete** (including synchronous virtualized
+dataset support; variable-height rows, frozen panes, merged cells, formulas,
+charts, and background-thread callbacks remain excluded).  The additive
+`XmDataGrid` provides the WP-27 bounded model with copied labels/cell values,
+stable opaque IDs, bounded viewport realization, keyboard/wheel/top-row
+scrolling, request-only sorting, explicit edit commit/cancel/error handling,
+and table accessibility summary, plus additive synchronous virtualized dataset
+support in `lib/Xm/DataGrid.h` / `lib/Xm/DataGrid.c`
 (`XmDataGridSetVirtualModel`, `XmDataGridIsVirtual`,
 `XmDataGridSetVirtualRowCount`, `XmDataGridInvalidateRows`,
 `XmDataGridSetSelectedIndices`, `XmDataGridGetSelectedIndices`) using the
@@ -1386,8 +1383,7 @@ viewport-only `get_cell_text` queries up to 10,000,000 rows, optional
 `find_row_index` and `commit_cell` hooks, `Paint.c` teardown-during-repaint
 guarding, `Accessible.c` selection/value reporting, and installed-prefix
 hardening + ASan/UBSan coverage (`tests/automated/run-data-grid-virtual.py`,
-131 checks).  Variable-height rows, frozen panes, merged cells, formulas,
-charts, and background-thread callbacks remain excluded.
+145 checks).
 
 ### WP-29: Modern-layout requirements corpus and contract decision
 

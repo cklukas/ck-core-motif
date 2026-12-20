@@ -1,3 +1,31 @@
+- `lib/Xm/Toolbar.c`, `lib/Xm/SplitLayout.c`, `docs/toolbar.md`,
+  `modernization_plan.md`, `tests/automated/check-toolbar.c`,
+  `tests/automated/run-toolbar.py`, `tests/automated/check-split-layout.c`,
+  `tests/automated/run-split-layout.py`, `tests/automated/check-overlay-layout.c`,
+  `tests/automated/check-xft-live-dpi-scale.c`,
+  `tests/automated/check-xlibre-shell-resize.c`:
+  - Fix `XmToolbar` overflow lifecycle UAF and popup-dismissal edge cases:
+    track `XmNdestroyCallback` on action buttons, overflow menu items, and the
+    overflow button so external child destruction clears stored pointers and
+    paired overflow entries cleanly without ASan heap-use-after-free; auto-dismiss
+    a posted overflow popup when widening removes overflow, when the toolbar or
+    an ancestor becomes insensitive, on teardown, or on overflow-button toggle;
+    recreate `overflow_menu` in `XmToolbarSetActions` if externally destroyed;
+    and update `docs/toolbar.md` to match `Accessible.c`'s panel action count.
+  - Fix `XmSplitLayout` pre-clamp ratio preservation under
+    `XmSPLIT_RESIZE_PROPORTIONAL` so zero-delta focus clicks on the divider,
+    clamped arrow-key bumps with zero movement, same-value
+    `XtSetValues(XmNsplitPosition/XmNsplitRatio)` calls that previously left
+    `last_usable_span == 0` unrefreshed, and temporary `XmNsplitPaneMinSize`
+    clamping at unchanged container width do not clobber or strand the preserved
+    `XmNsplitRatio`, while explicit `Return`/`Space` reset still resets to 500;
+    remove the duplicate `3c.` block in `check-split-layout.c` and extend the
+    live D-Bus AT-SPI observer check with `Value.CurrentValue` setter coverage.
+  - Extend `check-overlay-layout.c` with insensitive opaque vs pass-through
+    gadget dispatch coverage, enforce `select.select` timeout in `run-toolbar.py`,
+    fix `pump_until` timer-leak starvation in `check-xft-live-dpi-scale.c` and
+    `check-xlibre-shell-resize.c`, and consolidate WP-28's superseded status
+    block in `modernization_plan.md`.
 - `tests/automated/run-modern-c-portability.py`:
   - Permit `RUNNER_TEMP` on macOS when running under `GITHUB_ACTIONS=true`
     while keeping the mounted scratch-volume guard for local macOS runs.

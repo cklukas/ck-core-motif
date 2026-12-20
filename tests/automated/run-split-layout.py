@@ -103,6 +103,13 @@ try:
     val3 = get_div_value()
     assert abs(val3 - 700.0) < 0.5, f"Expected 700.0 after SetValues, got {val3}"
 
+    # 4. AT-SPI Value.CurrentValue setter on divider: 700 -> 350
+    gdbus_call(addr_flags, bus_name, div_path,
+               "org.freedesktop.DBus.Properties.Set",
+               "org.a11y.atspi.Value", "CurrentValue", "<double 350.0>")
+    val4 = get_div_value()
+    assert abs(val4 - 350.0) < 0.5, f"Expected 350.0 after Value.Set, got {val4}"
+
     proc.stdin.write("quit\n")
     proc.stdin.flush()
     rc = proc.wait(timeout=10)
@@ -116,7 +123,7 @@ try:
     (results / "atspi-monitor.log").write_text(mon_out)
 
     # Split dbus-monitor output into per-signal blocks and verify PropertyChange:accessible-value
-    # was emitted specifically from divider_path for 550, 600, and 700.
+    # was emitted specifically from divider_path for 550, 600, 700, and 350.
     blocks = re.split(r"(?=^signal )", mon_out, flags=re.MULTILINE)
     div_values = []
     for blk in blocks:
@@ -128,7 +135,7 @@ try:
         if dm:
             div_values.append(float(dm.group(1)))
 
-    for expected in (550.0, 600.0, 700.0):
+    for expected in (550.0, 600.0, 700.0, 350.0):
         assert any(abs(v - expected) < 0.5 for v in div_values), (
             f"Missing PropertyChange:accessible-value={expected} on {div_path}; "
             f"observed={div_values}\n--- monitor ---\n{mon_out}"

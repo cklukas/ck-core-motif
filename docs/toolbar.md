@@ -26,8 +26,8 @@ paths have the same safe behavior.
 
 The toolbar owns only its push-button and menu-entry presentation children.
 It does not create a navigation model, launch commands, or change existing
-menus and toolbar widgets.  Accessibility exposes a named toolbar panel and
-reports one action when an overflow menu is available.
+menus and toolbar widgets.  Accessibility exposes a named toolbar panel
+(`action_count == 0`) and exposes the overflow push button as a child widget.
 
 Presentation children use normal Xt geometry negotiation. A request matching
 the toolbar's assigned dimensions completes immediately; incompatible requests

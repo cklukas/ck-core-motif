@@ -172,7 +172,7 @@ static Boolean ConstraintSetValues(Widget, Widget, Widget, ArgList, Cardinal *);
 static void relayout_now(XmSplitLayoutWidget, Boolean);
 static void find_panes(XmSplitLayoutWidget, Widget *, Widget *);
 static void apply_interactive_position(XmSplitLayoutWidget, long, Boolean,
-                                       Boolean, Boolean, XEvent *);
+                                       Boolean, Boolean, Boolean, XEvent *);
 static void sync_divider_cursor(XmSplitLayoutWidget);
 
 #define Offset(field) XtOffsetOf(XmSplitLayoutRec, field)
@@ -592,13 +592,18 @@ static void relayout_now(XmSplitLayoutWidget sp, Boolean negotiate_parent)
         } else {
             pos = (usable * (long)sp->split.split_ratio + 500L) / 1000L;
         }
-        if (pos < lo) pos = lo;
-        if (pos > hi) pos = hi;
+        {
+            Boolean clamped = (pos < lo || pos > hi);
+            if (pos < lo) pos = lo;
+            if (pos > hi) pos = hi;
 
-        sp->split.split_position = (Dimension)MIN(pos, (long)SHRT_MAX);
-        if (sync_ratio_from_pos && usable > 0L)
-            sp->split.split_ratio = clamp_ratio_mille((int)((pos * 1000L + usable / 2L) / usable));
-        sp->split.last_usable_span = (Dimension)MIN(usable, (long)SHRT_MAX);
+            sp->split.split_position = (Dimension)MIN(pos, (long)SHRT_MAX);
+            if (clamped && sp->split.resize_policy == XmSPLIT_RESIZE_PROPORTIONAL)
+                sp->split.position_explicit = False;
+            if (sync_ratio_from_pos && usable > 0L)
+                sp->split.split_ratio = clamp_ratio_mille((int)((pos * 1000L + usable / 2L) / usable));
+            sp->split.last_usable_span = (Dimension)MIN(usable, (long)SHRT_MAX);
+        }
 
         {
             long size1 = pos;
@@ -726,7 +731,8 @@ static void emit_callback(XmSplitLayoutWidget sp, String name, int reason,
 
 static void apply_interactive_position(XmSplitLayoutWidget sp, long target_pos,
                                        Boolean is_drag, Boolean notify,
-                                       Boolean preserve_ratio, XEvent *event)
+                                       Boolean preserve_ratio,
+                                       Boolean only_if_moved, XEvent *event)
 {
     Widget first = NULL, second = NULL;
     long dth = 8L, usable, lo = 0L, hi = 0L;
@@ -765,6 +771,8 @@ static void apply_interactive_position(XmSplitLayoutWidget sp, long target_pos,
     }
 
     old_pos = sp->split.split_position;
+    if (only_if_moved && (Dimension)MIN(target_pos, (long)SHRT_MAX) == old_pos)
+        return;
     sp->split.split_position = (Dimension)MIN(target_pos, (long)SHRT_MAX);
     if (preserve_ratio) {
         sp->split.position_explicit = False;
@@ -981,7 +989,7 @@ static void DividerDrag(Widget w, XEvent *event, String *params, Cardinal *n)
     if (sp->split.orientation == XmHORIZONTAL && is_rtl(sp))
         delta = -delta;
     apply_interactive_position(sp, dw->divider.drag_start_pos + delta,
-                               True, False, False, event);
+                               True, False, False, True, event);
 }
 
 static void DividerRelease(Widget w, XEvent *event, String *params, Cardinal *n)
@@ -1010,7 +1018,7 @@ static void DividerRelease(Widget w, XEvent *event, String *params, Cardinal *n)
     }
     target = dw->divider.drag_start_pos + delta;
     if (!sp->split.live_resize) {
-        apply_interactive_position(sp, target, False, True, False, event);
+        apply_interactive_position(sp, target, False, True, False, True, event);
     } else {
         /* Commit position changed notification after live drag. */
         Widget f = NULL, s = NULL;
@@ -1022,15 +1030,18 @@ static void DividerRelease(Widget w, XEvent *event, String *params, Cardinal *n)
             compute_bounds(f, s, usable, &lo, &hi);
             if (target < lo) target = lo;
             if (target > hi) target = hi;
-            sp->split.split_position = (Dimension)MIN(target, (long)SHRT_MAX);
-            sp->split.position_explicit = True;
-            if (usable > 0L)
-                sp->split.split_ratio = clamp_ratio_mille((int)((target * 1000L + usable / 2L) / usable));
-            sp->split.last_usable_span = (Dimension)MIN(usable, (long)SHRT_MAX);
-            relayout_now(sp, False);
-            if (!sp->core.being_destroyed && target != dw->divider.drag_start_pos)
-                emit_callback(sp, XmNsplitPositionChangedCallback,
-                              XmSPLIT_REASON_POSITION_CHANGED, event, True);
+            if (target != dw->divider.drag_start_pos ||
+                target != (long)sp->split.split_position) {
+                sp->split.split_position = (Dimension)MIN(target, (long)SHRT_MAX);
+                sp->split.position_explicit = True;
+                if (usable > 0L)
+                    sp->split.split_ratio = clamp_ratio_mille((int)((target * 1000L + usable / 2L) / usable));
+                sp->split.last_usable_span = (Dimension)MIN(usable, (long)SHRT_MAX);
+                relayout_now(sp, False);
+                if (!sp->core.being_destroyed && target != dw->divider.drag_start_pos)
+                    emit_callback(sp, XmNsplitPositionChangedCallback,
+                                  XmSPLIT_REASON_POSITION_CHANGED, event, True);
+            }
         }
     }
     if (!w->core.being_destroyed)
@@ -1084,12 +1095,15 @@ static void DividerKey(Widget w, XEvent *event, String *params, Cardinal *n)
     } else if (!strcmp(dir, "reset")) {
         long dth = 8L;
         long usable = usable_span_for(sp, sp->core.width, sp->core.height, &dth);
-        target = usable / 2L;
+        sp->split.split_ratio = 500;
+        apply_interactive_position(sp, (usable * 500L + 500L) / 1000L,
+                                   False, True, True, False, event);
+        return;
     } else {
         return;
     }
 
-    apply_interactive_position(sp, target, False, True, False, event);
+    apply_interactive_position(sp, target, False, True, False, True, event);
 }
 
 /* ---- XmSplitLayout manager methods ---- */
@@ -1210,9 +1224,11 @@ static Boolean SetValues(Widget old_w, Widget req_w, Widget new_w,
     if (explicit_pos_set) {
         sp->split.position_explicit = (sp->split.split_position > 0);
         sp->split.last_usable_span = 0;
+        layout_changed = True;
     } else if (explicit_ratio_set) {
         sp->split.position_explicit = False;
         sp->split.last_usable_span = 0;
+        layout_changed = True;
     }
 
     if (old->split.orientation != sp->split.orientation) {
@@ -1418,7 +1434,7 @@ Boolean XmSplitLayoutSetPosition(Widget split, Dimension position,
     if (!split || !XmIsSplitLayout(split) || split->core.being_destroyed)
         return False;
     sp = (XmSplitLayoutWidget)split;
-    apply_interactive_position(sp, (long)position, False, notify, False, NULL);
+    apply_interactive_position(sp, (long)position, False, notify, False, False, NULL);
     return True;
 }
 
@@ -1444,7 +1460,7 @@ Boolean XmSplitLayoutSetRatio(Widget split, double ratio, Boolean notify)
     sp->split.split_ratio = mille;
     usable = usable_span_for(sp, sp->core.width, sp->core.height, &dth);
     target = (usable * (long)mille + 500L) / 1000L;
-    apply_interactive_position(sp, target, False, notify, True, NULL);
+    apply_interactive_position(sp, target, False, notify, True, False, NULL);
     if (!sp->core.being_destroyed)
         sp->split.position_explicit = False;
     return True;
@@ -1464,7 +1480,7 @@ Boolean XmSplitLayoutMoveBy(Widget split, int delta, Boolean notify)
         return False;
     sp = (XmSplitLayoutWidget)split;
     apply_interactive_position(sp, (long)sp->split.split_position + (long)delta,
-                               False, notify, False, NULL);
+                               False, notify, False, True, NULL);
     return True;
 }
 

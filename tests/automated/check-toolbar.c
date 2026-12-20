@@ -39,6 +39,43 @@ static void pump(XtAppContext app, Display *dpy)
     XSync(dpy, False);
 }
 
+static void click_widget(Display *dpy, Widget w)
+{
+    Position rx = 0, ry = 0;
+    XEvent ev;
+
+    XtTranslateCoords(w, 4, 4, &rx, &ry);
+    memset(&ev, 0, sizeof(ev));
+    ev.xcrossing.type = EnterNotify;
+    ev.xcrossing.display = dpy;
+    ev.xcrossing.window = XtWindow(w);
+    ev.xcrossing.root = RootWindowOfScreen(XtScreen(w));
+    ev.xcrossing.same_screen = True;
+    ev.xcrossing.x = 4;
+    ev.xcrossing.y = 4;
+    ev.xcrossing.x_root = rx;
+    ev.xcrossing.y_root = ry;
+    XtDispatchEvent(&ev);
+
+    memset(&ev, 0, sizeof(ev));
+    ev.xbutton.type = ButtonPress;
+    ev.xbutton.display = dpy;
+    ev.xbutton.window = XtWindow(w);
+    ev.xbutton.root = RootWindowOfScreen(XtScreen(w));
+    ev.xbutton.same_screen = True;
+    ev.xbutton.button = Button1;
+    ev.xbutton.x = 4;
+    ev.xbutton.y = 4;
+    ev.xbutton.x_root = rx;
+    ev.xbutton.y_root = ry;
+    ev.xbutton.time = CurrentTime;
+    XtDispatchEvent(&ev);
+
+    ev.xbutton.type = ButtonRelease;
+    ev.xbutton.state = Button1Mask;
+    XtDispatchEvent(&ev);
+}
+
 int main(int argc, char **argv)
 {
     XtAppContext app;
@@ -168,47 +205,19 @@ int main(int argc, char **argv)
         /* Real pointer hover + click on overflow button must not crash under
          * ASan and must pop up the overflow popup menu cleanly. */
         CHECK(XmToolbarGetOverflowCount(toolbar) > 0);
-        XtTranslateCoords(ov_btn, 4, 4, &rx, &ry);
-        memset(&ev, 0, sizeof(ev));
-        ev.xcrossing.type = EnterNotify;
-        ev.xcrossing.display = dpy;
-        ev.xcrossing.window = XtWindow(ov_btn);
-        ev.xcrossing.root = RootWindowOfScreen(XtScreen(ov_btn));
-        ev.xcrossing.same_screen = True;
-        ev.xcrossing.x = 4;
-        ev.xcrossing.y = 4;
-        ev.xcrossing.x_root = rx;
-        ev.xcrossing.y_root = ry;
-        XtDispatchEvent(&ev);
-
-        memset(&ev, 0, sizeof(ev));
-        ev.xbutton.type = ButtonPress;
-        ev.xbutton.display = dpy;
-        ev.xbutton.window = XtWindow(ov_btn);
-        ev.xbutton.root = RootWindowOfScreen(XtScreen(ov_btn));
-        ev.xbutton.same_screen = True;
-        ev.xbutton.button = Button1;
-        ev.xbutton.x = 4;
-        ev.xbutton.y = 4;
-        ev.xbutton.x_root = rx;
-        ev.xbutton.y_root = ry;
-        ev.xbutton.time = CurrentTime;
-        XtDispatchEvent(&ev);
-        ev.xbutton.type = ButtonRelease;
-        ev.xbutton.state = Button1Mask;
-        XtDispatchEvent(&ev);
+        click_widget(dpy, ov_btn);
         pump(app, dpy);
         CHECK(((ShellWidget)menu_shell)->shell.popped_up);
 
-        /* Activating the overflow menu entry dispatches the toolbar action. */
-        XtCallCallbacks(ov_item, XmNactivateCallback, NULL);
-        CHECK(callbacks == 2 && last_id && strcmp(last_id, "seldom") == 0);
-
-        XtUnmanageChild(ov_menu);
+        /* Real pointer click on the overflow menu entry dispatches the toolbar
+         * action and pops the menu down cleanly. */
+        click_widget(dpy, ov_item);
         pump(app, dpy);
+        CHECK(callbacks == 2 && last_id && strcmp(last_id, "seldom") == 0);
         CHECK(!((ShellWidget)menu_shell)->shell.popped_up);
 
-        /* Keyboard Space on focused overflow button also pops up the menu. */
+        /* Keyboard Space on focused overflow button pops up the menu; pressing
+         * Space again toggles it closed cleanly. */
         CHECK(XmProcessTraversal(ov_btn, XmTRAVERSE_CURRENT));
         memset(&ev, 0, sizeof(ev));
         ev.xkey.type = KeyPress;
@@ -221,18 +230,36 @@ int main(int argc, char **argv)
         XtDispatchEvent(&ev);
         pump(app, dpy);
         CHECK(((ShellWidget)menu_shell)->shell.popped_up);
-        XtUnmanageChild(ov_menu);
-        pump(app, dpy);
 
-        /* Insensitive toolbar must not pop up the overflow menu. */
+        /* Widening the toolbar so overflow drops to zero auto-dismisses a
+         * posted overflow popup menu. */
+        XtResizeWidget(row, 900, 140, 0);
+        XtResizeWidget(toolbar, 900, 32, 0);
+        pump(app, dpy);
+        CHECK(XmToolbarGetOverflowCount(toolbar) == 0);
+        CHECK(!((ShellWidget)menu_shell)->shell.popped_up);
+
+        /* Shrink back and verify making the toolbar insensitive while the
+         * overflow popup is posted auto-dismisses it and blocks re-posting. */
+        XtResizeWidget(row, 120, 140, 0);
+        XtResizeWidget(toolbar, 120, 32, 0);
+        pump(app, dpy);
+        CHECK(XmToolbarGetOverflowCount(toolbar) > 0);
+        click_widget(dpy, ov_btn);
+        pump(app, dpy);
+        CHECK(((ShellWidget)menu_shell)->shell.popped_up);
+
         XtSetSensitive(toolbar, False);
         pump(app, dpy);
+        CHECK(!((ShellWidget)menu_shell)->shell.popped_up);
         XtCallCallbacks(ov_btn, XmNactivateCallback, NULL);
         pump(app, dpy);
         CHECK(!((ShellWidget)menu_shell)->shell.popped_up);
         XtSetSensitive(toolbar, True);
         XtVaSetValues(row, XmNresizeWidth, True, NULL);
         pump(app, dpy);
+        (void)rx;
+        (void)ry;
     }
 
     XtResizeWidget(toolbar, 900, 32, 0);
@@ -249,6 +276,74 @@ int main(int argc, char **argv)
           strcmp(info.name, "Toolbar") == 0);
     XmAccessibleInfoClear(&info);
     XmAccessibilityDestroy(accessibility);
+
+    /* Adversarial lifecycle under ASan: destroying an overflowed action button
+     * while the overflow popup is posted, destroying an overflow menu item
+     * externally, and destroying a toolbar while its overflow popup is posted
+     * must never trigger heap-use-after-free or leave dangling pointers. */
+    {
+        Display *dpy = XtDisplay(shell);
+        Widget life_tb = XmVaCreateManagedToolbar(
+            row, (char *)"lifeToolbar", XmNwidth, 120, XmNheight, 32, NULL);
+        Widget ov_btn, act3, ov2, ov3, ov_menu, menu_shell;
+        XmString l0 = XmStringCreateLocalized((char *)"Primary");
+        XmString l1 = XmStringCreateLocalized((char *)"Important Action");
+        XmString l2 = XmStringCreateLocalized((char *)"Secondary Action");
+        XmString l3 = XmStringCreateLocalized((char *)"Overflowed Action");
+        XmToolbarAction life_actions[4] = {
+            {"l0", l0, NULL, False, 100, NULL},
+            {"l1", l1, NULL, True, 80, NULL},
+            {"l2", l2, NULL, True, 40, NULL},
+            {"l3", l3, NULL, True, 10, NULL}
+        };
+
+        XmToolbarSetActions(life_tb, life_actions, 4);
+        XmStringFree(l0);
+        XmStringFree(l1);
+        XmStringFree(l2);
+        XmStringFree(l3);
+        XtVaSetValues(row, XmNresizeWidth, False, NULL);
+        XtResizeWidget(row, 120, 200, 0);
+        XtResizeWidget(life_tb, 120, 32, 0);
+        pump(app, dpy);
+        CHECK(XmToolbarGetOverflowCount(life_tb) >= 2);
+        ov_btn = XtNameToWidget(life_tb, (char *)"overflow");
+        act3 = XmToolbarGetActionButton(life_tb, 3, False);
+        ov2 = XmToolbarGetActionButton(life_tb, 2, True);
+        ov3 = XmToolbarGetActionButton(life_tb, 3, True);
+        CHECK(ov_btn != NULL && act3 != NULL && ov2 != NULL && ov3 != NULL);
+        ov_menu = XtParent(ov3);
+        menu_shell = XtParent(ov_menu);
+
+        /* Post overflow menu, destroy overflowed primary action button act3,
+         * verify its paired menu item and pointer are cleared cleanly. */
+        click_widget(dpy, ov_btn);
+        pump(app, dpy);
+        CHECK(((ShellWidget)menu_shell)->shell.popped_up);
+        XtDestroyWidget(act3);
+        pump(app, dpy);
+        CHECK(XmToolbarGetActionButton(life_tb, 3, False) == NULL);
+        CHECK(XmToolbarGetActionButton(life_tb, 3, True) == NULL);
+        XtResizeWidget(life_tb, 118, 32, 0);
+        pump(app, dpy);
+
+        /* Destroy an overflow menu entry externally, then resize cleanly. */
+        XtDestroyWidget(ov2);
+        pump(app, dpy);
+        CHECK(XmToolbarGetActionButton(life_tb, 2, True) == NULL);
+        XtResizeWidget(life_tb, 116, 32, 0);
+        pump(app, dpy);
+
+        /* Repost overflow menu if closed, then destroy toolbar while posted. */
+        if (!((ShellWidget)menu_shell)->shell.popped_up &&
+            XmToolbarGetOverflowCount(life_tb) > 0) {
+            click_widget(dpy, ov_btn);
+            pump(app, dpy);
+        }
+        XtDestroyWidget(life_tb);
+        XtVaSetValues(row, XmNresizeWidth, True, NULL);
+        pump(app, dpy);
+    }
 
     replacement = (XmToolbarAction){"replacement", NULL, NULL, True, 1, NULL};
     important = XmStringCreateLocalized((char *)"Replacement");

@@ -440,6 +440,26 @@ int main(int argc, char **argv)
         pump(app, dpy);
         CHECK(high_clicks == 1 && low_clicks == 3);
 
+        /* Insensitive opaque top gadget blocks pointer hits to g_low; marking
+         * it pass-through lets g_low receive hits underneath. */
+        CHECK(XmOverlayLayoutSetChildVisible(gol, g_high, True));
+        XtSetSensitive(g_high, False);
+        pump(app, dpy);
+        CHECK(XmObjectAtPoint(gol, 130, 70) == g_high);
+        click_overlay_point(dpy, gol, 130, 70);
+        pump(app, dpy);
+        CHECK(high_clicks == 1 && low_clicks == 3);
+        XtVaSetValues(g_high, XmNoverlayPassThrough, True, NULL);
+        pump(app, dpy);
+        CHECK(XmObjectAtPoint(gol, 130, 70) == g_low);
+        click_overlay_point(dpy, gol, 130, 70);
+        pump(app, dpy);
+        CHECK(high_clicks == 1 && low_clicks == 4);
+        XtVaSetValues(g_high, XmNoverlayPassThrough, False, NULL);
+        XtSetSensitive(g_high, True);
+        CHECK(XmOverlayLayoutSetChildVisible(gol, g_high, False));
+        pump(app, dpy);
+
         /* Opaque windowed child above g_low occludes gadget hit-testing;
          * marking that windowed child pass-through lets g_low receive hits again. */
         {
