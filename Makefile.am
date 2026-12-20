@@ -1721,4 +1721,8 @@ EXTRA_DIST += tests/automated/check-extra-dist.py \
               tests/automated/run-split-layout.py \
               tests/automated/check-dock-layout.c \
               tests/automated/run-dock-layout.py \
-              tests/automated/check-wp33-layouts-contract.py
+              tests/automated/check-wp33-layouts-contract.py \
+              tests/automated/additive-widgets.uil \
+              tests/automated/check-uil-additive-widgets.c \
+              tests/automated/run-uil-additive-widgets.py \
+              tests/automated/check-additive-man3-pages.py
