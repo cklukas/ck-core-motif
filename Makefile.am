@@ -1681,4 +1681,5 @@ EXTRA_DIST += docs/bugfix-notes-archive-02.md \
               docs/bugfix-notes-archive-14.md \
               docs/bugfix-notes-archive.md
 
-EXTRA_DIST += tests/automated/check-extra-dist.py
+EXTRA_DIST += tests/automated/check-extra-dist.py \
+              scripts/run-source-checks.py

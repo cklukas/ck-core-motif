@@ -6,6 +6,18 @@ documentation inputs do not start it; the [documentation
 workflow](build.md#hosted-documentation-workflow) handles those. The rpi4
 (`ckgit`) pipeline in `.ckgit/ci.yml` runs the fuzz corpus replay too.
 
+## Source-contract guards
+
+The `source-checks` job runs `python3 scripts/run-source-checks.py` on
+`ubuntu-24.04` to sweep every zero-argument `tests/automated/check-*.py`
+source-contract and packaging guard (including `check-extra-dist.py`,
+`check-docs-nav-complete.py`, `check-gallery-manifest.py`, and all C/MWM/UIL/WML
+source guards) without requiring a full toolkit build. Five parameterized
+`check-*.py` scripts that require build/runtime inputs
+(`check-docs-provenance.py`, `check-modern-c-generator.py`,
+`check-native-features.py`, `check-prompt-geometry.py`, and
+`check-symbol-aliases.py`) are exercised by their dedicated harnesses.
+
 ## Build and test
 
 The `build-test` job runs a four-leg matrix combining `arm64`

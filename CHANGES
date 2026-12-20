@@ -1,3 +1,21 @@
+- `tests/automated/check-mwm-binding-buffer-lifetime.py`,
+  `tests/automated/check-mwm-binding-buffer-size.py`,
+  `tests/automated/check-mwm-root-menu-fallback.py`,
+  `tests/automated/check-text-refigure-allocation.py`,
+  `scripts/run-source-checks.py`, `.github/workflows/build.yml`,
+  `Makefile.am`, `docs/ci.md`:
+  - Align the 4 source-contract guards that drifted after the
+    `clients/mwm/WmResource.c` (`builtinKeyBindings` has no `%s` format
+    specifier and is parsed directly without allocation while
+    `builtinButtonBindings` retains checked `snprintf`/`XtMalloc`/`XtFree`
+    root-menu expansion) and `lib/Xm/Text.c` (`oldNumLines > INT_MAX - 2` and
+    `table_size >= 0` / `new_size > INT_MAX - TABLE_INCREMENT`) hardening
+    cleanups.
+  - Add `scripts/run-source-checks.py` and wire a dedicated `source-checks`
+    job into `.github/workflows/build.yml` to run the complete zero-argument
+    `tests/automated/check-*.py` sweep (4,225 passed, 0 failed, 5
+    parameterized-skipped verified on macOS and Debian 13 AArch64) on every
+    push and pull request.
 - `Makefile.am`, `tools/wml/Makefile.am`,
   `tests/automated/check-extra-dist.py`:
   - Remove 718 missing/archived `docs/*.md` paths from root `Makefile.am`

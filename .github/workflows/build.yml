@@ -20,6 +20,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  source-checks:
+    name: Source-contract guards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run zero-argument check-*.py source-contract sweep
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/source-checks-tmp"
+          export TMPDIR="$RUNNER_TEMP/source-checks-tmp"
+          python3 scripts/run-source-checks.py --jobs 4
+
   build-test:
     name: Build and test (${{ matrix.arch }}, ${{ matrix.compiler }})
     runs-on: ${{ matrix.runner }}
