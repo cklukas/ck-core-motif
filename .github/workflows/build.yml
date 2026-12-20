@@ -370,7 +370,17 @@ jobs:
             nontext-unicode-regressions \
             dialog-argcount-regressions \
             dialog-count-regressions \
-            dialog-icon-precedence
+            dialog-icon-precedence \
+            labeled-scale \
+            header-bar \
+            tree-view-lazy \
+            data-grid-virtual \
+            stack-layout \
+            flex-layout \
+            grid-layout \
+            overlay-layout \
+            split-layout \
+            dock-layout
       - name: Upload the failure logs
         if: failure()
         uses: actions/upload-artifact@v5

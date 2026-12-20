@@ -1,3 +1,9 @@
+- `.github/workflows/build.yml`:
+  - Wire all 10 Batch A and Batch B additive widget/model/layout suites
+    (`labeled-scale`, `header-bar`, `tree-view-lazy`, `data-grid-virtual`,
+    `stack-layout`, `flex-layout`, `grid-layout`, `overlay-layout`,
+    `split-layout`, `dock-layout`) into the `sanitized-prefix` ASan+UBSan CI
+    job (all 10 are also auto-discovered by `run-suite.py` in `build-test`).
 - `lib/Xm/OverlayLayout.h`, `lib/Xm/OverlayLayoutP.h`, `lib/Xm/OverlayLayout.c`,
   `lib/Xm/SplitLayout.h`, `lib/Xm/SplitLayoutP.h`, `lib/Xm/SplitLayout.c`,
   `lib/Xm/DockLayout.h`, `lib/Xm/DockLayoutP.h`, `lib/Xm/DockLayout.c`,
