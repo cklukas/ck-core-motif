@@ -1,3 +1,13 @@
+- `lib/Xm/Accessible.c`, `tests/automated/check-teaching-tip.c`,
+  `tests/automated/run-teaching-tip.py`:
+  - Restore `XmTeachingTip` accessibility projection in `lib/Xm/Accessible.c`
+    per `docs/teaching-tip.md`: expose `XmACCESSIBLE_PANEL` named from
+    `XmNteachingTipTitle`, then `XmNteachingTipText`, or the `"Teaching tip"`
+    fallback.
+  - Extend `check-teaching-tip.c` to verify title, body-fallback, and default
+    `"Teaching tip"` accessible names, and update `run-teaching-tip.py` to
+    accept `--prefix`/`--out` (preserving `MOTIF_TEST_PREFIX` compatibility)
+    so `run-suite.py` and CI execute it automatically.
 - `lib/Xm/Scale.c`, `lib/Xm/I18List.c`, `demos/programs/periodic/periodic_layout.c`,
   `demos/programs/periodic/periodic_font.c`, `tests/automated/check-periodic-appearance.c`,
   `tests/automated/run-periodic-appearance.py`, `tests/automated/check-periodic-menu-actions.c`,

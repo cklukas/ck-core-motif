@@ -5,6 +5,7 @@
 #include <Xm/TeachingTip.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 static unsigned checks, dismissals;
@@ -63,7 +64,18 @@ int main(int argc, char **argv) {
     id = XmAccessibilityWidget(accessibility, tip);
     CHECK(XmAccessibilityQuery(accessibility, id, &info));
     CHECK(info.role == XmACCESSIBLE_PANEL && info.name != NULL);
-    CHECK(info.name[0] == 'G');
+    CHECK(strcmp(info.name, "Getting started") == 0);
+    XmAccessibleInfoClear(&info);
+    /* Verify body fallback when title is empty, then deterministic default. */
+    XtVaSetValues(tip, XmNteachingTipTitle, (XmString)NULL, NULL);
+    CHECK(XmAccessibilityQuery(accessibility, id, &info));
+    CHECK(info.role == XmACCESSIBLE_PANEL && info.name != NULL);
+    CHECK(strcmp(info.name, "Use the toolbar to begin.") == 0);
+    XmAccessibleInfoClear(&info);
+    XtVaSetValues(tip, XmNteachingTipText, (XmString)NULL, NULL);
+    CHECK(XmAccessibilityQuery(accessibility, id, &info));
+    CHECK(info.role == XmACCESSIBLE_PANEL && info.name != NULL);
+    CHECK(strcmp(info.name, "Teaching tip") == 0);
     XmAccessibleInfoClear(&info);
     XmAccessibilityDestroy(accessibility);
     XmTeachingTipHide(tip);

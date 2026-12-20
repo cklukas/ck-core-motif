@@ -45,6 +45,7 @@
 #include <Xm/FormSection.h>
 #include <Xm/EmptyState.h>
 #include <Xm/Toast.h>
+#include <Xm/TeachingTip.h>
 #include <Xm/CommandPalette.h>
 #include <Xm/Skeleton.h>
 #include <Xm/RowActions.h>
@@ -1869,6 +1870,25 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
     if (XmToastIsShown(w) && XtIsManaged(w) && action_text && *action_text)
       i->action_count = 1;
     XtFree(action_text);
+  }
+  if (XmIsTeachingTip(w)) {
+    XmString tip_title = NULL;
+    XmString tip_text = NULL;
+    i->role = XmACCESSIBLE_PANEL;
+    XtVaGetValues(w, XmNteachingTipTitle, &tip_title,
+                  XmNteachingTipText, &tip_text, NULL);
+    if (tip_title)
+      local = XmStringUnparse(tip_title, NULL, XmCHARSET_TEXT, XmCHARSET_TEXT,
+                              NULL, 0, XmOUTPUT_ALL);
+    if ((!local || !*local) && tip_text) {
+      XtFree(local);
+      local = XmStringUnparse(tip_text, NULL, XmCHARSET_TEXT, XmCHARSET_TEXT,
+                              NULL, 0, XmOUTPUT_ALL);
+    }
+    if (!local || !*local) {
+      XtFree(local);
+      local = XtNewString("Teaching tip");
+    }
   }
   if (XmIsCommandPalette(w)) {
     i->role = XmACCESSIBLE_PANEL;
