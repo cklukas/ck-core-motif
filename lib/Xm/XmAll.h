@@ -106,6 +106,7 @@
 #include <Xm/Sidebar.h>
 #include <Xm/HeaderBar.h>
 #include <Xm/StackLayout.h>
+#include <Xm/FlexLayout.h>
 #include <Xm/AutoSuggestBox.h>
 #include <Xm/NumberBox.h>
 #include <Xm/RatingControl.h>

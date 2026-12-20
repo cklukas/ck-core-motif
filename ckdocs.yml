@@ -99,6 +99,7 @@ nav:
       - docs/dropsite-lifecycle.md
       - docs/editres-wire-protocol.md
       - docs/exm-demo-build.md
+      - docs/flex-layout.md
       - docs/font-selector-modern.md
       - docs/fontselector-sanitizer-boundary.md
       - docs/form-section.md

@@ -16,6 +16,7 @@
 #include <Xm/Toolbar.h>
 #include <Xm/HeaderBar.h>
 #include <Xm/StackLayout.h>
+#include <Xm/FlexLayout.h>
 #include <Xm/TreeView.h>
 #include <Xm/DataGrid.h>
 #include <Xm/LabeledScale.h>
@@ -918,6 +919,36 @@ gallery_create_component_example(Widget parent, WidgetClass class,
         XmStringFree(desc_lbl);
         XmStringFree(reset_lbl);
         XmStringFree(apply_lbl);
+        /* GALLERY-SOURCE-END */
+    } else if (class == xmFlexLayoutWidgetClass) {
+        /* GALLERY-SOURCE-BEGIN: construction xmFlexLayoutWidgetClass */
+        static const char *const tags[] = {
+            "All items", "Documents", "Images",
+            "Spreadsheets", "Archives", "Shared with me"
+        };
+        example = XtVaCreateManagedWidget((char *)name, class, parent,
+            XmNflexDirection, XmFLEX_DIRECTION_ROW,
+            XmNflexWrap, XmFLEX_WRAP_WRAP,
+            XmNflexMainGap, 8,
+            XmNflexCrossGap, 8,
+            XmNflexAlignItems, XmFLEX_ALIGN_CENTER,
+            XmNmarginWidth, 12,
+            XmNmarginHeight, 12,
+            XmNwidth, 420,
+            NULL);
+        for (unsigned i = 0; i < XtNumber(tags); ++i) {
+            XmString tag_lbl = XmStringCreateLocalized((char *)tags[i]);
+            Widget btn = XtVaCreateManagedWidget(
+                i == 0 ? "primaryTag" : "tagButton",
+                xmPushButtonWidgetClass, example,
+                XmNlabelString, tag_lbl,
+                XmNflexGrow, (i == 0 || i == 5) ? 1 : 0,
+                XmNflexMinWidth, 96,
+                NULL);
+            if (callback)
+                XtAddCallback(btn, XmNactivateCallback, callback, client_data);
+            XmStringFree(tag_lbl);
+        }
         /* GALLERY-SOURCE-END */
     } else if (class == xmDisclosureWidgetClass || class == xmSidebarWidgetClass) {
         /* GALLERY-SOURCE-BEGIN: construction xmDisclosureWidgetClass xmSidebarWidgetClass */

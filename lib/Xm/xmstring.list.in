@@ -1277,6 +1277,39 @@ NstackMaxWidth
 CStackMaxHeight
 NstackMaxHeight
 
+CFlexDirection
+NflexDirection
+CFlexWrap
+NflexWrap
+CFlexJustifyContent
+NflexJustifyContent
+CFlexAlignItems
+NflexAlignItems
+CFlexAlignContent
+NflexAlignContent
+CFlexMainGap
+NflexMainGap
+CFlexCrossGap
+NflexCrossGap
+CFlexGrow
+NflexGrow
+CFlexShrink
+NflexShrink
+CFlexBasis
+NflexBasis
+CFlexAlignSelf
+NflexAlignSelf
+CFlexMinWidth
+NflexMinWidth
+CFlexMinHeight
+NflexMinHeight
+CFlexMaxWidth
+NflexMaxWidth
+CFlexMaxHeight
+NflexMaxHeight
+CFlexVisible
+NflexVisible
+
 #table _XmStrings20
 
 NtearOffTitle

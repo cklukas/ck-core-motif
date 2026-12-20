@@ -735,6 +735,14 @@ public XmStackLayoutGetVisibleChildCount
 public XmStackLayoutSetChildVisible
 public XmStackLayoutIsChildVisible
 public XmStackLayoutRelayout
+public XmCreateFlexLayout
+public XmCreateFlowLayout
+public XmVaCreateFlexLayout
+public XmVaCreateManagedFlexLayout
+public XmFlexLayoutGetLineCount
+public XmFlexLayoutGetVisibleChildCount
+public XmFlexLayoutSetChildVisible
+public XmFlexLayoutRelayout
 public XmCreateAutoSuggestBox
 public XmVaCreateAutoSuggestBox
 public XmVaCreateManagedAutoSuggestBox
@@ -1084,6 +1092,8 @@ public xmHeaderBarClassRec
 public xmHeaderBarWidgetClass
 public xmStackLayoutClassRec
 public xmStackLayoutWidgetClass
+public xmFlexLayoutClassRec
+public xmFlexLayoutWidgetClass
 public xmAutoSuggestBoxClassRec
 public xmAutoSuggestBoxWidgetClass
 public xmNumberBoxClassRec

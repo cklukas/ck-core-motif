@@ -56,6 +56,7 @@
 #include <Xm/SidebarP.h>
 #include <Xm/HeaderBarP.h>
 #include <Xm/StackLayoutP.h>
+#include <Xm/FlexLayoutP.h>
 #include <Xm/AutoSuggestBox.h>
 #include <Xm/NumberBoxP.h>
 #include <Xm/PushB.h>
@@ -2043,6 +2044,23 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
           sl->stack.orientation == XmHORIZONTAL
               ? "Horizontal stack layout"
               : "Vertical stack layout");
+    }
+  }
+  if (XmIsFlexLayout(w)) {
+    XmFlexLayoutWidget fl = (XmFlexLayoutWidget)w;
+    i->role = XmACCESSIBLE_PANEL;
+    i->action_count = 0;
+    if (!local || !*local) {
+      XtFree(local);
+      local = XtNewString(fl->flex.wrap != XmFLEX_WRAP_NONE
+                              ? "Flow layout"
+                              : "Flex layout");
+    }
+    if (!i->description) {
+      i->description = XtNewString(
+          fl->flex.wrap != XmFLEX_WRAP_NONE
+              ? "Wrapping flex layout"
+              : "Single-line flex layout");
     }
   }
   if (XmIsAutoSuggestBox(w)) {

@@ -1,3 +1,22 @@
+- `lib/Xm/FlexLayout.h`, `lib/Xm/FlexLayoutP.h`, `lib/Xm/FlexLayout.c`,
+  `lib/Xm/Accessible.c`, `lib/Xm/Appearance.c`, `lib/Xm/Makefile.am`,
+  `lib/Xm/XmAll.h`, `lib/Xm/libXm.elist`, `lib/Xm/xmstring.list.in`,
+  `demos/programs/ckmotif-gallery/`, `docs/flex-layout.md`,
+  `docs/modern-gallery-manifest.*`, `docs/modern-gallery-components.md`,
+  `docs/gallery-screenshots/`, `ckdocs.yml`, `Makefile.am`,
+  `modernization_plan.md`, `tests/automated/check-flex-layout.c`,
+  `tests/automated/run-flex-layout.py`,
+  `tests/automated/check-flex-layout-contract.py`:
+  - Add WP-31 bounded `XmFlexLayout` manager with documented FlowLayout
+    wrapping configuration (`XmCreateFlowLayout`) supporting row/column and
+    reversed directions, main/cross gaps, wrapping (`WRAP`/`WRAP_REVERSE`),
+    child `XmNflexBasis`, integer `XmNflexGrow`/`XmNflexShrink` water-filling,
+    `justifyContent`/`alignItems`/`alignSelf`/`alignContent`, min/max bounds,
+    logical visibility, RTL mirroring, deterministic non-looping Xt geometry
+    negotiation (including wrapping height-for-width `QueryGeometry`),
+    appearance/density/DPI refresh, `XmACCESSIBLE_PANEL` projection, documented
+    differences from CSS Flexbox, gallery example/screenshot, and
+    installed-prefix hardened + ASan/UBSan tests.
 - `lib/Xm/StackLayout.h`, `lib/Xm/StackLayoutP.h`, `lib/Xm/StackLayout.c`,
   `lib/Xm/Accessible.c`, `lib/Xm/Appearance.c`, `lib/Xm/Makefile.am`,
   `lib/Xm/XmAll.h`, `lib/Xm/libXm.elist`, `lib/Xm/xmstring.list.in`,

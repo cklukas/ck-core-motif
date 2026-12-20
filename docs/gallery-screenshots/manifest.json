@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "manifest_sha256": "8bc1c3e1b3aec956d09ef4b6173c653e98c737b8ae9bc798bf7deed16bb140ce",
-  "binary_sha256": "e8d55e4ca0cf0c8ef75764789e44e1980c53f11d401f05ab6c33e54d68c43dc7",
-  "library_sha256": "f3677ef610b880a459a0b958f8e5731ec101982cb7166693d31ab99afe626465",
+  "manifest_sha256": "6cb7134309d21aa613161c338e728566e0dd0f0aa4ac33c351f578cd60e0fb9e",
+  "binary_sha256": "01a14b6295260891e55dfca230b55dc8d81a9cac2adc9a581e592bc16dff448c",
+  "library_sha256": "be19fde3097bcfe902ab36be4824588ec5f3c9680c6559238629cfca8946e0c5",
   "capture": {
     "result": "pass",
     "display": "/var/run/com.apple.launchd.ezDZs4P3A0/org.xquartz:0",
@@ -543,6 +543,13 @@
       "id": "xm.stacklayoutwidgetclass",
       "png": "xm-stacklayoutwidgetclass.png",
       "sha256": "9aa93eb986a0f1fecaf4542daa38592934d2e52170b3cea86c6ca030f97d54cb",
+      "width": 1100,
+      "height": 740
+    },
+    {
+      "id": "xm.flexlayoutwidgetclass",
+      "png": "xm-flexlayoutwidgetclass.png",
+      "sha256": "0c0821bc765ef9e6e8fe50bd08b3b1c806d7e541e7d3647d9b1fba8870622d37",
       "width": 1100,
       "height": 740
     },

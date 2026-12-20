@@ -1703,4 +1703,8 @@ EXTRA_DIST += tests/automated/check-extra-dist.py \
               docs/stack-layout.md \
               tests/automated/check-stack-layout.c \
               tests/automated/run-stack-layout.py \
-              tests/automated/check-stack-layout-contract.py
+              tests/automated/check-stack-layout-contract.py \
+              docs/flex-layout.md \
+              tests/automated/check-flex-layout.c \
+              tests/automated/run-flex-layout.py \
+              tests/automated/check-flex-layout-contract.py

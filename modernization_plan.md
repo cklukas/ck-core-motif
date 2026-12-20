@@ -1512,6 +1512,22 @@ configuration or is deferred rather than shipped as a duplicate class.
 Flex/Flow decision.  No browser-style layout contract is introduced without a
 new installed-client corpus and an explicit go decision.
 
+**Status (2026-12-20):** **Complete.**  Reopened under the 2026-12-20 WP-29 go
+decision and implemented as the additive `XmFlexLayout` manager
+(`lib/Xm/FlexLayout.h`, `FlexLayoutP.h`, `FlexLayout.c`, `docs/flex-layout.md`)
+with FlowLayout shipped as a documented wrapping configuration
+(`XmCreateFlowLayout`, not a duplicate widget class).  Supports row/column and
+reversed directions, main/cross gaps, single-line and wrapping modes
+(`WRAP`/`WRAP_REVERSE`), explicit `XmNflexBasis`, integer `XmNflexGrow` /
+`XmNflexShrink` water-filling with deterministic pixel-remainder rounding,
+`justifyContent`/`alignItems`/`alignSelf`/`alignContent`, min/max bounds,
+logical visibility, RTL mirroring, bounded height-for-width Xt negotiation,
+appearance density/DPI refresh, `XmACCESSIBLE_PANEL` projection, documented
+differences from CSS Flexbox (no CSS syntax parsing, no `order`, no baseline
+private-record inspection), gallery demo/screenshot, and installed-prefix
+hardened + ASan/UBSan qualification (`tests/automated/run-flex-layout.py`,
+`tests/automated/check-flex-layout-contract.py`).
+
 ### WP-32: GridLayout
 
 **Depends on:** WP-30 and a Grid go decision from WP-29.

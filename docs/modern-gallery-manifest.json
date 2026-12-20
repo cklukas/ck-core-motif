@@ -1068,6 +1068,20 @@
       "disposition": "planned-example"
     },
     {
+      "id": "xm.flexlayoutwidgetclass",
+      "header": "lib/Xm/FlexLayout.h",
+      "class_symbol": "xmFlexLayoutWidgetClass",
+      "kind": "widget",
+      "constructible": true,
+      "category": "layout",
+      "construction_owner": "gallery.component.flexlayoutwidgetclass",
+      "source_fragment": "gallery.source.flexlayoutwidgetclass",
+      "interaction_scenario": "gallery.interaction.flexlayoutwidgetclass",
+      "docs_anchor": "gallery.component.flexlayoutwidgetclass",
+      "screenshot_scenario": "gallery.screenshot.flexlayoutwidgetclass",
+      "disposition": "planned-example"
+    },
+    {
       "id": "xm.autosuggestboxwidgetclass",
       "header": "lib/Xm/AutoSuggestBox.h",
       "class_symbol": "xmAutoSuggestBoxWidgetClass",
