@@ -1,3 +1,8 @@
+- `tools/wml/wmluiltok.l`, `tools/wml/wmllex.l`:
+  - Ignore `-Wsign-compare` in `%top{}` for the flex-generated scanner skeleton
+    so unpatched/Apple flex 2.6.4 (`yy_size_t` vs `int` in
+    `yy_get_next_buffer()`) builds cleanly under `--enable-hardening` on
+    macOS 15.
 - `lib/Xm/FontS.c`, `tests/automated/check-xlibre-multihead.c`,
   `.github/workflows/build.yml`:
   - Include `<fontconfig/fcfreetype.h>` in `lib/Xm/FontS.c` under `USE_XFT` so

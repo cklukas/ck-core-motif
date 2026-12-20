@@ -3,6 +3,13 @@
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
+/* Unpatched/Apple flex 2.6.4 skeletons compare unsigned yy_size_t yy_n_chars
+ * against signed int yy_buf_size in yy_get_next_buffer(). */
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wsign-compare"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic ignored "-Wsign-compare"
+#endif
 }
 %{
 /*
