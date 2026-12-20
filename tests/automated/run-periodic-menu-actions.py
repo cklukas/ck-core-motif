@@ -38,9 +38,14 @@ out.mkdir(parents=True)
 fake_lp = out / "bin/lp"
 fake_lp.write_text("#!" + os.sys.executable + "\n" + '''import json, os, pathlib, sys, time
 p = pathlib.Path(os.environ["TMPDIR"])
-(p / "print-argv.json").write_text(json.dumps(sys.argv))
-(p / "printed.txt").write_bytes(pathlib.Path(sys.argv[-1]).read_bytes())
-if os.getenv("PERIODIC_TEST_LP_WAIT"): time.sleep(60)
+if os.getenv("PERIODIC_TEST_LP_WAIT"):
+    time.sleep(60)
+tmp_argv = p / f".print-argv.{os.getpid()}.tmp"
+tmp_argv.write_text(json.dumps(sys.argv))
+os.replace(tmp_argv, p / "print-argv.json")
+tmp_printed = p / f".printed.{os.getpid()}.tmp"
+tmp_printed.write_bytes(pathlib.Path(sys.argv[-1]).read_bytes())
+os.replace(tmp_printed, p / "printed.txt")
 if os.getenv("PERIODIC_TEST_LP_FAIL"):
     print("fake print failure"); sys.exit(1)
 print("fake print accepted")

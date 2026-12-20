@@ -1,3 +1,9 @@
+- `tests/automated/run-periodic-menu-actions.py`:
+  - Eliminate a cancellation race in the fake `lp` test stub where `cancelPrint`
+    could `SIGTERM` the `PERIODIC_TEST_LP_WAIT` child mid-write and leave
+    `print-argv.json` truncated to 0 bytes; sleep before writing during
+    `PERIODIC_TEST_LP_WAIT` and update `print-argv.json`/`printed.txt`
+    atomically via `os.replace()`.
 - `demos/programs/periodic/periodic_actions.c`,
   `tests/automated/check-extra-dist.py`, `scripts/run-source-checks.py`:
   - Annotate `status()` in `demos/programs/periodic/periodic_actions.c` with
