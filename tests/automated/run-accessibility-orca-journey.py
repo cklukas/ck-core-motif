@@ -104,6 +104,16 @@ def main() -> int:
             receipt = orca_out / "receipt.json"
             if receipt.is_file():
                 shutil.copy2(receipt, out / "receipt.json")
+            if res.returncode != 0:
+                diag_dir = out / "orca-logs"
+                diag_dir.mkdir(exist_ok=True)
+                for pattern in ("orca.debug", "*.stderr", "*.stdout", "*.log"):
+                    for item in orca_out.glob(pattern):
+                        if item.is_file():
+                            shutil.copy2(item, diag_dir / item.name)
+                if (orca_out / "logs").is_dir():
+                    shutil.copytree(orca_out / "logs", diag_dir / "speechd-logs",
+                                    dirs_exist_ok=True)
             shutil.rmtree(orca_out, ignore_errors=True)
         return res.returncode
     finally:

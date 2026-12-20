@@ -100,6 +100,7 @@ jobs:
           mkdir "$RUNNER_TEMP/suite-tmp"
           export TMPDIR="$RUNNER_TEMP/suite-tmp"
           export CC='${{ matrix.cc }}'
+          export CXX='${{ matrix.cxx }}'
           python3 tests/automated/run-suite.py "$RUNNER_TEMP/motif" "$RUNNER_TEMP/suite"
       - name: Run sanitized C++ support-library check (WP-09)
         run: |

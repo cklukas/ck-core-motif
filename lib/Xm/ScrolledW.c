@@ -4412,12 +4412,14 @@ _XmXi2InstallShell(Widget shell)
     if (!xi_dpy)
         return;
 
-    /* Flush shell window creation on primary display before selecting on observer
-     * connection, but never XSync(xi_dpy) here: the primary connection may hold
-     * XGrabServer (e.g. during drag-and-drop), which would self-deadlock a round
-     * trip on the observer connection. Any late BadWindow on xi_dpy is ignored
-     * by xi2_observer_input_cb. */
-    XFlush(dpy);
+    /* Synchronize the primary display connection so the X server processes
+     * CreateWindow(XtWindow(shell)) before the separate XI2 observer connection
+     * sends XISelectEvents for that window. Never XSync(xi_dpy) here: the
+     * primary connection may hold XGrabServer (e.g. during drag-and-drop),
+     * which would deadlock a round trip on xi_dpy, whereas XSync(dpy, False)
+     * operates on the primary connection itself. Guard the observer calls
+     * against any late BadWindow (e.g. rapid realize-and-destroy). */
+    XSync(dpy, False);
     unsigned char mask_bits[2] = {0, 0};
     mask_bits[XM_XI2_EV_BUTTON_PRESS >> 3] |= (unsigned char)(1u << (XM_XI2_EV_BUTTON_PRESS & 7));
     mask_bits[XM_XI2_EV_MOTION >> 3]       |= (unsigned char)(1u << (XM_XI2_EV_MOTION & 7));
@@ -4428,8 +4430,12 @@ _XmXi2InstallShell(Widget shell)
         .mask_len = (int)sizeof(mask_bits),
         .mask = mask_bits,
     };
-    (void)g_pXISelectEvents(xi_dpy, XtWindow(shell), &em, 1);
-    XFlush(xi_dpy);
+    {
+        XErrorHandler prev_eh = XSetErrorHandler(xi2_ignore_xerror);
+        (void)g_pXISelectEvents(xi_dpy, XtWindow(shell), &em, 1);
+        XFlush(xi_dpy);
+        XSetErrorHandler(prev_eh);
+    }
 }
 
 void
@@ -4453,8 +4459,11 @@ _XmXi2DetachDisplay(Display *display)
     if (dead) {
         if (dead->xi_input_id)
             XtRemoveInput(dead->xi_input_id);
-        if (dead->xi_dpy)
+        if (dead->xi_dpy) {
+            XErrorHandler prev_eh = XSetErrorHandler(xi2_ignore_xerror);
             XCloseDisplay(dead->xi_dpy);
+            XSetErrorHandler(prev_eh);
+        }
         XtFree((char *)dead);
     }
 }

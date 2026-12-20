@@ -74,7 +74,7 @@ try:
     flags = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-O2", "-g",
              "-I" + str(prefix / "include"), "-L" + str(prefix / "lib"),
              "-Wl,-rpath," + str(prefix / "lib")]
-    run("compile", ["cc", *flags, source, "-lXm", "-lXt", "-lX11",
+    run("compile", [os.environ.get("CC", "cc"), *flags, source, "-lXm", "-lXt", "-lX11",
                      "-o", binary])
     run("link", ["ldd", binary])
     run("run", ["xvfb-run", "-a", "-s", "-screen 0 1600x1200x24", binary])

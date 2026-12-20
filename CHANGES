@@ -1,3 +1,48 @@
+- `lib/Xm/Scale.c`, `lib/Xm/Accessible.c`, `lib/Xm/ScrolledW.c`,
+  `demos/programs/ckmotif-gallery/Makefile.am`, `Makefile.am`,
+  `.github/workflows/build.yml`, `tests/automated/`,
+  `tests/accessibility/observe_orca.py`, `tests/Toolkit/Im/service.py`,
+  `modernization_plan.md`:
+  - Fix intermittent `BadWindow` (`XInputExtension` minor 46 `XISelectEvents`)
+    abort in `_XmXi2InstallShell()` and `_XmXi2DetachDisplay()`
+    (`lib/Xm/ScrolledW.c`): synchronize the primary connection with
+    `XSync(dpy, False)` before the separate XI2 observer connection calls
+    `XISelectEvents(xi_dpy, XtWindow(shell), ...)` (preventing the observer
+    connection from racing ahead of `CreateWindow`), and guard both
+    `XISelectEvents`/`XFlush` and `XCloseDisplay(xi_dpy)` with
+    `xi2_ignore_xerror` so late asynchronous `BadWindow` replies on `xi_dpy`
+    cannot abort short-lived clients (such as `xdnd-interop-wp50`).
+  - Fix NULL `font_struct` dereference (SIGSEGV) and post-placement extent
+    misalignment in core-font (`!USE_XFT`) `XmScale` (`lib/Xm/Scale.c`):
+    fall back to `XmRenderTableGetDefaultFontExtents` / `XmStringWidth` /
+    `XmStringExtent` when `sw->scale.font_struct == NULL` (such as
+    `XmFONT_IS_FONTSET` render tables), measure `XmStringExtent` before
+    calculating `show_value_x`/`show_value_y` in `ShowValue()`, and fix the
+    inverted `#ifdef USE_XFT` fallback guards in `SetValues` and `Destroy`.
+    Extend `check-modern-scale.c` / `run-modern-scale.py` to test horizontal,
+    vertical (LTR/RTL), `XmNEAR_SLIDER`/`XmNEAR_BORDER`, slider-move erasure,
+    and `XmFONT_IS_FONTSET` value readouts in both Xft and core-font builds.
+  - Fix `XmDialogShell` and `WMShell` accessible title projection in
+    `lib/Xm/Accessible.c`: unparse `XmNdialogTitle` directly from `XmBulletinBoard`
+    dialog children and decode `COMPOUND_TEXT`-encoded `XtNtitle` via
+    `XmbTextPropertyToTextList()` instead of feeding raw ISO-2022 escape bytes
+    to `locale_utf8()` (which previously yielded an empty accessible name for
+    multi-segment or custom-tag non-ASCII titles). Extend
+    `check-accessibility-dialog.c` with multi-segment UTF-8 dialog and
+    `COMPOUND_TEXT` shell title regressions.
+  - Harden CI and headless harnesses: normalize trailing punctuation in
+    `tests/accessibility/observe_orca.py` (`Archive the current document`),
+    preserve `orca.debug` and stderr/stdout logs on failure in
+    `run-accessibility-orca-journey.py` when using a short socket fallback
+    directory, add multiarch `/usr/lib/*-linux-gnu/ibus` helper lookup in
+    `tests/Toolkit/Im/service.py`, export `CXX` in `.github/workflows/build.yml`
+    and respect `CXX`/`CC` env vars in `run-cpp-support-prototype.py` /
+    `run-modern-scale.py`, move generated gallery headers to
+    `nodist_ckmotif_gallery_SOURCES` in
+    `demos/programs/ckmotif-gallery/Makefile.am`, add
+    `docs/gallery-ui-validation.md` to `Makefile.am` `EXTRA_DIST`, and point
+    `modernization_plan.md` WP-08 to the archived record in
+    `docs/bugfix-notes-archive-09.md`.
 - `lib/Xm/Accessible.c`, `tests/automated/check-teaching-tip.c`,
   `tests/automated/run-teaching-tip.py`:
   - Restore `XmTeachingTip` accessibility projection in `lib/Xm/Accessible.c`

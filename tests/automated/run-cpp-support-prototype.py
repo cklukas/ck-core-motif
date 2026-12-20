@@ -14,7 +14,7 @@ import sys
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--prefix", required=True, type=Path)
 parser.add_argument("--out", required=True, type=Path)
-parser.add_argument("--cxx", default="c++")
+parser.add_argument("--cxx", default=os.environ.get("CXX", "c++"))
 parser.add_argument("--sanitize", action="store_true",
                     help="compile and run with AddressSanitizer and UBSan")
 args = parser.parse_args()

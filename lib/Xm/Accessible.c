@@ -8,6 +8,7 @@
 #include <X11/IntrinsicP.h>
 #include <X11/Shell.h>
 #include <X11/StringDefs.h>
+#include <X11/Xatom.h>
 #include <X11/Xutil.h>
 #include <Xm/ArrowB.h>
 #include <Xm/BulletinB.h>
@@ -1407,6 +1408,38 @@ static Boolean native_item_query(XmAccessibility *a, XmAccessibleNode *n, XmAcce
   }
   return True;
 }
+static char *wm_shell_title(Widget w) {
+  String title = NULL;
+  Atom encoding = None;
+  if (!w || !XtIsWMShell(w))
+    return NULL;
+  XtVaGetValues(w, XtNtitle, &title, XtNtitleEncoding, &encoding, NULL);
+  if (!title || !*title)
+    return NULL;
+  if (encoding != None && encoding != XA_STRING) {
+    Display *display = XtDisplay(w);
+    Atom utf8 = display ? XInternAtom(display, "UTF8_STRING", True) : None;
+    if (display != NULL && encoding != utf8) {
+      XTextProperty prop;
+      char **list = NULL;
+      int count = 0;
+      prop.value = (unsigned char *)title;
+      prop.encoding = encoding;
+      prop.format = 8;
+      prop.nitems = strlen(title);
+      if (XmbTextPropertyToTextList(display, &prop, &list, &count) >= Success &&
+          list != NULL) {
+        char *decoded = (count > 0 && list[0] && *list[0])
+                            ? XtNewString(list[0])
+                            : NULL;
+        XFreeStringList(list);
+        if (decoded != NULL)
+          return decoded;
+      }
+    }
+  }
+  return XtNewString(title);
+}
 static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
                              XmAccessibleInfo *i) {
   XmAccessibleNode *n = _XmAccessibilityNode(a, id);
@@ -1467,30 +1500,53 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
   i->role = XmIsDialogShell(w)
                 ? XmACCESSIBLE_DIALOG
                 : (XtIsShell(w) ? XmACCESSIBLE_FRAME : XmACCESSIBLE_PANEL);
-  if (XtIsWMShell(w)) {
-    String title = NULL;
-    XtVaGetValues(w, XtNtitle, &title, NULL);
-    if (title && *title)
-      local = XtNewString(title);
-  }
   if (XmIsDialogShell(w)) {
     WidgetList children = NULL;
     Cardinal count = 0, k;
+    XmString fallback_title = NULL;
     XtVaGetValues(w, XtNchildren, &children, XtNnumChildren, &count, NULL);
     for (k = 0; k < count; ++k) {
-      if (children[k] && XtIsManaged(children[k]) &&
-          XmIsBulletinBoard(children[k])) {
-        unsigned char style = XmDIALOG_MODELESS;
-        XtVaGetValues(children[k], XmNdialogStyle, &style, NULL);
-        if (style == XmDIALOG_PRIMARY_APPLICATION_MODAL ||
-            style == XmDIALOG_FULL_APPLICATION_MODAL ||
-            style == XmDIALOG_SYSTEM_MODAL) {
-          i->states |= XmACCESSIBLE_STATE(16); /* modal */
-          break;
+      if (children[k] && XmIsBulletinBoard(children[k])) {
+        XmString dialog_title = NULL;
+        Boolean managed = XtIsManaged(children[k]);
+        XtVaGetValues(children[k], XmNdialogTitle, &dialog_title, NULL);
+        if (managed) {
+          unsigned char style = XmDIALOG_MODELESS;
+          XtVaGetValues(children[k], XmNdialogStyle, &style, NULL);
+          if (style == XmDIALOG_PRIMARY_APPLICATION_MODAL ||
+              style == XmDIALOG_FULL_APPLICATION_MODAL ||
+              style == XmDIALOG_SYSTEM_MODAL)
+            i->states |= XmACCESSIBLE_STATE(16); /* modal */
+          if (!local && dialog_title != NULL) {
+            local = XmStringUnparse(dialog_title, NULL, XmCHARSET_TEXT,
+                                    XmCHARSET_TEXT, NULL, 0, XmOUTPUT_ALL);
+            if (local && !*local) {
+              XtFree(local);
+              local = NULL;
+            }
+          }
+          if (dialog_title != NULL)
+            XmStringFree(dialog_title);
+        } else if (fallback_title == NULL && dialog_title != NULL) {
+          fallback_title = dialog_title;
+        } else if (dialog_title != NULL) {
+          XmStringFree(dialog_title);
         }
       }
     }
+    if (!local && fallback_title != NULL) {
+      local = XmStringUnparse(fallback_title, NULL, XmCHARSET_TEXT,
+                              XmCHARSET_TEXT, NULL, 0, XmOUTPUT_ALL);
+      if (local && !*local) {
+        XtFree(local);
+        local = NULL;
+      }
+    }
+    if (fallback_title != NULL)
+      XmStringFree(fallback_title);
   }
+  if (!local && XtIsWMShell(w))
+    local = wm_shell_title(w);
   if (XtIsShell(w) && active_shell(a) == w)
     i->states |= XmACCESSIBLE_STATE(1); /* active: actual WM/input ownership */
   i->states |= XmACCESSIBLE_STATE(30);

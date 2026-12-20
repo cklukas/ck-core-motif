@@ -651,9 +651,10 @@ results are reviewed, and there is an explicit go/no-go decision for WP-09.
 OO object model.
 
 **Status (2026-10-24; reconciled 2026-12-19):** the public design proposal and
-explicit decision are recorded in `docs/cpp-support-library-proposal.md`. The
-consumer-only prototype received a GO decision, and the installed WP-09
-release gate subsequently passed (see WP-09 below).
+explicit decision are archived in `docs/bugfix-notes-archive-09.md`
+(`cpp-support-library-proposal.md`). The consumer-only prototype received a GO
+decision, and the installed WP-09 release gate subsequently passed (see WP-09
+below).
 
 ### WP-09: Optional C++ support-library release
 

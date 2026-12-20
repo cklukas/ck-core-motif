@@ -141,8 +141,10 @@ try:
     receipt["packages"] = command(["dpkg-query", "-W", "-f=${binary:Package} ${Version}\n",
         "ibus", "ibus-m17n", "ibus-data", "libm17n-0", "m17n-db", "libx11-6", "xdotool"])
     def locate_helper(name):
-        for directory in ("/usr/libexec", "/usr/lib/ibus"):
-            candidate = Path(directory) / name
+        dirs = [Path("/usr/libexec"), Path("/usr/lib/ibus")]
+        dirs.extend(sorted(Path("/usr/lib").glob("*-linux-gnu/ibus")))
+        for directory in dirs:
+            candidate = directory / name
             if candidate.is_file():
                 return candidate
         raise FileNotFoundError(f"IBus helper not found: {name}")

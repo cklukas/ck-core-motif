@@ -423,7 +423,7 @@ finally:
            'Document editor text','Hello é 中 🙂','selected','Document choices List with 3 items',
            'Alpha','Beta','fileMenu menu','Open document','expanded','collapsed',
            'Zoom level horizontal scroll bar','contextMenu menu','Copy item','Rename item',
-           'Confirm archive dialog','Archive the current document?']
+           'Confirm archive dialog','Archive the current document']
  record['required_utterances']={phrase:phrase.casefold() in speech for phrase in expected}
  record['synthesis_connected']=any('SPEECH DISPATCHER: Speaking' in line for line in record['utterances'])
  record['unaccepted_scope']=['complete List/Menu semantics across desktop/application shells',

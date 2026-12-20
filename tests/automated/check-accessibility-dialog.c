@@ -2,6 +2,8 @@
 #include <Xm/Accessible.h>
 #include <Xm/MessageB.h>
 #include <Xm/Xm.h>
+#include <Xm/XmP.h>
+#include <locale.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -36,6 +38,8 @@ int main(int argc, char **argv)
     XmAccessibleId dialog_id, message_id, ok_id;
     size_t i;
 
+    setlocale(LC_ALL, "C.UTF-8");
+    XtSetLanguageProc(NULL, NULL, NULL);
     shell = XtVaAppInitialize(&app, "AccessibilityDialogRegression", NULL, 0,
                               &argc, argv, NULL, NULL);
     XtRealizeWidget(shell);
@@ -80,6 +84,50 @@ int main(int argc, char **argv)
         XmAccessibleInfoClear(&info);
         CHECK(XmAccessibilityAction(accessibility, ok_id, 0));
         CHECK(!XtIsManaged(dialog));
+        XtDestroyWidget(dialog);
+    }
+
+    /* Multi-segment/custom-tag non-ASCII XmNdialogTitle must not collapse to ""
+     * when XmeSetWMShellTitle encodes XtNtitle as COMPOUND_TEXT. */
+    {
+        XmString part1 = XmStringCreate("Confirmer ", "hdr");
+        XmString part2 = XmStringCreateLocalized("— é 中");
+        XmString multi = XmStringConcat(part1, part2);
+        XmString msg = XmStringCreateLocalized("Vérifier les détails.");
+        XmAccessibleId shell_id, dialog_shell_id;
+        XmStringFree(part1);
+        XmStringFree(part2);
+
+        XmeSetWMShellTitle(multi, shell);
+        shell_id = XmAccessibilityWidget(accessibility, shell);
+        CHECK(shell_id != XmACCESSIBLE_NONE);
+        CHECK(XmAccessibilityQuery(accessibility, shell_id, &info));
+        CHECK(info.role == XmACCESSIBLE_FRAME && info.name != NULL &&
+              strcmp(info.name, "Confirmer — é 中") == 0);
+        XmAccessibleInfoClear(&info);
+
+        dialog = XmCreateInformationDialog(shell, "multiTitleDialog", NULL, 0);
+        XtVaSetValues(dialog, XmNdialogTitle, multi, XmNmessageString, msg,
+                      XmNdialogStyle, XmDIALOG_PRIMARY_APPLICATION_MODAL, NULL);
+        XmStringFree(multi);
+        XmStringFree(msg);
+        XtManageChild(dialog);
+        XmAccessibilityRefresh(accessibility);
+        dialog_shell_id = XmAccessibilityWidget(accessibility, XtParent(dialog));
+        CHECK(dialog_shell_id != XmACCESSIBLE_NONE);
+        CHECK(XmAccessibilityQuery(accessibility, dialog_shell_id, &info));
+        CHECK(info.role == XmACCESSIBLE_DIALOG &&
+              (info.states & XmACCESSIBLE_STATE(16)) != 0 &&
+              info.name != NULL &&
+              strcmp(info.name, "Confirmer — é 中") == 0);
+        XmAccessibleInfoClear(&info);
+        XtUnmanageChild(dialog);
+        CHECK(XmAccessibilityQuery(accessibility, dialog_shell_id, &info));
+        CHECK(info.role == XmACCESSIBLE_DIALOG &&
+              (info.states & XmACCESSIBLE_STATE(16)) == 0 &&
+              info.name != NULL &&
+              strcmp(info.name, "Confirmer — é 中") == 0);
+        XmAccessibleInfoClear(&info);
         XtDestroyWidget(dialog);
     }
 

@@ -1486,8 +1486,7 @@ SetValues(
 	    if (!XmeRenderTableGetDefaultFont(new_w->scale.font_list,
 					      &new_w->scale.font_struct))
 	        new_w->scale.font_struct = NULL;
-#ifdef USE_XFT
-        /* TODO: should it be ifndef? */
+#ifndef USE_XFT
 	} else {
 	    new_w->scale.font_struct =
 		XLoadQueryFont(XtDisplay(new_w), XmDEFAULT_FONT);
@@ -1629,7 +1628,7 @@ Destroy(
 
     XtReleaseGC ((Widget) sw, sw->scale.foreground_GC);
 
-#ifdef USE_XFT
+#ifndef USE_XFT
     if (sw->scale.font_list == NULL && sw->scale.font_struct != NULL)
 	XFreeFont (XtDisplay (sw), sw->scale.font_struct);
 #endif
@@ -1886,6 +1885,12 @@ ValueTroughHeight(
 	    }
 	
     if (sw->scale.show_value) {
+	if (sw->scale.font_struct == NULL) {
+	    int ret_val = 0;
+	    XmRenderTableGetDefaultFontExtents(sw->scale.font_list,
+					       &ret_val, NULL, NULL);
+	    return ScaleBoundedDimension(ret_val);
+	}
 	GET_MAX(tmp_max, sw->scale.maximum) ;
 	GET_MAX(tmp_min, sw->scale.minimum) ;
 	result = MAX(tmp_min, tmp_max);
@@ -1928,6 +1933,12 @@ ValueTroughAscent(
 	    }
 	
     if (sw->scale.show_value) {
+	if (sw->scale.font_struct == NULL) {
+	    int ret_val = 0;
+	    XmRenderTableGetDefaultFontExtents(sw->scale.font_list,
+					       NULL, &ret_val, NULL);
+	    return ScaleBoundedDimension(ret_val);
+	}
 	GET_MAX(tmp_max, sw->scale.maximum) ;
 	GET_MAX(tmp_min, sw->scale.minimum) ;
 	result = MAX(tmp_min, tmp_max);
@@ -1970,6 +1981,12 @@ ValueTroughDescent(
 	    }
 	
     if (sw->scale.show_value) {
+	if (sw->scale.font_struct == NULL) {
+	    int ret_val = 0;
+	    XmRenderTableGetDefaultFontExtents(sw->scale.font_list,
+					       NULL, NULL, &ret_val);
+	    return ScaleBoundedDimension(ret_val);
+	}
 	GET_MAX(tmp_max, sw->scale.maximum) ;
 	GET_MAX(tmp_min, sw->scale.minimum) ;
 	result = MAX(tmp_min, tmp_max);
@@ -2016,10 +2033,17 @@ ValueTroughWidth(
 	else\
 	    snprintf(buff, sizeof(buff), "%d", max_or_min_value);\
 	    \
-	XTextExtents(sw->scale.font_struct, buff, strlen(buff),\
-		     &direction, &ascent, &descent, &overall_return);\
-	    \
+	if (sw->scale.font_struct != NULL) {\
+	    XTextExtents(sw->scale.font_struct, buff, strlen(buff),\
+			 &direction, &ascent, &descent, &overall_return);\
 	    tmp = overall_return.rbearing - overall_return.lbearing;\
+	} else if (sw->scale.font_list != NULL) {\
+	    XmString tmp_str = XmStringCreateLocalized(buff);\
+	    tmp = tmp_str ? XmStringWidth(sw->scale.font_list, tmp_str) : 0;\
+	    XmStringFree(tmp_str);\
+	} else {\
+	    tmp = 0;\
+	}\
 	    }
 #endif
 	
@@ -3003,7 +3027,7 @@ ShowValue(
     if (sw->scale.font_list == NULL)
         return;
 #else
-    if (sw->scale.font_struct == NULL)
+    if (sw->scale.font_struct == NULL && sw->scale.font_list == NULL)
         return;
 #endif
     
@@ -3068,10 +3092,28 @@ ShowValue(
 		  &width, &height);
     XmStringFree(tmp_str);
 #else
-    XTextExtents (sw->scale.font_struct, buffer, buffer_length,
-		  &direction, &height, &descent, &width_return);
-    width = width_return.rbearing - width_return.lbearing;
-    height += descent;
+    XmString value_str = sw->scale.font_list ? XmStringCreateLocalized(buffer) : NULL;
+    if (sw->scale.font_struct != NULL) {
+	XTextExtents (sw->scale.font_struct, buffer, buffer_length,
+		      &direction, &height, &descent, &width_return);
+	width = width_return.rbearing - width_return.lbearing;
+	height += descent;
+    } else {
+	memset(&width_return, 0, sizeof(width_return));
+	width = 0;
+	height = 0;
+    }
+    if (value_str != NULL) {
+	Dimension str_w = 0, str_h = 0;
+	XmStringExtent(sw->scale.font_list, value_str, &str_w, &str_h);
+	if (sw->scale.font_struct == NULL || (int)str_w > width) {
+	    width = (int)ScaleBoundedDimension(str_w);
+	    width_return.lbearing = 0;
+	    width_return.rbearing = width > SHRT_MAX ? SHRT_MAX : (short)width;
+	}
+	if (sw->scale.font_struct == NULL || (int)str_h > height)
+	    height = (int)ScaleBoundedDimension(str_h);
+    }
 #endif
 
     width = ScaleBoundedDimension(width);
@@ -3178,31 +3220,17 @@ ShowValue(
 		    NULL);
     XmStringFree(tmp_str);
 #else
-    /* Keep the legacy XFontStruct metrics above, but use the Motif render
-     * table for the actual draw whenever one is available.  The old direct
-     * XDrawImageString path bypassed compound-string conversion and rendered
-     * locale text as raw bytes. */
-    if (sw->scale.font_list) {
-	XmString value = XmStringCreateLocalized(buffer);
-	if (value) {
-	    Dimension str_w = 0, str_h = 0;
-	    XmStringExtent(sw->scale.font_list, value, &str_w, &str_h);
-	    if (str_w > width) {
-		width = ScaleBoundedDimension(str_w);
-		sw->scale.show_value_width = width;
-	    }
-	    if (str_h > height) {
-		height = ScaleBoundedDimension(str_h);
-		sw->scale.show_value_height = height;
-	    }
-	    XmStringDraw(XtDisplay(sw), XtWindow(sw), sw->scale.font_list,
-			  value, sw->scale.foreground_GC,
-			  sw->scale.show_value_x, sw->scale.show_value_y,
-			  width, XmALIGNMENT_CENTER,
-			  sw->manager.string_direction, NULL);
-	    XmStringFree(value);
-	}
-    } else {
+    /* Keep the legacy XFontStruct metrics above when available, but measure
+     * and draw through the Motif render table whenever one is present so
+     * FontSet and locale compound-string readouts stay aligned and unclipped. */
+    if (value_str != NULL) {
+	XmStringDraw(XtDisplay(sw), XtWindow(sw), sw->scale.font_list,
+		      value_str, sw->scale.foreground_GC,
+		      sw->scale.show_value_x, sw->scale.show_value_y,
+		      width, XmALIGNMENT_CENTER,
+		      sw->manager.string_direction, NULL);
+	XmStringFree(value_str);
+    } else if (sw->scale.font_struct != NULL) {
 	XDrawImageString(XtDisplay(sw), XtWindow(sw),
 			 sw->scale.foreground_GC, x, y, buffer, buffer_length);
     }

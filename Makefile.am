@@ -160,7 +160,7 @@ EXTRA_DIST += README.md ABI.md ckdocs.yml scripts/build-docs.py \
               docs/maintenance-overview.md docs/mwm-overview.md \
               docs/modern-gallery-work-plan.md docs/modern-gallery-manifest.md \
               docs/modern-gallery-manifest.json docs/modern-gallery.md \
-              docs/modern-gallery-components.md \
+              docs/modern-gallery-components.md docs/gallery-ui-validation.md \
               tests/automated/generate-gallery-catalogue.py \
               tests/automated/check-gallery-manifest.py \
               tests/automated/check-gallery-source.py \

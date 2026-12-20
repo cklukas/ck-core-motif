@@ -3,8 +3,10 @@
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
 #include <Xm/XmAll.h>
+#include <Xm/ScaleP.h>
 #include <Xm/ScrollBarP.h>
 #include <Xm/Appearance.h>
+#include <locale.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -89,8 +91,55 @@ static void pointer(Widget w,const char *action,int type,int x,int y) {
     e.xbutton.button=Button1;e.xbutton.x=x;e.xbutton.y=y;e.xbutton.x_root=rx;e.xbutton.y_root=ry;e.xbutton.same_screen=True;
     XtCallActionProc(w,action,&e,NULL,0);
 }
+static void check_scale_value_readout(Widget scale, const char *label) {
+    XmScaleWidget sw = (XmScaleWidget)scale;
+    Widget sb = scrollbar(scale);
+    Dimension w = 0, h = 0, sb_w = 0, sb_h = 0;
+    Position sb_x = 0, sb_y = 0;
+    Pixel bg = 0;
+    XImage *img;
+    unsigned ink_val = 0, ink_ghost = 0;
+    CHECK(sb != NULL && XtIsRealized(scale));
+    XtVaGetValues(scale, XmNwidth, &w, XmNheight, &h, XmNbackground, &bg, NULL);
+    XtVaGetValues(sb, XmNx, &sb_x, XmNy, &sb_y, XmNwidth, &sb_w, XmNheight, &sb_h, NULL);
+    Position vx = sw->scale.show_value_x;
+    Position vy = sw->scale.show_value_y;
+    Dimension vw = sw->scale.show_value_width;
+    Dimension vh = sw->scale.show_value_height;
+    int overlap_x = (vx < sb_x + (int)sb_w) && (sb_x < vx + (int)vw);
+    int overlap_y = (vy < sb_y + (int)sb_h) && (sb_y < vy + (int)vh);
+    if (vw == 0 || vh == 0 || (overlap_x && overlap_y)) {
+        fprintf(stderr, "FAIL scale value %s: size=%ux%u sb=(%d,%d %ux%u) val=(%d,%d %ux%u)\n",
+                label, w, h, sb_x, sb_y, sb_w, sb_h, vx, vy, vw, vh);
+        exit(1);
+    }
+    img = XGetImage(XtDisplay(scale), XtWindow(scale), 0, 0, w, h, AllPlanes, ZPixmap);
+    CHECK(img != NULL);
+    for (int py = 0; py < (int)h; ++py) {
+        for (int px = 0; px < (int)w; ++px) {
+            if (px >= sb_x && px < sb_x + (int)sb_w && py >= sb_y && py < sb_y + (int)sb_h)
+                continue;
+            if (XGetPixel(img, px, py) != bg) {
+                /* Allow 1px ascent/baseline tolerance around show_value box for Xft/core metrics. */
+                if (px >= vx - 1 && px <= vx + (int)vw && py >= vy - 2 && py <= vy + (int)vh + 1)
+                    ++ink_val;
+                else
+                    ++ink_ghost;
+            }
+        }
+    }
+    XDestroyImage(img);
+    if (ink_val == 0 || ink_ghost != 0) {
+        fprintf(stderr, "FAIL scale value pixels %s: ink_val=%u ink_ghost=%u val=(%d,%d %ux%u) sb=(%d,%d %ux%u)\n",
+                label, ink_val, ink_ghost, vx, vy, vw, vh, sb_x, sb_y, sb_w, sb_h);
+        exit(1);
+    }
+    ++cases;
+}
 int main(int argc,char **argv) {
     XtAppContext app;Display *d;double scales[]={1,1.5,2};
+    setlocale(LC_ALL, "C.UTF-8");
+    XtSetLanguageProc(NULL, NULL, NULL);
     XtToolkitInitialize();app=XtCreateApplicationContext();d=XtOpenDisplay(app,NULL,"scaleVisual","ScaleVisual",NULL,0,&argc,argv);CHECK(d);
     for(int scale=0;scale<3;++scale)for(int dark=0;dark<2;++dark)for(int horizontal=0;horizontal<2;++horizontal)for(int reverse=0;reverse<2;++reverse) {
         CHECK(XmSetDisplayScaleOverride(d,scales[scale]));CHECK(XmApplyAppearanceProfile(d,XmAPPEARANCE_CLASSIC));
@@ -241,6 +290,83 @@ int main(int argc,char **argv) {
         ++cases;
     }
     XtDestroyWidget(dpi_shell);drain(app,d);XFreeFont(d,font);
+
+    /* Exercise horizontal, vertical (LTR/RTL), NEAR_SLIDER/NEAR_BORDER, and
+     * XmFONT_IS_FONTSET value readouts across slider moves without overlap,
+     * ghost pixels, or null font_struct dereference in core-font builds. */
+    {
+        CHECK(XmSetDisplayScaleOverride(d, 1.0));
+        CHECK(XmApplyAppearanceProfile(d, XmAPPEARANCE_MODERN_LIGHT));
+        Widget vshell = XtAppCreateShell("scaleValues", "ScaleValues",
+                                         applicationShellWidgetClass, d, NULL, 0);
+        Widget vrc = XtVaCreateManagedWidget("vrc", xmRowColumnWidgetClass, vshell,
+                                             XmNorientation, XmHORIZONTAL,
+                                             XmNspacing, 16, NULL);
+        Arg rargs[2];
+        XtSetArg(rargs[0], XmNfontName, "-*-helvetica-bold-r-normal--18-*-*-*-*-*-*-*,fixed,*");
+        XtSetArg(rargs[1], XmNfontType, XmFONT_IS_FONTSET);
+        XmRendition rend = XmRenditionCreate(vshell, XmFONTLIST_DEFAULT_TAG, rargs, 2);
+        CHECK(rend != NULL);
+        XmRenderTable fs_rt = XmRenderTableAddRenditions(NULL, &rend, 1, XmMERGE_NEW);
+        XmRenditionFree(rend);
+        CHECK(fs_rt != NULL);
+
+        Widget h_slider = XtVaCreateManagedWidget("h_slider", xmScaleWidgetClass, vrc,
+            XmNorientation, XmHORIZONTAL, XmNshowValue, XmNEAR_SLIDER,
+            XmNminimum, 0, XmNmaximum, 1000, XmNdecimalPoints, 1, XmNvalue, 517,
+            XmNscaleWidth, 200, NULL);
+        Widget h_border = XtVaCreateManagedWidget("h_border", xmScaleWidgetClass, vrc,
+            XmNorientation, XmHORIZONTAL, XmNshowValue, XmNEAR_BORDER,
+            XmNminimum, 0, XmNmaximum, 1000, XmNdecimalPoints, 1, XmNvalue, 517,
+            XmNscaleWidth, 200, NULL);
+        Widget v_slider = XtVaCreateManagedWidget("v_slider", xmScaleWidgetClass, vrc,
+            XmNorientation, XmVERTICAL, XmNshowValue, XmNEAR_SLIDER,
+            XmNminimum, 0, XmNmaximum, 1000, XmNdecimalPoints, 1, XmNvalue, 517,
+            XmNscaleHeight, 200, NULL);
+        Widget v_border = XtVaCreateManagedWidget("v_border", xmScaleWidgetClass, vrc,
+            XmNorientation, XmVERTICAL, XmNshowValue, XmNEAR_BORDER,
+            XmNminimum, 0, XmNmaximum, 1000, XmNdecimalPoints, 1, XmNvalue, 517,
+            XmNscaleHeight, 200, NULL);
+        Widget h_fs = XtVaCreateManagedWidget("h_fs", xmScaleWidgetClass, vrc,
+            XmNorientation, XmHORIZONTAL, XmNshowValue, XmNEAR_SLIDER,
+            XmNrenderTable, fs_rt, XmNminimum, 0, XmNmaximum, 1000,
+            XmNdecimalPoints, 1, XmNvalue, 517, XmNscaleWidth, 220, NULL);
+        Widget v_fs = XtVaCreateManagedWidget("v_fs", xmScaleWidgetClass, vrc,
+            XmNorientation, XmVERTICAL, XmNshowValue, XmNEAR_SLIDER,
+            XmNrenderTable, fs_rt, XmNminimum, 0, XmNmaximum, 1000,
+            XmNdecimalPoints, 1, XmNvalue, 517, XmNscaleHeight, 220, NULL);
+        Widget v_rtl = XtVaCreateManagedWidget("v_rtl", xmScaleWidgetClass, vrc,
+            XmNorientation, XmVERTICAL, XmNshowValue, XmNEAR_SLIDER,
+            XmNlayoutDirection, XmRIGHT_TO_LEFT, XmNrenderTable, fs_rt,
+            XmNminimum, 0, XmNmaximum, 1000, XmNdecimalPoints, 1, XmNvalue, 517,
+            XmNscaleHeight, 220, NULL);
+
+        XtRealizeWidget(vshell);
+        drain(app, d);
+        check_scale_value_readout(h_slider, "h_slider@517");
+        check_scale_value_readout(h_border, "h_border@517");
+        check_scale_value_readout(v_slider, "v_slider@517");
+        check_scale_value_readout(v_border, "v_border@517");
+        check_scale_value_readout(h_fs, "h_fontset@517");
+        check_scale_value_readout(v_fs, "v_fontset@517");
+        check_scale_value_readout(v_rtl, "v_rtl_fontset@517");
+
+        XmScaleSetValue(h_slider, 123);
+        XmScaleSetValue(v_slider, 123);
+        XmScaleSetValue(h_fs, 888);
+        XmScaleSetValue(v_fs, 111);
+        XmScaleSetValue(v_rtl, 999);
+        drain(app, d);
+        check_scale_value_readout(h_slider, "h_slider@123");
+        check_scale_value_readout(v_slider, "v_slider@123");
+        check_scale_value_readout(h_fs, "h_fontset@888");
+        check_scale_value_readout(v_fs, "v_fontset@111");
+        check_scale_value_readout(v_rtl, "v_rtl_fontset@999");
+
+        XmRenderTableFree(fs_rt);
+        XtDestroyWidget(vshell);
+        drain(app, d);
+    }
 
     /* Verify XmColorObj modern surface harmonization and XmForm geometry refresh
      * for XmScale, standalone XmScrollBar, and List-backed XmScrolledWindow in a
