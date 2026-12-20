@@ -1245,23 +1245,20 @@ expansion behavior without altering `XmTree`, `XmOutline` or `XmContainer`.
 **Complete when:** the new view passes its installed-prefix model, interaction
 and accessibility suite, and existing hierarchy widgets are unchanged.
 
-**Status (2026-10-25):** the additive `XmTreeView` is implemented with a
-bounded flat node model (maximum 4096 nodes), copied labels, opaque stable IDs,
-validated parent/child relationships, deterministic expansion and selection,
-finite visible rows, wheel/top-row scrolling, RTL keyboard behavior and a
-tree accessibility summary.  The installed-prefix fixture covers malformed
-model rejection, mutation, expansion/selection callbacks, bounded scrolling
-and accessibility; lazy retrieval and general virtualization remain deferred.
-
-**Status (2026-12-20):** additive synchronous lazy child-retrieval support is
-now implemented in `lib/Xm/TreeView.h` / `lib/Xm/TreeView.c`
-(`XmTreeViewSetLazyProvider`, `XmTreeViewIsLazy`, `XmTreeViewInvalidateNode`,
-`XmTreeViewReloadNode`, `XmTreeViewIsNodeLoaded`,
+**Status (2026-12-20):** **Complete** (including synchronous lazy retrieval;
+unbounded general virtualization remains out of scope).  The additive
+`XmTreeView` provides a bounded flat node model (maximum 4096 nodes) with
+copied labels, opaque stable IDs, validated parent/child relationships,
+deterministic expansion and selection, finite visible rows, wheel/top-row
+scrolling, RTL keyboard behavior, and a tree accessibility summary, plus
+additive synchronous lazy child-retrieval support in `lib/Xm/TreeView.h` /
+`lib/Xm/TreeView.c` (`XmTreeViewSetLazyProvider`, `XmTreeViewIsLazy`,
+`XmTreeViewInvalidateNode`, `XmTreeViewReloadNode`, `XmTreeViewIsNodeLoaded`,
 `XmTreeViewGetVisibleRowCount`) using an internal ABI-9-preserving side-table
 (leaving `TreeViewP.h` unchanged), open-addressing ID index, cached visible-row
 table, transactional root/branch/reload fetches up to 65,536 direct children
 and 262,144 loaded nodes, and installed-prefix hardening + ASan/UBSan coverage
-(`tests/automated/run-tree-view-lazy.py`, 146 checks).
+(`tests/automated/run-tree-view-lazy.py`, 168 checks).
 
 ### WP-26: Calendar, DatePicker and TimePicker
 
@@ -1419,30 +1416,23 @@ recorded no-go decision.
 the individual layout packages below or retain the prior no-go result.  A
 negative decision is a complete result.
 
-**Status (2026-10-25):** the requirements corpus is documented from the
-qualified WP-10/WP-11 installed consumer and its deterministic no-op control.
-Stack, Flex/Flow, and Grid each have an independent **no-go** decision because
-no reproducible consumer requirement exceeds the existing `XmForm`,
-`XmRowColumn`, `XmPanedWindow`, and container composition contracts.  Reopen
-criteria require geometry, resize, mutation, reentrancy, RTL, focus,
-accessibility, and Xt-negotiation evidence from an installed consumer.
-
-**Status (2026-12-20, reopened — go):** real desktop and component-gallery
-application layouts (nested tool/action rows, responsive wrapping tag and
-control strips, dense multi-track forms/dashboards, layered overlays/badges,
-keyboard-operable two-pane splits, and multi-region application shells) justify
-reopening WP-30 through WP-33 as a small, strictly additive, opt-in family of
-six `XmManager` constraint classes: `XmStackLayout` (WP-30), `XmFlexLayout`
-with documented FlowLayout wrapping configuration (WP-31), `XmGridLayout`
-(WP-32), and `XmOverlayLayout`, `XmSplitLayout`, `XmDockLayout` (WP-33).  The
-reopened contract enforces every original WP-29 guardrail: zero changes to
-`XmForm`, `XmRowColumn`, `XmPanedWindow`, or existing ABI 9 records; no CSS
-string parsing, no implicit layout mutation, no global measurement caches, and
-no private child record inspection; a compact shared Motif resource vocabulary
-(`XmNorientation`, `XmNspacing`, `XmNmarginWidth`, `XmNmarginHeight`,
-`XmNlayoutDirection`, plus prefixed manager/constraint resources); and full
-installed-prefix, ASan/UBSan, RTL, focus, accessibility, resize-storm, dynamic
-mutation, and callback-destruction qualification for each manager.
+**Status (2026-12-20, reopened — go, superseding the initial 2026-10-25 no-go):**
+real desktop and component-gallery application layouts (nested tool/action rows,
+responsive wrapping tag and control strips, dense multi-track forms/dashboards,
+layered overlays/badges, keyboard-operable two-pane splits, and multi-region
+application shells) justified reopening WP-30 through WP-33 as a small, strictly
+additive, opt-in family of six `XmManager` constraint classes: `XmStackLayout`
+(WP-30), `XmFlexLayout` with documented FlowLayout wrapping configuration
+(WP-31), `XmGridLayout` (WP-32), and `XmOverlayLayout`, `XmSplitLayout`,
+`XmDockLayout` (WP-33).  The reopened contract enforces every original WP-29
+guardrail: zero changes to `XmForm`, `XmRowColumn`, `XmPanedWindow`, or existing
+ABI 9 records; no CSS string parsing, no implicit layout mutation, no global
+measurement caches, and no private child record inspection; a compact shared
+Motif resource vocabulary (`XmNorientation`, `XmNspacing`, `XmNmarginWidth`,
+`XmNmarginHeight`, `XmNlayoutDirection`, plus prefixed manager/constraint
+resources); and full installed-prefix, ASan/UBSan, RTL, focus, accessibility,
+resize-storm, dynamic mutation, and callback-destruction qualification for each
+manager.
 
 ### WP-30: StackLayout
 
@@ -1465,10 +1455,6 @@ without changing `XmRowColumn` defaults or Form attachments.
 
 **Complete when:** StackLayout passes its installed geometry and lifecycle
 suite while equivalent existing `XmRowColumn` fixtures remain unchanged.
-
-**Status (2026-10-25):** deferred as **no-go**.  WP-29 found no installed
-consumer requirement that exceeds existing `XmRowColumn` composition; reopen
-only with the geometry, focus and accessibility evidence listed there.
 
 **Status (2026-12-20):** **Complete.**  Reopened under the 2026-12-20 WP-29 go
 decision and implemented as the additive `XmStackLayout` manager
@@ -1508,10 +1494,6 @@ and optional wrapping, without claiming browser-compatible CSS Flexbox.
 documented difference from CSS/browser layout; FlowLayout is a documented
 configuration or is deferred rather than shipped as a duplicate class.
 
-**Status (2026-10-25):** deferred as **no-go** with WP-29's independent
-Flex/Flow decision.  No browser-style layout contract is introduced without a
-new installed-client corpus and an explicit go decision.
-
 **Status (2026-12-20):** **Complete.**  Reopened under the 2026-12-20 WP-29 go
 decision and implemented as the additive `XmFlexLayout` manager
 (`lib/Xm/FlexLayout.h`, `FlexLayoutP.h`, `FlexLayout.c`, `docs/flex-layout.md`)
@@ -1549,10 +1531,6 @@ storms and callback/destruction reentrancy against an installed prefix.
 
 **Complete when:** GridLayout's constraints and failure behavior are documented
 and its fixtures prove that existing Form geometry is unaffected.
-
-**Status (2026-10-25):** deferred as **no-go** with WP-29's independent Grid
-decision.  The toolkit retains existing Form, RowColumn and container
-composition until a measured requirement justifies a new manager.
 
 **Status (2026-12-20):** **Complete.**  Reopened under the 2026-12-20 WP-29 go
 decision and implemented as the additive `XmGridLayout` manager
@@ -1592,10 +1570,6 @@ geometry negotiation, accessibility and destruction/reentrancy.
 **Complete when:** each approved manager passes its own installed-prefix suite.
 Unjustified managers remain deferred rather than becoming a broad layout
 framework.
-
-**Status (2026-10-25):** deferred as **no-go**.  WP-29 did not justify Overlay,
-Split or Dock as a generic family; reopening requires an individual evidence-
-backed contract and installed consumer fixture.
 
 **Status (2026-12-20):** **Complete.**  Reopened under the 2026-12-20 WP-29 go
 decision and implemented as three independent additive `XmManager` classes:

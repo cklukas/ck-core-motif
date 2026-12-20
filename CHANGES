@@ -1,3 +1,18 @@
+- `.github/workflows/build.yml`, `docs/ci.md`, `modernization_plan.md`:
+  - Add `wayland-simd-multihead` (`debian:trixie` container, `arm64` + `x86_64`)
+    exercising `run-wayland-render-simd.py`, `run-xlibre-multihead.py`, and
+    `run-wayland-backend.py` without Ubuntu 24.04 `libxcb`/`labwc` skips.
+  - Add `tsan-prefix` (`debian:trixie` container, `arm64` + `x86_64`) building
+    with `--enable-sanitizers=thread --enable-wayland --enable-hardening` and
+    running `run-wayland-backend.py --sanitizers thread` plus TSan-instrumented
+    installed-prefix widget/layout suites.
+  - Add `macos-xquartz` (`macos-15`, Apple Clang, XQuartz + matched
+    `libXft-2.3.9`) building with `--enable-hardening` and running
+    `run-modern-c-portability.py` plus the 11 installed-prefix Xvfb suites.
+  - Add `toolbar` and `libglib2.0-bin` to `sanitized-prefix` (ASan+UBSan).
+  - Remove superseded 2026-10-25 "deferred"/"no-go" lines above the completed
+    2026-12-20 status blocks for WP-25 and WP-29–WP-33 in
+    `modernization_plan.md`.
 - `lib/Xm/Toolbar.c`, `lib/Xm/SplitLayout.c`, `lib/Xm/OverlayLayout.c`,
   `lib/Xm/Accessible.c`, `lib/Xm/DropSMgr.c`, `lib/Xm/GeoUtils.c`,
   `lib/Xm/TextStrSo.c`, `lib/Xm/WaylandX11Server.c`,

@@ -92,11 +92,52 @@ The `sanitized-prefix` job runs on `arm64` (`ubuntu-24.04-arm`) and `x86_64`
 isolated sanitized prefix and exercises the 5 Clang ASan+UBSan parser-bounds
 suites (`run-xmstring-stream-bounds.py`, `run-resconvert-list-bounds.py`,
 `run-mrm-literal-bounds.py`, `run-mrm-icon-bounds.py`,
-`run-mrm-value-bounds.py`), `run-wsm-wire-validation.py`, and 31 installed
+`run-mrm-value-bounds.py`), `run-wsm-wire-validation.py`, and 42 installed
 ASan+UBSan suites covering accessibility, DnD/clipboard, dialog icon precedence,
-and core widget regressions (`UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`,
+`XmToolbar`, additive widgets/models, modern layout managers, and core widget
+regressions (`UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`,
 `ASAN_OPTIONS=halt_on_error=1:detect_leaks=0` for X11/Fontconfig/Xt external
 exit allocations).
+
+## Native Wayland, SIMD renderer, and 2-CRTC multihead matrix
+
+The `wayland-simd-multihead` job runs inside a `debian:trixie` (Debian 13)
+container on both `arm64` (`ubuntu-24.04-arm`) and `x86_64` (`ubuntu-24.04`)
+where `libxcb >= 1.16`, `wayland-protocols >= 1.44`, and `labwc >= 0.8` are
+available (eliminating the skips seen on Ubuntu 24.04). It builds CK Core Motif
+with `--enable-wayland --enable-hardening` and executes:
+
+- `tests/automated/run-wayland-render-simd.py` (A8 glyph-atlas and NEON/SSE2
+  SIMD parity);
+- `tests/automated/run-xlibre-multihead.py` (2-CRTC headless `labwc` +
+  `Xwayland` RandR output-DPI qualification);
+- `tests/automated/run-wayland-backend.py` (XWayland-free Wayland runtime
+  backend, clipboard, DnD, IME, and scale reflow).
+
+## ThreadSanitizer installed-prefix matrix
+
+The `tsan-prefix` job runs inside a `debian:trixie` container on `arm64` and
+`x86_64` with GCC and `--enable-wayland --enable-hardening
+--enable-sanitizers=thread` (`-std=c23 -O1 -g`). It exercises
+`tests/automated/run-wayland-backend.py --sanitizers thread` together with
+TSan-instrumented installed-prefix runs of `toolbar`, `labeled-scale`,
+`header-bar`, `tree-view-lazy`, `data-grid-virtual`, `stack-layout`,
+`flex-layout`, `grid-layout`, `overlay-layout`, `split-layout`, `dock-layout`,
+and `widget-regressions` (with `halt_on_error=1:second_deadlock_stack=1` and a
+targeted `deadlock:libdbus-1.so` suppression for upstream `libdbus-1` internal
+teardown mutex order).
+
+## macOS / XQuartz build and test
+
+The `macos-xquartz` job runs on `macos-15` (Apple Silicon `arm64`, Apple Clang)
+with XQuartz and Homebrew dependencies plus a matched `libXft-2.3.9` built
+against Homebrew FreeType/Fontconfig and XQuartz XRender/X11. It compiles CK
+Core Motif with `--enable-xft --enable-unicode-text --enable-svg
+--disable-atspi --disable-printing --enable-hardening` (`-std=c23`) and runs
+`tests/automated/run-modern-c-portability.py` alongside the installed-prefix
+Xvfb suites (`toolbar`, `header-bar`, `labeled-scale`, `tree-view-lazy`,
+`data-grid-virtual`, `stack-layout`, `flex-layout`, `grid-layout`,
+`overlay-layout`, `split-layout`, and `dock-layout`).
 
 ## Fuzz corpus replay
 

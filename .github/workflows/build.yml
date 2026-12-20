@@ -271,9 +271,9 @@ jobs:
             flex fonts-dejavu-core fonts-lohit-deva fonts-noto-color-emoji \
             fonts-wqy-microhei gcc-14 g++-14 gir1.2-atspi-2.0 gir1.2-glib-2.0 \
             libatspi2.0-dev libclang-rt-19-dev libdbus-1-dev libfontconfig-dev \
-            libfreetype-dev libharfbuzz-dev libicu-dev libjpeg-dev libpixman-1-dev \
-            libpng-dev librsvg2-dev libtool libx11-dev libxcursor-dev libxext-dev \
-            libxfixes-dev libxft-dev libxinerama-dev libxmu-dev libxpm-dev \
+            libfreetype-dev libglib2.0-bin libharfbuzz-dev libicu-dev libjpeg-dev \
+            libpixman-1-dev libpng-dev librsvg2-dev libtool libx11-dev libxcursor-dev \
+            libxext-dev libxfixes-dev libxft-dev libxinerama-dev libxmu-dev libxpm-dev \
             libxrandr-dev libxrender-dev libxt-dev libxtst-dev llvm-19 m4 pkg-config \
             python3 python3-gi x11-apps x11-utils xauth xbitmaps xfonts-100dpi \
             xfonts-75dpi xfonts-base xfonts-utils xvfb
@@ -371,6 +371,7 @@ jobs:
             dialog-argcount-regressions \
             dialog-count-regressions \
             dialog-icon-precedence \
+            toolbar \
             labeled-scale \
             header-bar \
             tree-view-lazy \
@@ -424,5 +425,322 @@ jobs:
         with:
           name: fuzz-replay-logs-${{ matrix.arch }}
           path: ${{ runner.temp }}/fuzz-replay/logs
+          if-no-files-found: warn
+          retention-days: 14
+
+  wayland-simd-multihead:
+    name: Wayland, SIMD renderer, and 2-CRTC multihead (${{ matrix.arch }}, Debian 13)
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: debian:trixie
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - arch: x86_64
+            runner: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Debian 13 Wayland, SIMD, and Xwayland build dependencies
+        run: |
+          set -eu
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            autoconf automake bison build-essential ca-certificates flex \
+            fonts-dejavu-core grim labwc libatspi2.0-dev libdbus-1-dev \
+            libfontconfig-dev libfreetype-dev libharfbuzz-dev libicu-dev \
+            libjpeg-dev libpixman-1-dev libpng-dev librsvg2-dev libtool \
+            libwayland-bin libwayland-dev libx11-dev libxcb1-dev libxcursor-dev \
+            libxext-dev libxfixes-dev libxft-dev libxinerama-dev libxkbcommon-dev \
+            libxmu-dev libxpm-dev libxrandr-dev libxrender-dev libxt-dev \
+            libxtst-dev m4 pkg-config python3 wayland-protocols wlr-randr \
+            xauth xbitmaps xfonts-base xvfb xwayland
+      - name: Build and install CK Core Motif with native Wayland backend
+        run: |
+          set -eu
+          prefix="$RUNNER_TEMP/motif"
+          logs="$RUNNER_TEMP/motif-logs"
+          mkdir -p "$RUNNER_TEMP/motif-build" "$logs"
+          autoreconf -fi > "$logs/autogen.log" 2>&1
+          cd "$RUNNER_TEMP/motif-build"
+          if ! "$GITHUB_WORKSPACE/configure" --prefix="$prefix" \
+            CC=gcc CXX=g++ \
+            --disable-demos --disable-static --enable-xft --enable-unicode-text \
+            --enable-atspi --enable-svg --enable-xlibre-dpi --enable-wayland \
+            --enable-hardening \
+            CFLAGS='-std=c23 -O2 -g0' CXXFLAGS='-O2 -g0' > "$logs/configure.log" 2>&1; then
+            tail -n 200 config.log
+            exit 1
+          fi
+          for component in bindings bitmaps config localized lib include; do
+            if ! make -j6 -C "$component" >> "$logs/make.log" 2>&1; then
+              tail -n 400 "$logs/make.log"
+              exit 1
+            fi
+            make -j1 -C "$component" install >> "$logs/install.log" 2>&1
+          done
+          test -e "$prefix/lib/libXm.so.9"
+      - name: Run native Wayland backend, SIMD renderer, and 2-CRTC multihead suites
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/suite-tmp" "$RUNNER_TEMP/suite"
+          export TMPDIR="$RUNNER_TEMP/suite-tmp"
+          export CC=gcc
+          python3 tests/automated/run-wayland-render-simd.py \
+            --prefix "$RUNNER_TEMP/motif" \
+            --out "$RUNNER_TEMP/suite/wayland-render-simd"
+          python3 tests/automated/run-xlibre-multihead.py \
+            --prefix "$RUNNER_TEMP/motif" \
+            --out "$RUNNER_TEMP/suite/xlibre-multihead"
+          python3 tests/automated/run-wayland-backend.py \
+            --prefix "$RUNNER_TEMP/motif" \
+            --out "$RUNNER_TEMP/suite/wayland-backend"
+      - name: Upload the failure logs
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: wayland-simd-multihead-logs-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/motif-logs
+            ${{ runner.temp }}/suite
+            ${{ runner.temp }}/motif-build/config.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  tsan-prefix:
+    name: ThreadSanitizer installed-prefix (${{ matrix.arch }}, Debian 13)
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: debian:trixie
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - arch: x86_64
+            runner: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Debian 13 TSan, Wayland, and AT-SPI dependencies
+        run: |
+          set -eu
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            at-spi2-core autoconf automake bison build-essential ca-certificates \
+            dbus dbus-daemon flex fonts-dejavu-core grim labwc libatspi2.0-dev \
+            libdbus-1-dev libfontconfig-dev libfreetype-dev libglib2.0-bin \
+            libharfbuzz-dev libicu-dev libjpeg-dev libpixman-1-dev libpng-dev \
+            librsvg2-dev libtool libwayland-bin libwayland-dev libx11-dev \
+            libxcb1-dev libxcursor-dev libxext-dev libxfixes-dev libxft-dev \
+            libxinerama-dev libxkbcommon-dev libxmu-dev libxpm-dev libxrandr-dev \
+            libxrender-dev libxt-dev libxtst-dev m4 pkg-config python3 \
+            wayland-protocols wlr-randr xauth xbitmaps xfonts-base xvfb
+      - name: Build and install TSan CK Core Motif prefix
+        run: |
+          set -eu
+          prefix="$RUNNER_TEMP/motif"
+          logs="$RUNNER_TEMP/motif-logs"
+          mkdir -p "$RUNNER_TEMP/motif-build" "$logs"
+          autoreconf -fi > "$logs/autogen.log" 2>&1
+          cd "$RUNNER_TEMP/motif-build"
+          if ! "$GITHUB_WORKSPACE/configure" --prefix="$prefix" \
+            CC=gcc CXX=g++ \
+            --disable-demos --disable-static --enable-xft --enable-unicode-text \
+            --enable-atspi --enable-svg --enable-xlibre-dpi --enable-wayland \
+            --enable-hardening --enable-sanitizers=thread \
+            CFLAGS='-std=c23 -O1 -g' CXXFLAGS='-O1 -g' > "$logs/configure.log" 2>&1; then
+            tail -n 200 config.log
+            exit 1
+          fi
+          export TSAN_OPTIONS='halt_on_error=1:second_deadlock_stack=1'
+          for component in bindings bitmaps config localized lib include; do
+            if ! make -j6 -C "$component" >> "$logs/make.log" 2>&1; then
+              tail -n 400 "$logs/make.log"
+              exit 1
+            fi
+            make -j1 -C "$component" install >> "$logs/install.log" 2>&1
+          done
+          test -e "$prefix/lib/libXm.so.9"
+      - name: Run TSan Wayland backend and core widget suites
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/suite-tmp" "$RUNNER_TEMP/suite" "$RUNNER_TEMP/tsan-bin"
+          export TMPDIR="$RUNNER_TEMP/suite-tmp"
+          printf 'deadlock:libdbus-1.so\n' > "$RUNNER_TEMP/tsan.supp"
+          export TSAN_OPTIONS="halt_on_error=1:second_deadlock_stack=1:suppressions=$RUNNER_TEMP/tsan.supp"
+          arch_prefix=""
+          if command -v setarch >/dev/null 2>&1 && setarch "$(uname -m)" -R true 2>/dev/null; then
+            arch_prefix="setarch $(uname -m) -R"
+          fi
+          $arch_prefix python3 tests/automated/run-wayland-backend.py \
+            --prefix "$RUNNER_TEMP/motif" \
+            --out "$RUNNER_TEMP/suite/wayland-backend" \
+            --sanitizers thread
+          gcc_path="$(command -v gcc)"
+          gxx_path="$(command -v g++)"
+          for name in cc gcc; do
+            printf '#!/bin/sh\nexec "%s" -fsanitize=thread -fno-omit-frame-pointer "$@"\n' "$gcc_path" \
+              > "$RUNNER_TEMP/tsan-bin/$name"
+            chmod +x "$RUNNER_TEMP/tsan-bin/$name"
+          done
+          for name in c++ g++; do
+            printf '#!/bin/sh\nexec "%s" -fsanitize=thread -fno-omit-frame-pointer "$@"\n' "$gxx_path" \
+              > "$RUNNER_TEMP/tsan-bin/$name"
+            chmod +x "$RUNNER_TEMP/tsan-bin/$name"
+          done
+          export PATH="$RUNNER_TEMP/tsan-bin:$PATH"
+          export CC="$RUNNER_TEMP/tsan-bin/cc"
+          export CXX="$RUNNER_TEMP/tsan-bin/c++"
+          $arch_prefix python3 tests/automated/run-suite.py \
+            "$RUNNER_TEMP/motif" "$RUNNER_TEMP/suite/installed" --only \
+            toolbar \
+            labeled-scale \
+            header-bar \
+            tree-view-lazy \
+            data-grid-virtual \
+            stack-layout \
+            flex-layout \
+            grid-layout \
+            overlay-layout \
+            split-layout \
+            dock-layout \
+            widget-regressions
+      - name: Upload the failure logs
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: tsan-logs-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/motif-logs
+            ${{ runner.temp }}/suite
+            ${{ runner.temp }}/motif-build/config.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  macos-xquartz:
+    name: macOS / XQuartz (arm64, Clang)
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install XQuartz and Homebrew dependencies
+        run: |
+          set -eu
+          brew install --cask xquartz
+          brew install autoconf automake libtool make pkg-config bison flex \
+            freetype fontconfig harfbuzz icu4c jpeg-turbo libpng pixman librsvg
+      - name: Build matched libXft and CK Core Motif with hardening
+        run: |
+          set -eu
+          work="$RUNNER_TEMP/macos-motif"
+          prefix="$work/prefix"
+          logs="$work/logs"
+          mkdir -p "$work/tmp" "$work/cache" "$work/pycache" "$work/build" \
+            "$work/font-stack/src" "$work/font-stack/build" "$logs"
+          export TMPDIR="$work/tmp"
+          export XDG_CACHE_HOME="$work/cache"
+          export PYTHONPYCACHEPREFIX="$work/pycache"
+          brew_prefix="$(brew --prefix)"
+          export PATH="$brew_prefix/bin:/opt/X11/bin:$PATH"
+          ft_prefix="$(brew --prefix freetype)"
+          fc_prefix="$(brew --prefix fontconfig)"
+          hb_prefix="$(brew --prefix harfbuzz)"
+          icu_prefix="$(brew --prefix icu4c)"
+          rsvg_prefix="$(brew --prefix librsvg)"
+          jpg_prefix="$(brew --prefix jpeg-turbo)"
+          curl --fail --silent --show-error --location \
+            https://xorg.freedesktop.org/archive/individual/lib/libXft-2.3.9.tar.xz \
+            --output "$work/font-stack/libXft-2.3.9.tar.xz"
+          printf '%s  %s\n' \
+            60a25b78945ed6932635b3bb1899a517d31df7456e69867ffba27f89ff3976f5 \
+            "$work/font-stack/libXft-2.3.9.tar.xz" | shasum -a 256 -c -
+          tar -xJf "$work/font-stack/libXft-2.3.9.tar.xz" -C "$work/font-stack/src"
+          export PKG_CONFIG_PATH="$fc_prefix/lib/pkgconfig:$ft_prefix/lib/pkgconfig:/opt/X11/lib/pkgconfig:$brew_prefix/lib/pkgconfig"
+          (cd "$work/font-stack/build" && \
+            "$work/font-stack/src/libXft-2.3.9/configure" \
+              --prefix="$work/font-stack/install" --disable-static \
+              FREETYPE_CFLAGS="-I$ft_prefix/include/freetype2" \
+              FREETYPE_LIBS="-L$ft_prefix/lib -lfreetype" \
+              FONTCONFIG_CFLAGS="-I$fc_prefix/include" \
+              FONTCONFIG_LIBS="-L$fc_prefix/lib -lfontconfig" \
+              XRENDER_CFLAGS=-I/opt/X11/include \
+              XRENDER_LIBS="-L/opt/X11/lib -lXrender -lX11") > "$logs/xft-configure.log" 2>&1
+          gmake -C "$work/font-stack/build" -j6 > "$logs/xft-make.log" 2>&1
+          gmake -C "$work/font-stack/build" install > "$logs/xft-install.log" 2>&1
+          export PKG_CONFIG_PATH="$work/font-stack/install/lib/pkgconfig:$fc_prefix/lib/pkgconfig:$ft_prefix/lib/pkgconfig:$hb_prefix/lib/pkgconfig:$icu_prefix/lib/pkgconfig:$rsvg_prefix/lib/pkgconfig:/opt/X11/lib/pkgconfig:$brew_prefix/lib/pkgconfig"
+          autoreconf -fi > "$logs/autogen.log" 2>&1
+          cd "$work/build"
+          if ! "$GITHUB_WORKSPACE/configure" --prefix="$prefix" \
+            CC=clang CXX=clang++ \
+            --disable-demos --disable-static \
+            --x-includes=/opt/X11/include --x-libraries=/opt/X11/lib \
+            --with-libjpeg-includes="$jpg_prefix/include" \
+            --with-libjpeg-lib="$jpg_prefix/lib" \
+            --enable-xft --enable-unicode-text --enable-svg \
+            --disable-atspi --disable-printing --enable-hardening \
+            CFLAGS='-std=c23 -O2 -g0' CXXFLAGS='-O2 -g0' \
+            CPPFLAGS='-I/opt/X11/include' LDFLAGS='-L/opt/X11/lib' > "$logs/configure.log" 2>&1; then
+            tail -n 200 config.log
+            exit 1
+          fi
+          for component in bindings bitmaps config localized lib include tools/wml clients/xmbind clients/uil clients/mwm; do
+            if ! gmake -j6 -C "$component" >> "$logs/make.log" 2>&1; then
+              tail -n 400 "$logs/make.log"
+              exit 1
+            fi
+            gmake -j1 -C "$component" install >> "$logs/install.log" 2>&1
+          done
+          test -e "$prefix/lib/libXm.9.dylib"
+          test -x "$prefix/bin/uil"
+          test -x "$prefix/bin/mwm"
+      - name: Run macOS C23 portability and XQuartz Xvfb suites
+        run: |
+          set -eu
+          work="$RUNNER_TEMP/macos-motif"
+          prefix="$work/prefix"
+          out="$work/suite"
+          mkdir -p "$out"
+          export TMPDIR="$work/tmp"
+          export XDG_CACHE_HOME="$work/cache"
+          export PYTHONPYCACHEPREFIX="$work/pycache"
+          brew_prefix="$(brew --prefix)"
+          export PATH="$brew_prefix/bin:/opt/X11/bin:$PATH"
+          export PKG_CONFIG_PATH="$work/font-stack/install/lib/pkgconfig:$(brew --prefix fontconfig)/lib/pkgconfig:$(brew --prefix freetype)/lib/pkgconfig:$(brew --prefix harfbuzz)/lib/pkgconfig:$(brew --prefix icu4c)/lib/pkgconfig:$(brew --prefix librsvg)/lib/pkgconfig:/opt/X11/lib/pkgconfig:$brew_prefix/lib/pkgconfig"
+          export CC=clang
+          python3 tests/automated/run-modern-c-portability.py \
+            --cc clang --standard c23 \
+            --build "$work/build" \
+            --results "$out/c23-portability"
+          MOTIF_TEST_PREFIX="$prefix" python3 tests/automated/run-toolbar.py
+          for s in \
+            header-bar \
+            labeled-scale \
+            tree-view-lazy \
+            data-grid-virtual \
+            stack-layout \
+            flex-layout \
+            grid-layout \
+            overlay-layout \
+            split-layout \
+            dock-layout; do
+            python3 "tests/automated/run-$s.py" \
+              --prefix "$prefix" --out "$out/$s"
+          done
+      - name: Upload the failure logs
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: macos-xquartz-logs
+          path: |
+            ${{ runner.temp }}/macos-motif/logs
+            ${{ runner.temp }}/macos-motif/suite
+            ${{ runner.temp }}/macos-motif/build/config.log
           if-no-files-found: warn
           retention-days: 14
