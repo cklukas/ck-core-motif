@@ -8,7 +8,10 @@ end = source.index("\n#ifndef NO_MULTIBYTE", start)
 region = source[start:end]
 assert "wmGD.tmpBuffer" not in region
 assert "sprintf((char *)wmGD.tmpBuffer" not in region
-assert "snprintf(NULL, 0, format, fontList)" in region
+assert "(const char *)pAData->fontList" not in region
+assert "DescribeAppearanceFontList(pAData->fontList, fontDesc, sizeof(fontDesc));" in region
+assert "snprintf(NULL, 0," in region
+assert 'GETMESSAGE(62, 23,' in region
 assert "(size_t)messageLength < UINT_MAX" in region
 assert "(char *)XtMalloc((Cardinal)messageLength + 1)" in region
 assert "(void)snprintf(message, (size_t)messageLength + 1" in region

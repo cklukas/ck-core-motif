@@ -2112,7 +2112,7 @@ _XmStringSourceCreate(char *value,
   
   data->source = source;
   data->unicode_map = NULL;
-  if (MB_CUR_MAX > (size_t)INT_MAX)
+  if ((size_t)MB_CUR_MAX > (size_t)INT_MAX)
     goto allocation_failure;
   switch (MB_CUR_MAX) {
   case 1: case 2: 

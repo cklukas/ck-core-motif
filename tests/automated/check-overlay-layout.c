@@ -53,6 +53,53 @@ static void get_rect(Widget w, Position *x, Position *y, Dimension *wd, Dimensio
     XtVaGetValues(w, XmNx, x, XmNy, y, XmNwidth, wd, XmNheight, ht, NULL);
 }
 
+static void on_click_count(Widget w, XtPointer client, XtPointer call)
+{
+    unsigned *counter = (unsigned *)client;
+    (void)w;
+    (void)call;
+    if (counter)
+        ++(*counter);
+}
+
+static void click_overlay_point(Display *dpy, Widget ol, int x, int y)
+{
+    Position rx = 0, ry = 0;
+    XEvent ev;
+
+    XtTranslateCoords(ol, (Position)x, (Position)y, &rx, &ry);
+
+    memset(&ev, 0, sizeof(ev));
+    ev.xcrossing.type = EnterNotify;
+    ev.xcrossing.display = dpy;
+    ev.xcrossing.window = XtWindow(ol);
+    ev.xcrossing.root = RootWindowOfScreen(XtScreen(ol));
+    ev.xcrossing.same_screen = True;
+    ev.xcrossing.x = x;
+    ev.xcrossing.y = y;
+    ev.xcrossing.x_root = rx;
+    ev.xcrossing.y_root = ry;
+    XtDispatchEvent(&ev);
+
+    memset(&ev, 0, sizeof(ev));
+    ev.xbutton.type = ButtonPress;
+    ev.xbutton.display = dpy;
+    ev.xbutton.window = XtWindow(ol);
+    ev.xbutton.root = RootWindowOfScreen(XtScreen(ol));
+    ev.xbutton.same_screen = True;
+    ev.xbutton.button = Button1;
+    ev.xbutton.x = x;
+    ev.xbutton.y = y;
+    ev.xbutton.x_root = rx;
+    ev.xbutton.y_root = ry;
+    ev.xbutton.time = CurrentTime;
+    XtDispatchEvent(&ev);
+
+    ev.xbutton.type = ButtonRelease;
+    ev.xbutton.state = Button1Mask;
+    XtDispatchEvent(&ev);
+}
+
 static int window_stack_index(Display *dpy, Window parent, Window target)
 {
     Window root = None, p = None, *children = NULL;
@@ -331,6 +378,85 @@ int main(int argc, char **argv)
             CHECK(XmGetFocusWidget(ol2) != gad);
         }
         XtDestroyWidget(ol2);
+    }
+
+    /* 3e. Overlapping interactive XmGadget pointer dispatch respects
+     * XmNoverlayZOrder, XmNoverlayPassThrough, XmNoverlayVisible, and
+     * occluding vs pass-through windowed children (not composite insertion order). */
+    {
+        Widget gol = XmVaCreateManagedOverlayLayout(
+            board, (char *)"gadgetDispatchOverlay",
+            XmNx, 0, XmNy, 0, XmNwidth, 260, XmNheight, 140, NULL);
+        /* Create higher-z gadget FIRST so insertion order disagrees with z-order. */
+        Widget g_high = XtVaCreateManagedWidget(
+            "gHigh", xmPushButtonGadgetClass, gol,
+            XmNoverlayZOrder, 20,
+            XmNoverlayHorizontalAlignment, XmOVERLAY_ALIGN_CENTER,
+            XmNoverlayVerticalAlignment, XmOVERLAY_ALIGN_CENTER,
+            XmNwidth, 120, XmNheight, 44, NULL);
+        Widget g_low = XtVaCreateManagedWidget(
+            "gLow", xmPushButtonGadgetClass, gol,
+            XmNoverlayZOrder, 0,
+            XmNoverlayHorizontalAlignment, XmOVERLAY_ALIGN_FILL,
+            XmNoverlayVerticalAlignment, XmOVERLAY_ALIGN_FILL, NULL);
+        unsigned high_clicks = 0, low_clicks = 0;
+
+        XtAddCallback(g_high, XmNactivateCallback, on_click_count, &high_clicks);
+        XtAddCallback(g_low, XmNactivateCallback, on_click_count, &low_clicks);
+        pump(app, dpy);
+
+        /* Center (130, 70) hits g_high (z=20), NOT g_low (created later, z=0). */
+        CHECK(XmObjectAtPoint(gol, 130, 70) == g_high);
+        CHECK(XmObjectAtPoint(gol, 12, 12) == g_low);
+        click_overlay_point(dpy, gol, 130, 70);
+        pump(app, dpy);
+        CHECK(high_clicks == 1 && low_clicks == 0);
+
+        /* Pass-through on g_high routes pointer dispatch through to g_low. */
+        XtVaSetValues(g_high, XmNoverlayPassThrough, True, NULL);
+        pump(app, dpy);
+        CHECK(XmObjectAtPoint(gol, 130, 70) == g_low);
+        click_overlay_point(dpy, gol, 130, 70);
+        pump(app, dpy);
+        CHECK(high_clicks == 1 && low_clicks == 1);
+
+        /* Disable pass-through, lower g_high z-order below g_low: g_low wins. */
+        XtVaSetValues(g_high, XmNoverlayPassThrough, False, NULL);
+        CHECK(XmOverlayLayoutSetChildZOrder(gol, g_high, -5));
+        pump(app, dpy);
+        CHECK(XmObjectAtPoint(gol, 130, 70) == g_low);
+        click_overlay_point(dpy, gol, 130, 70);
+        pump(app, dpy);
+        CHECK(high_clicks == 1 && low_clicks == 2);
+
+        /* Raise g_high back on top, then hide it: g_low wins. */
+        CHECK(XmOverlayLayoutSetChildZOrder(gol, g_high, 25));
+        pump(app, dpy);
+        CHECK(XmObjectAtPoint(gol, 130, 70) == g_high);
+        CHECK(XmOverlayLayoutSetChildVisible(gol, g_high, False));
+        pump(app, dpy);
+        CHECK(XmObjectAtPoint(gol, 130, 70) == g_low);
+        click_overlay_point(dpy, gol, 130, 70);
+        pump(app, dpy);
+        CHECK(high_clicks == 1 && low_clicks == 3);
+
+        /* Opaque windowed child above g_low occludes gadget hit-testing;
+         * marking that windowed child pass-through lets g_low receive hits again. */
+        {
+            Widget top_win = XtVaCreateManagedWidget(
+                "topWin", xmPushButtonWidgetClass, gol,
+                XmNoverlayZOrder, 30,
+                XmNoverlayHorizontalAlignment, XmOVERLAY_ALIGN_CENTER,
+                XmNoverlayVerticalAlignment, XmOVERLAY_ALIGN_CENTER,
+                XmNwidth, 100, XmNheight, 40, NULL);
+            pump(app, dpy);
+            CHECK(XmObjectAtPoint(gol, 130, 70) == NULL);
+            XtVaSetValues(top_win, XmNoverlayPassThrough, True, NULL);
+            pump(app, dpy);
+            CHECK(XmObjectAtPoint(gol, 130, 70) == g_low);
+        }
+
+        XtDestroyWidget(gol);
     }
 
     /* 4. Callback-triggered destruction safety. */

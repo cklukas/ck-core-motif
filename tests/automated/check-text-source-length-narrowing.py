@@ -11,7 +11,7 @@ start = source.index("_XmStringSourceCreate(")
 end = source.index("\nBoolean \n_XmStringSourceHasSelection", start)
 region = source[start:end]
 
-assert "if (MB_CUR_MAX > (size_t)INT_MAX)" in region
+assert "if ((size_t)MB_CUR_MAX > (size_t)INT_MAX)" in region
 assert "converted_bytes = value == NULL ? 0" in region
 assert "converted_bytes == (size_t)-1" in region
 assert "value_bytes > (size_t)INT_MAX" in region

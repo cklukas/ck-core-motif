@@ -2923,13 +2923,19 @@ dispatch_x11_request(XmWlServer *srv, XmWlClient *cli, const uint8_t *req, size_
         if (!w && !pix) { _XmWlSendError(cli, 9 /* BadDrawable */, did, 0, major); break; }
         uint8_t hdr[32];
         memset(hdr, 0, sizeof(hdr));
-        hdr[1] = w ? w->depth : pix->depth;
         wr_u32(hdr + 8, XM_WL_ROOT_XID);
-        wr_i16(hdr + 12, w ? w->x : 0);
-        wr_i16(hdr + 14, w ? w->y : 0);
-        wr_u16(hdr + 16, w ? w->width : pix->width);
-        wr_u16(hdr + 18, w ? w->height : pix->height);
-        wr_u16(hdr + 20, w ? w->border_width : 0);
+        if (w) {
+            hdr[1] = w->depth;
+            wr_i16(hdr + 12, w->x);
+            wr_i16(hdr + 14, w->y);
+            wr_u16(hdr + 16, w->width);
+            wr_u16(hdr + 18, w->height);
+            wr_u16(hdr + 20, w->border_width);
+        } else if (pix) {
+            hdr[1] = pix->depth;
+            wr_u16(hdr + 16, pix->width);
+            wr_u16(hdr + 18, pix->height);
+        }
         _XmWlSendReply(cli, hdr, NULL, 0);
         break;
     }

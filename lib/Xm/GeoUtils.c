@@ -1823,7 +1823,11 @@ FitBoxesProportional(
 /****************/
 
 
-    if(    boxWidth >= numBoxes    )
+#if NeedWidePrototypes
+    if(    boxWidth >= 0 && (unsigned int)boxWidth >= numBoxes    )
+#else
+    if(    (unsigned int)boxWidth >= numBoxes    )
+#endif
     {   
         deltaX = 0 ;
         while(    rowPtr->kid    )

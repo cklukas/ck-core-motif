@@ -43,6 +43,7 @@ static XtGeometryResult QueryGeometry(Widget, XtWidgetGeometry *,
 static void ConstraintInitialize(Widget, Widget, ArgList, Cardinal *);
 static void ConstraintDestroy(Widget);
 static Boolean ConstraintSetValues(Widget, Widget, Widget, ArgList, Cardinal *);
+static Widget ObjectAtPoint(Widget, Position, Position);
 static void relayout_now(XmOverlayLayoutWidget, Boolean);
 
 #define Offset(field) XtOffsetOf(XmOverlayLayoutRec, field)
@@ -102,6 +103,15 @@ static XmSyntheticResource constraint_synthetic_resources[] = {
      XmeFromVerticalPixels, XmeToVerticalPixels}
 };
 
+static XmManagerClassExtRec overlayManagerClassExtRec = {
+    NULL,
+    NULLQUARK,
+    XmManagerClassExtVersion,
+    sizeof(XmManagerClassExtRec),
+    XmInheritTraversalChildrenProc,     /* traversal_children */
+    ObjectAtPoint                       /* object_at_point */
+};
+
 externaldef(xmoverlaylayoutclassrec) XmOverlayLayoutClassRec xmOverlayLayoutClassRec = {
     {.superclass = (WidgetClass)&xmManagerClassRec,
      .class_name = "XmOverlayLayout",
@@ -136,7 +146,8 @@ externaldef(xmoverlaylayoutclassrec) XmOverlayLayoutClassRec xmOverlayLayoutClas
      .num_syn_resources = XtNumber(synthetic_resources),
      .syn_constraint_resources = constraint_synthetic_resources,
      .num_syn_constraint_resources = XtNumber(constraint_synthetic_resources),
-     .parent_process = XmInheritParentProcess},
+     .parent_process = XmInheritParentProcess,
+     .extension = (XtPointer)&overlayManagerClassExtRec},
     {NULL}
 };
 
@@ -1025,6 +1036,12 @@ Widget XmOverlayLayoutHitTest(Widget overlay, Position x, Position y)
     }
     XtFree((char *)order);
     return hit;
+}
+
+static Widget ObjectAtPoint(Widget wid, Position x, Position y)
+{
+    Widget hit = XmOverlayLayoutHitTest(wid, x, y);
+    return (hit && XmIsGadget(hit)) ? hit : NULL;
 }
 
 void XmOverlayLayoutRelayout(Widget overlay)

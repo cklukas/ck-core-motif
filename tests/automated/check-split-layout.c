@@ -7,9 +7,11 @@
 #include <Xm/PushB.h>
 #include <Xm/PushBG.h>
 #include <X11/keysym.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static unsigned checks = 0;
 
@@ -118,11 +120,166 @@ static void send_drag(Display *dpy, Widget div, int start_root, int end_root,
     XtDispatchEvent(&ev);
 }
 
+typedef struct {
+    XtAppContext app;
+    Display *dpy;
+    Widget split;
+    Widget divider;
+    XmAccessibility *acc;
+    int poll_ticks;
+    int exit_code;
+    char buf[128];
+    size_t len;
+} ObserverCtx;
+
+static void poll_observer_connected(XtPointer client, XtIntervalId *id)
+{
+    ObserverCtx *ctx = (ObserverCtx *)client;
+    XmAccessibilityStatus st;
+    (void)id;
+
+    if (!ctx || !ctx->acc)
+        return;
+    st = XmAccessibilityGetStatus(ctx->acc);
+    if (st == XmACCESSIBILITY_CONNECTED) {
+        const char *bus = XmAccessibilityBusName(ctx->acc);
+        XmAccessibleId sp_id = XmAccessibilityWidget(ctx->acc, ctx->split);
+        XmAccessibleId div_id = XmAccessibilityWidget(ctx->acc, ctx->divider);
+        if (!bus || !*bus || sp_id == XmACCESSIBLE_NONE ||
+            div_id == XmACCESSIBLE_NONE) {
+            fprintf(stderr, "Missing split/divider accessible IDs\n");
+            ctx->exit_code = EXIT_FAILURE;
+            XtAppSetExitFlag(ctx->app);
+            return;
+        }
+        printf("{\"bus\":\"%s\",\"split_id\":%llu,\"divider_id\":%llu,"
+               "\"divider_path\":\"/org/a11y/atspi/accessible/%llu\"}\n",
+               bus, (unsigned long long)sp_id, (unsigned long long)div_id,
+               (unsigned long long)div_id);
+        fflush(stdout);
+        return;
+    }
+    if (++ctx->poll_ticks > 120 || st == XmACCESSIBILITY_NOT_BUILT ||
+        st == XmACCESSIBILITY_UNAVAILABLE || st == XmACCESSIBILITY_DISCONNECTED) {
+        fprintf(stderr, "XmAccessibilityConnect failed (status=%d)\n", (int)st);
+        ctx->exit_code = EXIT_FAILURE;
+        XtAppSetExitFlag(ctx->app);
+        return;
+    }
+    XtAppAddTimeOut(ctx->app, 50, poll_observer_connected, ctx);
+}
+
+static void on_observer_stdin(XtPointer client, int *fd, XtInputId *id)
+{
+    ObserverCtx *ctx = (ObserverCtx *)client;
+    char ch;
+    ssize_t n;
+    (void)id;
+
+    while ((n = read(*fd, &ch, 1)) == 1) {
+        if (ch == '\n') {
+            ctx->buf[ctx->len] = '\0';
+            ctx->len = 0;
+            if (strcmp(ctx->buf, "move") == 0) {
+                send_key(ctx->dpy, ctx->divider, XK_Right, 0);
+                XSync(ctx->dpy, False);
+                printf("moved\n");
+                fflush(stdout);
+            } else if (strcmp(ctx->buf, "setval") == 0) {
+                XtVaSetValues(ctx->split, XmNsplitRatio, 700, NULL);
+                XSync(ctx->dpy, False);
+                printf("setval\n");
+                fflush(stdout);
+            } else if (strcmp(ctx->buf, "quit") == 0) {
+                XtAppSetExitFlag(ctx->app);
+                return;
+            }
+        } else if (ctx->len + 1 < sizeof(ctx->buf)) {
+            ctx->buf[ctx->len++] = ch;
+        }
+    }
+    if (n == 0)
+        XtAppSetExitFlag(ctx->app);
+}
+
+static int run_atspi_observer_fixture(int argc, char **argv)
+{
+    XtAppContext app;
+    Widget shell, sp, div;
+    Display *dpy;
+    XmAccessibility *acc;
+    XmAccessibilityStatus st;
+    ObserverCtx obs;
+    XtInputId in_id;
+    int flags;
+
+    shell = XtVaAppInitialize(&app, "SplitObserverTest", NULL, 0, &argc, argv,
+                              NULL, XmNwidth, 408, XmNheight, 200, NULL);
+    dpy = XtDisplay(shell);
+    sp = XmVaCreateManagedSplitLayout(
+        shell, (char *)"obsSplit",
+        XmNwidth, 408, XmNheight, 200,
+        XmNorientation, XmHORIZONTAL,
+        XmNsplitDividerThickness, 8,
+        XmNsplitRatio, 500,
+        XmNsplitKeyboardStep, 20,
+        NULL);
+    XtVaCreateManagedWidget("obsPane1", xmPushButtonWidgetClass, sp,
+                            XmNsplitPaneMinSize, 40, NULL);
+    XtVaCreateManagedWidget("obsPane2", xmPushButtonWidgetClass, sp,
+                            XmNsplitPaneMinSize, 40, NULL);
+    div = XmSplitLayoutGetDivider(sp);
+
+    XtRealizeWidget(shell);
+    pump(app, dpy);
+
+    acc = XmAccessibilityCreate(shell, "SplitObserver");
+    if (!acc) {
+        fprintf(stderr, "XmAccessibilityCreate failed\n");
+        XtDestroyWidget(shell);
+        return EXIT_FAILURE;
+    }
+    st = XmAccessibilityConnect(acc);
+    if (st == XmACCESSIBILITY_NOT_BUILT || st == XmACCESSIBILITY_UNAVAILABLE ||
+        st == XmACCESSIBILITY_DISCONNECTED) {
+        fprintf(stderr, "XmAccessibilityConnect failed immediately (status=%d)\n",
+                (int)st);
+        XmAccessibilityDestroy(acc);
+        XtDestroyWidget(shell);
+        return EXIT_FAILURE;
+    }
+
+    flags = fcntl(STDIN_FILENO, F_GETFL, 0);
+    if (flags >= 0)
+        (void)fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
+
+    memset(&obs, 0, sizeof(obs));
+    obs.app = app;
+    obs.dpy = dpy;
+    obs.split = sp;
+    obs.divider = div;
+    obs.acc = acc;
+    obs.exit_code = EXIT_SUCCESS;
+    in_id = XtAppAddInput(app, STDIN_FILENO, (XtPointer)XtInputReadMask,
+                          on_observer_stdin, &obs);
+    XtAppAddTimeOut(app, 20, poll_observer_connected, &obs);
+
+    XtAppMainLoop(app);
+
+    XtRemoveInput(in_id);
+    XmAccessibilityDestroy(acc);
+    XtDestroyWidget(shell);
+    return obs.exit_code;
+}
+
 int main(int argc, char **argv)
 {
     XtAppContext app;
     Widget shell, board;
     Display *dpy;
+
+    if (argc > 1 && strcmp(argv[1], "--atspi-observer") == 0)
+        return run_atspi_observer_fixture(argc, argv);
 
     shell = XtVaAppInitialize(&app, "SplitLayoutTest", NULL, 0, &argc, argv,
                               NULL, XmNwidth, 700, XmNheight, 520, NULL);
@@ -322,6 +479,86 @@ int main(int argc, char **argv)
         }
 
         XtDestroyWidget(sp);
+
+        /* 3c. Preserve pre-clamp XmNsplitRatio across temporary narrow resizes
+         * under XmSPLIT_RESIZE_PROPORTIONAL (both ratio-initialized and after
+         * explicit interactive positioning or SetRatio while clamped). */
+        sp = XmVaCreateManagedSplitLayout(
+            board, (char *)"propPreserve",
+            XmNwidth, 408, XmNheight, 140,
+            XmNorientation, XmHORIZONTAL,
+            XmNsplitDividerThickness, 8,
+            XmNsplitRatio, 250,
+            XmNsplitResizePolicy, XmSPLIT_RESIZE_PROPORTIONAL,
+            NULL);
+        XtVaCreateManagedWidget("pp1", xmPushButtonWidgetClass, sp,
+                                XmNsplitPaneMinSize, 80, NULL);
+        XtVaCreateManagedWidget("pp2", xmPushButtonWidgetClass, sp,
+                                XmNsplitPaneMinSize, 80, NULL);
+        {
+            int ratio_res = -1;
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 100);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+
+            /* Narrow so 25% of 200 = 50 clamps to min_size 80; ratio must remain 250. */
+            XtVaSetValues(sp, XmNwidth, 208, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 80);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+
+            /* Narrow further to 168 (usable=160, lo=hi=80) and tiny 24; ratio stays 250. */
+            XtVaSetValues(sp, XmNwidth, 168, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 80);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+
+            XtVaSetValues(sp, XmNwidth, 24, NULL);
+            pump(app, dpy);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+
+            /* Widen back to 408 (usable=400) and 608 (usable=600): restores 25% cleanly! */
+            XtVaSetValues(sp, XmNwidth, 408, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 100);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+
+            XtVaSetValues(sp, XmNwidth, 608, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 150);
+
+            /* Explicit SetPosition -> temporary narrow clamp -> widen restores 75%. */
+            XtVaSetValues(sp, XmNwidth, 408, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutSetPosition(sp, 300, False));
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 750);
+            XtVaSetValues(sp, XmNwidth, 168, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 80);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 750);
+            XtVaSetValues(sp, XmNwidth, 408, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 300);
+
+            /* XmSplitLayoutSetRatio while narrow/clamped still remembers requested ratio. */
+            XtVaSetValues(sp, XmNwidth, 168, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutSetRatio(sp, 0.25, False));
+            CHECK(XmSplitLayoutGetPosition(sp) == 80);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+            XtVaSetValues(sp, XmNwidth, 408, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 100);
+        }
+        XtDestroyWidget(sp);
     }
 
     /* 3. RTL horizontal split: first pane on right, second on left, Left key widens first! */
@@ -492,6 +729,86 @@ int main(int argc, char **argv)
             XtVaSetValues(g1, XmNsplitPaneCollapsed, True, NULL);
             pump(app, dpy);
             CHECK(XmGetFocusWidget(sp) != g1);
+        }
+        XtDestroyWidget(sp);
+
+        /* 3c. Preserve pre-clamp XmNsplitRatio across temporary narrow resizes
+         * under XmSPLIT_RESIZE_PROPORTIONAL (both ratio-initialized and after
+         * explicit interactive positioning or SetRatio while clamped). */
+        sp = XmVaCreateManagedSplitLayout(
+            board, (char *)"propPreserve",
+            XmNwidth, 408, XmNheight, 140,
+            XmNorientation, XmHORIZONTAL,
+            XmNsplitDividerThickness, 8,
+            XmNsplitRatio, 250,
+            XmNsplitResizePolicy, XmSPLIT_RESIZE_PROPORTIONAL,
+            NULL);
+        XtVaCreateManagedWidget("pp1", xmPushButtonWidgetClass, sp,
+                                XmNsplitPaneMinSize, 80, NULL);
+        XtVaCreateManagedWidget("pp2", xmPushButtonWidgetClass, sp,
+                                XmNsplitPaneMinSize, 80, NULL);
+        {
+            int ratio_res = -1;
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 100);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+
+            /* Narrow so 25% of 200 = 50 clamps to min_size 80; ratio must remain 250. */
+            XtVaSetValues(sp, XmNwidth, 208, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 80);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+
+            /* Narrow further to 168 (usable=160, lo=hi=80) and tiny 24; ratio stays 250. */
+            XtVaSetValues(sp, XmNwidth, 168, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 80);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+
+            XtVaSetValues(sp, XmNwidth, 24, NULL);
+            pump(app, dpy);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+
+            /* Widen back to 408 (usable=400) and 608 (usable=600): restores 25% cleanly! */
+            XtVaSetValues(sp, XmNwidth, 408, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 100);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+
+            XtVaSetValues(sp, XmNwidth, 608, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 150);
+
+            /* Explicit SetPosition -> temporary narrow clamp -> widen restores 75%. */
+            XtVaSetValues(sp, XmNwidth, 408, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutSetPosition(sp, 300, False));
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 750);
+            XtVaSetValues(sp, XmNwidth, 168, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 80);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 750);
+            XtVaSetValues(sp, XmNwidth, 408, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 300);
+
+            /* XmSplitLayoutSetRatio while narrow/clamped still remembers requested ratio. */
+            XtVaSetValues(sp, XmNwidth, 168, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutSetRatio(sp, 0.25, False));
+            CHECK(XmSplitLayoutGetPosition(sp) == 80);
+            XtVaGetValues(sp, XmNsplitRatio, &ratio_res, NULL);
+            CHECK(ratio_res == 250);
+            XtVaSetValues(sp, XmNwidth, 408, NULL);
+            pump(app, dpy);
+            CHECK(XmSplitLayoutGetPosition(sp) == 100);
         }
         XtDestroyWidget(sp);
     }

@@ -159,10 +159,10 @@ def main() -> int:
                  "-L" + str(prefix / "lib"),
                  "-Wl,-rpath," + str(prefix / "lib")]
         if system == "Darwin":
-            for inc in ("/opt/homebrew/include", "/opt/X11/include"):
+            for inc in ("/opt/X11/include", "/opt/homebrew/include"):
                 if Path(inc).is_dir():
                     flags.append("-I" + inc)
-            for lib in ("/opt/homebrew/lib", "/opt/X11/lib"):
+            for lib in ("/opt/X11/lib", "/opt/homebrew/lib"):
                 if Path(lib).is_dir():
                     flags.append("-L" + lib)
         run_step(output, env, receipt, "compile",

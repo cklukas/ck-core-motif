@@ -7,19 +7,21 @@ does not own the application's action model or `user_data`.
 
 When space is constrained, non-overflowable actions remain in the strip and
 overflowable actions are selected by descending priority.  Remaining actions
-are placed in an ordinary Motif pulldown menu behind the `More` cascade
-(`XmNtoolbarOverflowLabel`), and `XmToolbarGetOverflowCount` reports how many
-are there.  The toolkit preserves action IDs and dispatches both the strip and
-menu entries through `XmNtoolbarActivateCallback`; shortcut text is retained
-and shown with the action label, but applications remain responsible for
-global accelerator policy.
+are placed in an ordinary Motif popup menu posted by the `More` overflow push
+button (`XmNtoolbarOverflowLabel`), and `XmToolbarGetOverflowCount` reports how
+many are there.  Label and sensitivity changes made to a primary action button
+while overflowed stay synchronized with its overflow menu entry.  The toolkit
+preserves action IDs and dispatches both the strip and menu entries through
+`XmNtoolbarActivateCallback`; shortcut text is retained and shown with the
+action label, but applications remain responsible for global accelerator
+policy.
 
 Toolbar buttons and overflow entries do not dispatch an action while the
 Toolbar or an ancestor is insensitive. `XmToolbarInvoke` remains the explicit
 programmatic dispatch API.
 
 `XmNtoolbarOverflowLabel` is optional. Passing `NULL` at creation or through
-`XtSetValues` creates an intentionally blank overflow cascade label; both
+`XtSetValues` creates an intentionally blank overflow button label; both
 paths have the same safe behavior.
 
 The toolbar owns only its push-button and menu-entry presentation children.

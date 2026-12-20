@@ -648,6 +648,8 @@ static void resource_changed(Widget hooks, XtPointer data, XtPointer call) {
   }
   if (!strcmp(change->type, XtHsetValues) && XmIsColorPicker(change->widget) &&
       XmAccessibilityWidget(a, change->widget)) color_value_changed(change->widget, a, NULL);
+  if (!strcmp(change->type, XtHsetValues) && XmIsSplitLayout(change->widget) &&
+      XmAccessibilityWidget(a, change->widget)) split_value_changed(change->widget, a, NULL);
   if (!strcmp(change->type, XtHsetValues) && (XmIsScrollBar(change->widget) || XmIsList(change->widget)) &&
       (id = XmAccessibilityWidget(a, change->widget)))
     { if (XmIsList(change->widget)) list_changed(change->widget, a, NULL);
@@ -2029,7 +2031,7 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
   }
   if (XmIsToolbar(w)) {
     i->role = XmACCESSIBLE_PANEL;
-    /* The overflow menu is a child cascade, not an action on the toolbar
+    /* The overflow menu is a child push button, not an action on the toolbar
      * itself. Do not advertise a slot that the bridge cannot dispatch. */
     i->action_count = 0;
     local = XtNewString("Toolbar");

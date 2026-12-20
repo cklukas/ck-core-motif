@@ -4725,6 +4725,65 @@ ProcessAppearanceResources (WmScreenData *pSD)
  *
  *************************************<->***********************************/
 
+static void
+DescribeAppearanceFontList (XmFontList fontList, char *buf, size_t bufSize)
+{
+    if (buf == NULL || bufSize == 0)
+    {
+        return;
+    }
+    buf[0] = '\0';
+    if (fontList == NULL)
+    {
+        (void)snprintf(buf, bufSize, "%s", "(null)");
+        return;
+    }
+
+    {
+        XmStringTag *tags = NULL;
+        int tagCount = XmRenderTableGetTags(fontList, &tags);
+        int i;
+        Boolean described = False;
+
+        for (i = 0; i < tagCount && tags != NULL && !described; ++i)
+        {
+            XmRendition rend = XmRenderTableGetRendition(fontList, tags[i]);
+            if (rend != NULL)
+            {
+                String fontName = NULL;
+                Arg args[1];
+                XtSetArg(args[0], XmNfontName, &fontName);
+                XmRenditionRetrieve(rend, args, 1);
+                if (fontName != NULL && fontName != (String)XmAS_IS &&
+                    fontName[0] != '\0')
+                {
+                    (void)snprintf(buf, bufSize, "%.100s", fontName);
+                    described = True;
+                }
+                XmRenditionFree(rend);
+            }
+        }
+        if (!described && tagCount > 0 && tags != NULL &&
+            tags[0] != NULL && tags[0][0] != '\0')
+        {
+            (void)snprintf(buf, bufSize, "%.100s", tags[0]);
+            described = True;
+        }
+        if (tags != NULL)
+        {
+            for (i = 0; i < tagCount; ++i)
+            {
+                XtFree((char *)tags[i]);
+            }
+            XtFree((char *)tags);
+        }
+        if (!described)
+        {
+            (void)snprintf(buf, bufSize, "%s", "(default)");
+        }
+    }
+}
+
 void 
 MakeAppearanceResources (WmScreenData *pSD, AppearanceData *pAData, Boolean makeActiveResources)
 {
@@ -4745,19 +4804,25 @@ MakeAppearanceResources (WmScreenData *pSD, AppearanceData *pAData, Boolean make
     if (! XmeRenderTableGetDefaultFont(pAData->fontList, &(pAData->font)) &&
 	extHeight <= 0)
     {
-        const char *const format = GETMESSAGE(62, 23,
-                                              "failed to load font: %.100s");
-        const char *fontList = (pAData->fontList != NULL) ?
-            (const char *)pAData->fontList : "";
-        int messageLength = snprintf(NULL, 0, format, fontList);
-        char *message = (messageLength >= 0 &&
-                         (size_t)messageLength < UINT_MAX) ?
+        char fontDesc[128];
+        int messageLength;
+        char *message;
+
+        DescribeAppearanceFontList(pAData->fontList, fontDesc, sizeof(fontDesc));
+        messageLength = snprintf(NULL, 0,
+                                 GETMESSAGE(62, 23,
+                                            "failed to load font: %.100s"),
+                                 fontDesc);
+        message = (messageLength >= 0 &&
+                   (size_t)messageLength < UINT_MAX) ?
             (char *)XtMalloc((Cardinal)messageLength + 1) : NULL;
 
         if (message != NULL)
         {
             (void)snprintf(message, (size_t)messageLength + 1,
-                           format, fontList);
+                           GETMESSAGE(62, 23,
+                                      "failed to load font: %.100s"),
+                           fontDesc);
             Warning(message);
             XtFree(message);
         }

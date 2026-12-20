@@ -66,9 +66,13 @@ Deterministic ordering contract:
   window stacking top-to-bottom on realize, resize, manage, and constraint
   updates, while `Redisplay` paints managed visible gadgets back-to-front in
   the same order.
-- **Hit-testing:** `XmOverlayLayoutHitTest(overlay, x, y)` walks visible
-  non-pass-through children from highest z-order to lowest and returns the
-  top-most child containing `(x, y)`.
+- **Hit-testing & gadget dispatch:** `XmOverlayLayoutHitTest(overlay, x, y)`
+  walks visible non-pass-through children from highest z-order to lowest and
+  returns the top-most child containing `(x, y)`.  `XmOverlayLayout` also
+  overrides `XmManagerClassExt.object_at_point` (`XmObjectAtPoint` /
+  `_XmInputInGadget`) using the same z-order, visibility, and pass-through
+  rules so overlapping interactive `XmGadget` children receive pointer events
+  in visual stacking order rather than composite insertion order.
 
 ## RTL, accessibility, and testing
 
@@ -80,6 +84,7 @@ Deterministic ordering contract:
 - `tests/automated/run-overlay-layout.py`
   (`tests/automated/check-overlay-layout.c`) verifies z-order restacking,
   alignment/fill and insets, visibility and pass-through hit-testing,
-  back-to-front resize ordering, gadget overlays, RTL mirroring, Xt geometry
-  negotiation, accessibility, appearance/DPI reflow, and callback-triggered
-  destruction under both hardened and ASan+UBSan builds.
+  z-order/pass-through interactive `XmGadget` pointer dispatch, back-to-front
+  resize ordering, gadget overlays, RTL mirroring, Xt geometry negotiation,
+  accessibility, appearance/DPI reflow, and callback-triggered destruction
+  under both hardened and ASan+UBSan builds.

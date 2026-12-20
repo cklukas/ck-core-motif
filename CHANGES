@@ -1,3 +1,43 @@
+- `lib/Xm/Toolbar.c`, `lib/Xm/SplitLayout.c`, `lib/Xm/OverlayLayout.c`,
+  `lib/Xm/Accessible.c`, `lib/Xm/DropSMgr.c`, `lib/Xm/GeoUtils.c`,
+  `lib/Xm/TextStrSo.c`, `lib/Xm/WaylandX11Server.c`,
+  `clients/mwm/WmResource.c`, `clients/mwm/WmInitWs.c`,
+  `docs/toolbar.md`, `docs/split-layout.md`, `docs/overlay-layout.md`,
+  `tests/automated/check-toolbar.c`, `tests/automated/run-toolbar.py`,
+  `tests/automated/check-split-layout.c`, `tests/automated/run-split-layout.py`,
+  `tests/automated/check-overlay-layout.c`,
+  `tests/automated/check-mwm-font-warning-bounds.py`,
+  `tests/automated/check-mwm-screen-conflict-warning.py`,
+  `tests/automated/check-text-source-length-narrowing.py`,
+  `tests/automated/run-{header-bar,labeled-scale,tree-view-lazy,data-grid-virtual,stack-layout,flex-layout,grid-layout,overlay-layout,dock-layout}.py`:
+  - Fix `XmToolbar` overflow menu ASan heap-buffer-overflow and broken popup:
+    replace `xmCascadeButtonWidgetClass` + `XmCreatePulldownMenu` inside an
+    `XmManager` with `xmPushButtonWidgetClass` + `XmCreatePopupMenu`, post via
+    `XmMenuPosition`/`XtManageChild`, synchronize overflow menu item labels and
+    sensitivity live via `XtNchangeHook` and `XmNmapCallback` without clobbering
+    per-button icon pixmaps, fix a teardown `XtDisplay(shell)` use-after-free in
+    `check-toolbar.c`, and add pointer hover/click, keyboard `Space`, popup, and
+    live-sync regressions verified under ASan+UBSan and TSan.
+  - Fix `mwm` `MakeAppearanceResources` UB and `-O0` hardening errors: replace
+    the invalid `(const char *)pAData->fontList` cast on font-load failures with
+    `DescribeAppearanceFontList()` reading `XmRenderTableGetTags` /
+    `XmRenditionRetrieve(XmNfontName)` safely, and pass `GETMESSAGE` literals
+    directly to `snprintf` in `WmResource.c` and `WmInitWs.c` so `clients/mwm`
+    compiles cleanly under GCC `-O0 --enable-hardening`.
+  - Fix `XmSplitLayout` to preserve pre-clamp `XmNsplitRatio` across temporary
+    narrow resizes under `XmSPLIT_RESIZE_PROPORTIONAL` (and in
+    `XmSplitLayoutSetRatio`), emit divider `accessible-value` updates on
+    `XtSetValues` in `Accessible.c`, and add a live D-Bus AT-SPI observer check
+    in `run-split-layout.py` verifying `PropertyChange:accessible-value` on
+    `XmSplitLayoutGetDivider(w)`.
+  - Fix `XmOverlayLayout` overlapping interactive `XmGadget` pointer dispatch by
+    overriding `XmManagerClassExt.object_at_point` (`XmObjectAtPoint` /
+    `_XmInputInGadget`) to follow `XmNoverlayZOrder`, `XmNoverlayVisible`, and
+    `XmNoverlayPassThrough` rather than composite insertion order.
+  - Fix TSan (`-Werror=null-dereference` in `DropSMgr.c` and
+    `WaylandX11Server.c`) and macOS XQuartz hardening (`-Werror=sign-compare` in
+    `GeoUtils.c` and `TextStrSo.c`, plus `/opt/X11` before `/opt/homebrew` link
+    order in the 11 installed-prefix macOS test runners).
 - `lib/Xm/StackLayout.c`, `lib/Xm/FlexLayout.c`, `lib/Xm/GridLayout.c`,
   `lib/Xm/OverlayLayout.c`, `lib/Xm/SplitLayout.c`, `lib/Xm/DockLayout.c`,
   `lib/Xm/Accessible.c`, `demos/programs/ckmotif-gallery/`,

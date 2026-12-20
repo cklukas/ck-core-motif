@@ -52,7 +52,10 @@ Manager resources:
   density-aware and DPI-scaled).
 - `XmNsplitPosition`: explicit leading-pane pixel size (`0` derives from
   `XmNsplitRatio`).
-- `XmNsplitRatio`: integer permille (`0`..`1000`, default `500`).
+- `XmNsplitRatio`: integer permille (`0`..`1000`, default `500`). Under
+  `XmSPLIT_RESIZE_PROPORTIONAL`, temporary narrow resizes that clamp
+  `XmNsplitPosition` to pane min/max limits preserve the pre-clamp
+  `XmNsplitRatio` so widening the container restores the original proportion.
 - `XmNsplitResizePolicy`: `XmSPLIT_RESIZE_PROPORTIONAL` (default),
   `XmSPLIT_RESIZE_KEEP_FIRST`, or `XmSPLIT_RESIZE_KEEP_SECOND`.
 - `XmNsplitKeyboardStep`: pixel step for arrow keys (default `16`; `Shift`
@@ -86,6 +89,9 @@ additional user children are hidden deterministically):
 - `tests/automated/run-split-layout.py`
   (`tests/automated/check-split-layout.c`) verifies pointer dragging, keyboard
   arrow/Shift/Page/Home/End/Return operation, min/max/collapsible pane
-  constraints, all three resize policies, RTL mirroring, appearance/DPI reflow,
-  accessibility value/actions, callback-triggered destruction, and an unchanged
-  `XmPanedWindow` control fixture under both hardened and ASan+UBSan builds.
+  constraints, all three resize policies (including pre-clamp `XmNsplitRatio`
+  preservation across temporary narrow resizes), RTL mirroring, appearance/DPI
+  reflow, accessibility value/actions plus a live D-Bus AT-SPI observer check
+  for `PropertyChange:accessible-value` on `XmSplitLayoutGetDivider`,
+  callback-triggered destruction, and an unchanged `XmPanedWindow` control
+  fixture under both hardened and ASan+UBSan builds.

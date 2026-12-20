@@ -1714,6 +1714,8 @@ DoAnimation(
 	  child = (XmDSInfo) GetDSChild(parentInfo, i);
 	  if (child == info)
 	    break;
+	  else if (child == NULL)
+	    continue;
 	  else
 	    {
 	      if (GetDSRemote(child))

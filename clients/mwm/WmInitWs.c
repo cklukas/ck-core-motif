@@ -776,17 +776,22 @@ void InitWmGlobal (int argc, char *argv [], char *environ [])
 		(RootWindow (DISPLAY, sNum) == (Window) wmGD.errorResource) &&
 		(wmGD.errorRequestCode == X_ChangeWindowAttributes))
 	    {
-                const char *const format = GETMESSAGE(40, 3,
-                    "Another window manager is running on screen %d");
-                int messageLength = snprintf(NULL, 0, format, sNum);
+                int messageLength = snprintf(
+                    NULL, 0,
+                    GETMESSAGE(40, 3,
+                               "Another window manager is running on screen %d"),
+                    sNum);
                 char *message = (messageLength >= 0 &&
 					 (size_t)messageLength < UINT_MAX) ?
                     (char *)XtMalloc((Cardinal)messageLength + 1) : NULL;
 
                 if (message != NULL)
                 {
-                    (void)snprintf(message, (size_t)messageLength + 1,
-                                   format, sNum);
+                    (void)snprintf(
+                        message, (size_t)messageLength + 1,
+                        GETMESSAGE(40, 3,
+                                   "Another window manager is running on screen %d"),
+                        sNum);
                     Warning(message);
                     XtFree(message);
                 }

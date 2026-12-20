@@ -13,7 +13,141 @@ import shlex
 import shutil
 import signal
 import subprocess
+import sys
 import time
+
+
+ATSPI_OBSERVER = r"""
+import json
+import os
+from pathlib import Path
+import re
+import select
+import subprocess
+import sys
+import time
+
+binary = Path(sys.argv[1]).resolve(strict=True)
+results = Path(sys.argv[2]).resolve(strict=True)
+
+def gdbus_call(bus_flag, dest, path, method, *args):
+    cmd = ["gdbus", "call", *bus_flag, "--dest", dest,
+           "--object-path", path, "--method", method, "--", *map(str, args)]
+    res = subprocess.run(cmd, text=True, capture_output=True, timeout=10)
+    if res.returncode != 0:
+        raise RuntimeError(f"gdbus failed ({cmd}): {res.stderr}")
+    return res.stdout
+
+addr_out = gdbus_call(["--session"], "org.a11y.Bus", "/org/a11y/bus",
+                      "org.a11y.Bus.GetAddress")
+m = re.search(r"\('([^']+)'", addr_out)
+assert m, f"Could not parse AT-SPI bus address from {addr_out}"
+atspi_addr = m.group(1)
+addr_flags = ["--address", atspi_addr]
+
+mon = subprocess.Popen(
+    ["dbus-monitor", "--address", atspi_addr,
+     "interface='org.a11y.atspi.Event.Object',member='PropertyChange'"],
+    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+)
+time.sleep(0.1)
+
+proc = subprocess.Popen(
+    [str(binary), "--atspi-observer"],
+    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+)
+try:
+    rlist, _, _ = select.select([proc.stdout], [], [], 10.0)
+    assert rlist, "Timed out waiting for check-split-layout observer JSON"
+    line = proc.stdout.readline()
+    assert line, f"Fixture exited early: {proc.stderr.read()}"
+    meta = json.loads(line)
+    bus_name = meta["bus"]
+    div_path = meta["divider_path"]
+    assert bus_name and div_path.startswith("/org/a11y/atspi/accessible/"), meta
+
+    def get_div_value():
+        raw = gdbus_call(addr_flags, bus_name, div_path,
+                         "org.freedesktop.DBus.Properties.Get",
+                         "org.a11y.atspi.Value", "CurrentValue")
+        vm = re.search(r"([0-9]+(?:\.[0-9]+)?)", raw)
+        assert vm, f"Could not parse CurrentValue from {raw}"
+        return float(vm.group(1))
+
+    role_raw = gdbus_call(addr_flags, bus_name, div_path,
+                          "org.a11y.atspi.Accessible.GetRole")
+    assert "uint32 51" in role_raw, f"Expected SLIDER role (51), got {role_raw}"
+    val0 = get_div_value()
+    assert abs(val0 - 500.0) < 0.5, f"Expected initial 500.0, got {val0}"
+
+    # 1. Interactive keyboard move on divider: 200 -> 220 (ratio 500 -> 550)
+    proc.stdin.write("move\n")
+    proc.stdin.flush()
+    rlist, _, _ = select.select([proc.stdout], [], [], 10.0)
+    assert rlist and proc.stdout.readline().strip() == "moved"
+    val1 = get_div_value()
+    assert abs(val1 - 550.0) < 0.5, f"Expected 550.0 after move, got {val1}"
+
+    # 2. AT-SPI Action.DoAction(0) increment on divider: 220 -> 240 (ratio 550 -> 600)
+    act_res = gdbus_call(addr_flags, bus_name, div_path,
+                         "org.a11y.atspi.Action.DoAction", 0)
+    assert "true" in act_res, act_res
+    val2 = get_div_value()
+    assert abs(val2 - 600.0) < 0.5, f"Expected 600.0 after DoAction(0), got {val2}"
+
+    # 3. Programmatic XtVaSetValues(XmNsplitRatio, 700)
+    proc.stdin.write("setval\n")
+    proc.stdin.flush()
+    rlist, _, _ = select.select([proc.stdout], [], [], 10.0)
+    assert rlist and proc.stdout.readline().strip() == "setval"
+    val3 = get_div_value()
+    assert abs(val3 - 700.0) < 0.5, f"Expected 700.0 after SetValues, got {val3}"
+
+    proc.stdin.write("quit\n")
+    proc.stdin.flush()
+    rc = proc.wait(timeout=10)
+    assert rc == 0, f"Observer fixture exited with rc={rc}: {proc.stderr.read()}"
+    proc = None
+
+    time.sleep(0.2)
+    mon.terminate()
+    mon_out, _ = mon.communicate(timeout=5)
+    mon = None
+    (results / "atspi-monitor.log").write_text(mon_out)
+
+    # Split dbus-monitor output into per-signal blocks and verify PropertyChange:accessible-value
+    # was emitted specifically from divider_path for 550, 600, and 700.
+    blocks = re.split(r"(?=^signal )", mon_out, flags=re.MULTILINE)
+    div_values = []
+    for blk in blocks:
+        if f"path={div_path};" not in blk:
+            continue
+        if "member=PropertyChange" not in blk or '"accessible-value"' not in blk:
+            continue
+        dm = re.search(r"double\s+([0-9]+(?:\.[0-9]+)?)", blk)
+        if dm:
+            div_values.append(float(dm.group(1)))
+
+    for expected in (550.0, 600.0, 700.0):
+        assert any(abs(v - expected) < 0.5 for v in div_values), (
+            f"Missing PropertyChange:accessible-value={expected} on {div_path}; "
+            f"observed={div_values}\n--- monitor ---\n{mon_out}"
+        )
+    print(f"PASS split-layout AT-SPI observer ({div_path}, values={div_values})")
+finally:
+    if proc is not None:
+        proc.terminate()
+        try:
+            proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+    if mon is not None:
+        mon.terminate()
+        try:
+            mon.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            mon.kill()
+"""
 
 
 def sha256(path: Path) -> str:
@@ -141,10 +275,10 @@ def main() -> int:
                  "-I" + str(prefix / "include"), "-L" + str(prefix / "lib"),
                  "-Wl,-rpath," + str(prefix / "lib")]
         if system == "Darwin":
-            for inc in ("/opt/homebrew/include", "/opt/X11/include"):
+            for inc in ("/opt/X11/include", "/opt/homebrew/include"):
                 if Path(inc).is_dir():
                     flags.append("-I" + inc)
-            for lib in ("/opt/homebrew/lib", "/opt/X11/lib"):
+            for lib in ("/opt/X11/lib", "/opt/homebrew/lib"):
                 if Path(lib).is_dir():
                     flags.append("-L" + lib)
         run_step(output, env, receipt, "compile",
@@ -161,6 +295,19 @@ def main() -> int:
         run_with_xvfb(output, env, receipt, binary)
         if "PASS split-layout:" not in (output / "run.log").read_text():
             raise RuntimeError("regression did not report its pass marker")
+        if system == "Linux" and all(shutil.which(t) for t in ("dbus-run-session", "xvfb-run", "gdbus", "dbus-monitor")):
+            obs_py = output / "atspi_observer.py"
+            obs_py.write_text(ATSPI_OBSERVER)
+            rt_dir = output / "rt"
+            rt_dir.mkdir(mode=0o700)
+            obs_env = dict(env, XDG_RUNTIME_DIR=str(rt_dir), LC_ALL="C.UTF-8")
+            obs_env.pop("WAYLAND_DISPLAY", None)
+            obs_env.pop("NO_AT_BRIDGE", None)
+            run_step(output, obs_env, receipt, "atspi_observer",
+                     ["dbus-run-session", "--", "xvfb-run", "-a",
+                      sys.executable, str(obs_py), str(binary), str(output)])
+            if "PASS split-layout AT-SPI observer" not in (output / "atspi_observer.log").read_text():
+                raise RuntimeError("AT-SPI observer did not report its pass marker")
         if sha256(library) != receipt["library_sha256"]:
             raise RuntimeError("library changed during qualification")
         receipt["success"] = True
@@ -170,6 +317,9 @@ def main() -> int:
         (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
 
     print((output / "run.log").read_text().strip())
+    obs_log = output / "atspi_observer.log"
+    if obs_log.is_file():
+        print(obs_log.read_text().strip())
     return 0
 
 

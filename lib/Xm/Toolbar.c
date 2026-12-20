@@ -2,7 +2,7 @@
 #include <config.h>
 #endif
 
-#include <Xm/CascadeB.h>
+#include <Xm/Label.h>
 #include <Xm/PushB.h>
 #include <Xm/RowColumn.h>
 #include <Xm/ToolbarP.h>
@@ -22,6 +22,10 @@ static XtGeometryResult GeometryManager(Widget, XtWidgetGeometry *,
 static XtGeometryResult QueryGeometry(Widget, XtWidgetGeometry *,
                                       XtWidgetGeometry *);
 static void activate(Widget, XtPointer, XtPointer);
+static void overflow_button_activated(Widget, XtPointer, XtPointer);
+static void overflow_menu_map(Widget, XtPointer, XtPointer);
+static void overflow_menu_destroyed(Widget, XtPointer, XtPointer);
+static void child_change_hook(Widget, XtPointer, XtPointer);
 
 #define Offset(field) XtOffsetOf(XmToolbarRec, toolbar.field)
 static XtResource resources[] = {
@@ -130,6 +134,137 @@ static void free_actions(XmToolbarWidget toolbar, Boolean destroy_children)
     toolbar->toolbar.visible_count = 0;
     toolbar->toolbar.overflow_count = 0;
     free_action_array(actions, count, destroy_children);
+}
+
+static void sync_action_overflow_item(XmToolbarWidget toolbar,
+                                      XmToolbarStoredAction *action)
+{
+    XmString current = NULL;
+    Boolean sensitive;
+    Boolean prev_laying_out;
+
+    if (toolbar == NULL || action == NULL ||
+        action->button == NULL || action->button->core.being_destroyed ||
+        action->menu_button == NULL ||
+        action->menu_button->core.being_destroyed)
+        return;
+
+    sensitive = XtIsSensitive(action->button);
+    prev_laying_out = toolbar->toolbar.laying_out;
+    toolbar->toolbar.laying_out = True;
+    if (XmIsLabel(action->button))
+        XtVaGetValues(action->button, XmNlabelString, &current, NULL);
+    if (current != NULL) {
+        XmString menu_current = NULL;
+        XtVaGetValues(action->menu_button, XmNlabelString, &menu_current, NULL);
+        if (menu_current == NULL || !XmStringCompare(current, menu_current))
+            XtVaSetValues(action->menu_button, XmNlabelString, current, NULL);
+        if (menu_current != NULL)
+            XmStringFree(menu_current);
+        XmStringFree(current);
+    }
+    if (XtIsSensitive(action->menu_button) != sensitive)
+        XtSetSensitive(action->menu_button, sensitive);
+    toolbar->toolbar.laying_out = prev_laying_out;
+}
+
+static void refresh_overflow_items(XmToolbarWidget toolbar)
+{
+    Cardinal i;
+    if (toolbar == NULL || !XmIsToolbar((Widget)toolbar) ||
+        toolbar->core.being_destroyed)
+        return;
+    for (i = 0; i < toolbar->toolbar.action_count; ++i) {
+        XmToolbarStoredAction *action = &toolbar->toolbar.actions[i];
+        if (action->overflowable && !action->visible)
+            sync_action_overflow_item(toolbar, action);
+    }
+}
+
+static void overflow_menu_map(Widget menu, XtPointer client, XtPointer call)
+{
+    XmToolbarWidget toolbar = (XmToolbarWidget)client;
+    (void)menu;
+    (void)call;
+    if (toolbar == NULL || !XmIsToolbar((Widget)toolbar) ||
+        toolbar->core.being_destroyed)
+        return;
+    refresh_overflow_items(toolbar);
+}
+
+static void overflow_menu_destroyed(Widget menu, XtPointer client, XtPointer call)
+{
+    XmToolbarWidget toolbar = (XmToolbarWidget)client;
+    (void)call;
+    if (toolbar != NULL && XmIsToolbar((Widget)toolbar) &&
+        toolbar->toolbar.overflow_menu == menu)
+        toolbar->toolbar.overflow_menu = NULL;
+}
+
+static void overflow_button_activated(Widget btn, XtPointer client,
+                                      XtPointer call)
+{
+    XmToolbarWidget toolbar = (XmToolbarWidget)client;
+    XmAnyCallbackStruct *cb = (XmAnyCallbackStruct *)call;
+    Position rx = 0, ry = 0;
+    XButtonPressedEvent bev;
+
+    if (toolbar == NULL || !XmIsToolbar((Widget)toolbar) ||
+        toolbar->core.being_destroyed || !XtIsSensitive((Widget)toolbar) ||
+        btn == NULL || !XtIsRealized(btn) || !XtIsSensitive(btn) ||
+        toolbar->toolbar.overflow_menu == NULL ||
+        toolbar->toolbar.overflow_menu->core.being_destroyed ||
+        toolbar->toolbar.overflow_count == 0)
+        return;
+
+    refresh_overflow_items(toolbar);
+
+    XtTranslateCoords(btn, 0, (Position)btn->core.height, &rx, &ry);
+    memset(&bev, 0, sizeof(bev));
+    bev.type = ButtonPress;
+    bev.display = XtDisplay(btn);
+    bev.window = XtWindow(btn);
+    bev.root = RootWindowOfScreen(XtScreen(btn));
+    bev.x_root = rx;
+    bev.y_root = ry;
+    bev.button = Button1;
+    if (cb != NULL && cb->event != NULL) {
+        if (cb->event->type == ButtonRelease ||
+            cb->event->type == ButtonPress)
+            bev.time = cb->event->xbutton.time;
+        else if (cb->event->type == KeyPress ||
+                 cb->event->type == KeyRelease)
+            bev.time = cb->event->xkey.time;
+        else
+            bev.time = CurrentTime;
+    } else {
+        bev.time = CurrentTime;
+    }
+    XmMenuPosition(toolbar->toolbar.overflow_menu, &bev);
+    XtManageChild(toolbar->toolbar.overflow_menu);
+}
+
+static void child_change_hook(Widget hooks, XtPointer closure, XtPointer data)
+{
+    XmToolbarWidget toolbar = (XmToolbarWidget)closure;
+    XtChangeHookData change = (XtChangeHookData)data;
+    Cardinal i;
+    (void)hooks;
+    if (toolbar == NULL || !XmIsToolbar((Widget)toolbar) ||
+        toolbar->core.being_destroyed || toolbar->toolbar.initializing ||
+        toolbar->toolbar.laying_out || change == NULL ||
+        change->widget == NULL || change->type == NULL ||
+        strcmp(change->type, XtHsetValues) != 0)
+        return;
+    if (change->widget->core.being_destroyed ||
+        XtParent(change->widget) != (Widget)toolbar)
+        return;
+    for (i = 0; i < toolbar->toolbar.action_count; ++i) {
+        if (toolbar->toolbar.actions[i].button == change->widget) {
+            sync_action_overflow_item(toolbar, &toolbar->toolbar.actions[i]);
+            return;
+        }
+    }
 }
 
 static void preferred(Widget child, Dimension *width, Dimension *height)
@@ -321,6 +456,7 @@ static void layout(XmToolbarWidget toolbar)
             XtSetMappedWhenManaged(action->button, action->visible);
         if (has_overflow && action->overflowable && !action->visible)
         {
+            sync_action_overflow_item(toolbar, action);
             if (action->menu_button != NULL)
                 XtManageChild(action->menu_button);
         }
@@ -376,9 +512,19 @@ static void Initialize(Widget request, Widget widget, ArgList args, Cardinal *co
     (void)count;
     toolbar->toolbar.initializing = True;
     toolbar->toolbar.laying_out = False;
-    toolbar->toolbar.overflow_menu = XmCreatePulldownMenu(widget,
-                                                          (char *)"overflowMenu",
-                                                          NULL, 0);
+    {
+        Arg margs[2];
+        XtSetArg(margs[0], XmNpopupEnabled, XmPOPUP_DISABLED);
+        XtSetArg(margs[1], XmNmenuPost, (XtArgVal)"<Btn1Down>");
+        toolbar->toolbar.overflow_menu = XmCreatePopupMenu(
+            widget, (char *)"overflowMenu", margs, 2);
+    }
+    if (toolbar->toolbar.overflow_menu != NULL) {
+        XtAddCallback(toolbar->toolbar.overflow_menu, XmNmapCallback,
+                      overflow_menu_map, toolbar);
+        XtAddCallback(toolbar->toolbar.overflow_menu, XmNdestroyCallback,
+                      overflow_menu_destroyed, toolbar);
+    }
     /* XmNtoolbarOverflowLabel is an optional String resource. SetValues
      * already treats NULL as an intentionally blank label; initialization
      * must make the same promise instead of passing NULL into the XmString
@@ -386,15 +532,29 @@ static void Initialize(Widget request, Widget widget, ArgList args, Cardinal *co
     label = XmStringCreateLocalized(toolbar->toolbar.overflow_label
                                     ? toolbar->toolbar.overflow_label : "");
     toolbar->toolbar.overflow_button = XtVaCreateWidget(
-        "overflow", xmCascadeButtonWidgetClass, widget, XmNlabelString, label,
-        XmNsubMenuId, toolbar->toolbar.overflow_menu, XmNborderWidth, 0, NULL);
+        "overflow", xmPushButtonWidgetClass, widget, XmNlabelString, label,
+        XmNborderWidth, 0, NULL);
+    if (toolbar->toolbar.overflow_button != NULL)
+        XtAddCallback(toolbar->toolbar.overflow_button, XmNactivateCallback,
+                      overflow_button_activated, toolbar);
     XmStringFree(label);
+    XtAddCallback(XtHooksOfDisplay(XtDisplay(widget)), XtNchangeHook,
+                  child_change_hook, toolbar);
     toolbar->toolbar.initializing = False;
 }
 
 static void Destroy(Widget widget)
 {
     XmToolbarWidget toolbar = (XmToolbarWidget)widget;
+    XtRemoveCallback(XtHooksOfDisplay(XtDisplay(widget)), XtNchangeHook,
+                     child_change_hook, toolbar);
+    if (toolbar->toolbar.overflow_menu != NULL &&
+        !toolbar->toolbar.overflow_menu->core.being_destroyed) {
+        XtRemoveCallback(toolbar->toolbar.overflow_menu, XmNmapCallback,
+                         overflow_menu_map, toolbar);
+        XtRemoveCallback(toolbar->toolbar.overflow_menu, XmNdestroyCallback,
+                         overflow_menu_destroyed, toolbar);
+    }
     /* Xt is already destroying every internal child as part of the parent
      * teardown; only release the copied model here. */
     free_actions(toolbar, False);
@@ -565,10 +725,12 @@ void XmToolbarSetActions(Widget widget, const XmToolbarAction *actions,
         stored->button = XtVaCreateManagedWidget(
             "action", xmPushButtonWidgetClass, widget, XmNlabelString, label,
             XmNborderWidth, 0, NULL);
-        stored->menu_button = XtVaCreateWidget(
-            "overflowAction", xmPushButtonWidgetClass,
-            toolbar->toolbar.overflow_menu, XmNlabelString, label,
-            XmNborderWidth, 0, NULL);
+        stored->menu_button = toolbar->toolbar.overflow_menu != NULL
+            ? XtVaCreateWidget(
+                "overflowAction", xmPushButtonWidgetClass,
+                toolbar->toolbar.overflow_menu, XmNlabelString, label,
+                XmNborderWidth, 0, NULL)
+            : NULL;
         if (stored->button == NULL || stored->menu_button == NULL) {
             XmStringFree(label);
             free_action_array(replacement, count, True);
@@ -582,6 +744,10 @@ void XmToolbarSetActions(Widget widget, const XmToolbarAction *actions,
                           toolbar);
         XmStringFree(label);
     }
+    if (toolbar->toolbar.overflow_menu != NULL &&
+        !toolbar->toolbar.overflow_menu->core.being_destroyed &&
+        XtIsManaged(toolbar->toolbar.overflow_menu))
+        XtUnmanageChild(toolbar->toolbar.overflow_menu);
     free_actions(toolbar, True);
     toolbar->toolbar.actions = replacement;
     toolbar->toolbar.action_count = count;
