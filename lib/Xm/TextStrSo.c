@@ -367,7 +367,9 @@ _XmStringSourceGetString(XmTextWidget tw,
       tw->text.source->data == NULL)
 	return NULL;
   if (!TextSourceRangeBytes(from, to,
-				want_wchar ? sizeof(wchar_t) : tw->text.char_size,
+				want_wchar ? (unsigned int)sizeof(wchar_t) :
+				(tw->text.char_size > 0 ?
+				 (unsigned int)tw->text.char_size : 0U),
 				&allocation))
 	return NULL;
   destpos = 0;
@@ -521,8 +523,9 @@ _XmStringSourceGetChar(XmSourceData data,
       data->widgets[0] == NULL)
     return ("");
   tw = (XmTextWidget) data->widgets[0];
-  unit = tw->text.char_size < 3 ? (size_t)tw->text.char_size :
-						 sizeof(wchar_t);
+  unit = tw->text.char_size > 0 ?
+      (tw->text.char_size < 3 ? (size_t)tw->text.char_size : sizeof(wchar_t)) :
+      (size_t)0;
   if (!TextSourceByteOffset(data, position, unit, &byte_position))
     return ("");
 
@@ -815,8 +818,9 @@ _XmStringSourceSetGappedBuffer(XmSourceData data,
       data->widgets[0] == NULL)
     return;
   tw = (XmTextWidget)data->widgets[0];
-  size_t char_size = (tw->text.char_size < 3 ?
-			      (size_t)tw->text.char_size : sizeof(wchar_t));
+  size_t char_size = tw->text.char_size > 0 ?
+      (tw->text.char_size < 3 ? (size_t)tw->text.char_size : sizeof(wchar_t)) :
+      (size_t)0;
 
   if (!TextSourceByteOffset(data, position, char_size, &byte_position))
 	return;
@@ -865,8 +869,9 @@ _XmStringSourceReadString(XmTextSource source,
   data = source->data;
   tw = (XmTextWidget)data->widgets[0];
 
-  unit = tw->text.char_size < 3 ? (size_t)tw->text.char_size :
-						 sizeof(wchar_t);
+  unit = tw->text.char_size > 0 ?
+      (tw->text.char_size < 3 ? (size_t)tw->text.char_size : sizeof(wchar_t)) :
+      (size_t)0;
   if (block == NULL ||
       !TextSourceByteOffset(data, (XmTextPosition)start, unit,
 					    &byte_start)) {
@@ -923,7 +928,7 @@ ReadSource(XmTextSource source,
   tw = (XmTextWidget)data->widgets[0];
   char_size = (tw->text.char_size < 3 ?
 		   (int)tw->text.char_size :
-		   sizeof(wchar_t));
+		   (int)sizeof(wchar_t));
 
   if (char_size <= 0 || tw->text.char_size == 0)
 	return 0;
@@ -1252,8 +1257,10 @@ _XmTextModifyVerify(XmTextWidget initiator,
 	size_t capacity = 0;
 	wchar_t *wide_copy = NULL;
 	{
-	    size_t unit_size = (size_t)(initiator->text.char_size < 3 ?
-		(int)initiator->text.char_size : sizeof(wchar_t));
+	    size_t unit_size = initiator->text.char_size > 0 ?
+		(initiator->text.char_size < 3 ?
+		 (size_t)initiator->text.char_size : sizeof(wchar_t)) :
+		(size_t)0;
 	    if (unit_size != 0 && wide_length <= (SIZE_MAX / unit_size) - 1)
 		capacity = (wide_length + 1) * unit_size;
 	}
@@ -1368,7 +1375,7 @@ Replace(XmTextWidget initiator,
     return EditError;
   data = initiator->text.source->data;
   char_size = (initiator->text.char_size < 3 ?
-		   (int)initiator->text.char_size : sizeof(wchar_t));
+		   (int)initiator->text.char_size : (int)sizeof(wchar_t));
 
   if (char_size <= 0)
 	return EditError;
@@ -2294,8 +2301,10 @@ _XmStringSourceGetValue(XmTextSource source,
 
   if (!want_wchar) {
     if (data->length > 0) {
-      if (!TextSourceRangeBytes(0, data->length, tw->text.char_size,
-				 &allocation))
+      if (!TextSourceRangeBytes(0, data->length,
+				tw->text.char_size > 0 ?
+				(unsigned int)tw->text.char_size : 0U,
+				&allocation))
 	return NULL;
       temp = (char *) XtMalloc((Cardinal)allocation);
       if (temp == NULL)

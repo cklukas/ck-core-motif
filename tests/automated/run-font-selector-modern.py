@@ -69,7 +69,7 @@ def main():
             flags += shlex.split(subprocess.check_output(
                 ['pkg-config', '--cflags', 'xft', 'fontconfig'], env=env, text=True))
         run('compile', shlex.split(args.cc) + flags + [str(source),
-            '-lXm', '-lXt', '-lX11', '-lXft', '-lfontconfig', '-o', str(binary)])
+            '-lXm', '-lXt', '-lX11', '-lXft', '-lfontconfig', '-lm', '-o', str(binary)])
         xvfb = shutil.which('Xvfb') or '/opt/X11/bin/Xvfb'
         transport = ['-listen', 'tcp', '-nolisten', 'unix', '-nolisten', 'local'] if platform.system() == 'Darwin' else ['-nolisten', 'tcp']
         read_fd, write_fd = os.pipe()

@@ -9002,12 +9002,12 @@ XmStringParseText(XtPointer    text,
   (void) XmOSGetMethod(NULL, XmMInitialCharsDirection, 
 		       (XtPointer *)&init_char_proc, NULL);
   halt = (end_ptr && (ptr >= (char*) end_ptr));
-  while (!halt && (wide_char ? *((wchar_t*) ptr) : *ptr))
+  while (!halt && (wide_char ? (*((wchar_t*) ptr) != (wchar_t)0) : (*ptr != '\0')))
     {
 #ifndef NO_MULTIBYTE
       int len = (wide_char ? (int)sizeof(wchar_t) : mblen(ptr, MB_CUR_MAX));
 #else
-      int len = (wide_char ? sizeof(wchar_t) : 1);
+      int len = (wide_char ? (int)sizeof(wchar_t) : 1);
 #endif
       advanced = False;
 

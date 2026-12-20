@@ -18,7 +18,7 @@ if a.binary or (prefix/'share/Xm/airport/airport').exists():
 else:
  root=Path(__file__).resolve().parents[2];exe=o/'airport'
  cc=os.environ.get('CC','cc').split()
- subprocess.run([*cc,'-std=c23','-D_POSIX_C_SOURCE=200809L','-O2','-I'+str(prefix/'include'),'-I'+str(root/'lib'),'-I/opt/X11/include',*(root/'demos/programs/airport'/n for n in ('main.c','dragsource.c','dropsite.c')),'-L'+str(prefix/'lib'),'-L/opt/X11/lib','-lXm','-lXt','-lX11','-o',str(exe)],env=e,check=True)
+ subprocess.run([*cc,'-std=c23','-D_POSIX_C_SOURCE=200809L','-O2','-I'+str(prefix/'include'),'-I'+str(root/'lib'),'-I/opt/X11/include',*(root/'demos/programs/airport'/n for n in ('main.c','dragsource.c','dropsite.c')),'-L'+str(prefix/'lib'),'-L/opt/X11/lib','-lXm','-lXt','-lX11','-lm','-o',str(exe)],env=e,check=True)
 library=prefix/('lib/libXm.9.dylib' if platform.system()=='Darwin' else 'lib/libXm.so')
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 r={'started_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'binary':str(exe),'binary_sha256':sha(exe),'library_sha256':sha(library),'scope':'Real server input on isolated Xvfb; no desktop input','success':False,'cases':[],'runner_sha256':sha(Path(__file__))};procs=[];children=[]

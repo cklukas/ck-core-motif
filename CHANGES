@@ -1,3 +1,27 @@
+- `lib/Xm/TextStrSo.c`, `lib/Xm/XmString.c`,
+  `demos/programs/airport/Makefile.am`,
+  `tests/automated/run-airport-behavior.py`,
+  `tests/automated/run-font-selector-modern.py`,
+  `tests/automated/run-xlibre-live.py`,
+  `tests/accessibility/observe_orca.py`:
+  - Fix signed-`char` `-Werror=sign-compare` hardening build failures in
+    `lib/Xm/TextStrSo.c` (`_XmStringSourceGetString`, `_XmStringSourceGetChar`,
+    `_XmStringSourceSetGappedBuffer`, `_XmStringSourceReadString`, `ReadSource`,
+    `_XmTextModifyVerify`, `Replace`, `_XmStringSourceGetValue`) and
+    `lib/Xm/XmString.c` (`XmStringParseText`) so full `--enable-hardening`
+    builds succeed cleanly under both `-fsigned-char` (`x86_64`) and
+    `-funsigned-char` (`arm64`) with GCC 14 and Clang 19 while rejecting
+    non-positive `char_size` values.
+  - Link `-lm` explicitly in `tests/automated/run-airport-behavior.py` and
+    `demos/programs/airport/Makefile.am` (fixing `x86_64` Clang `floor()` DSO
+    link failures) as well as `tests/automated/run-font-selector-modern.py` and
+    `tests/automated/run-xlibre-live.py`.
+  - Update `tests/accessibility/observe_orca.py` to accept both Orca 46
+    (`Apply changes push button`) and Orca 48 (`Apply changes button`) button
+    role phrasing, and open the `"Confirm archive"` modal dialog via keyboard
+    `Tab` traversal plus `space` activation instead of a mouse click so Orca's
+    `default.onMouseButton` handler cannot race `window:activate` and suppress
+    the dialog announcement.
 - `tests/automated/check-scale-render-table-draw.py`,
   `tests/automated/run-wayland-backend.py`, `.github/workflows/build.yml`,
   `modernization_plan.md`:

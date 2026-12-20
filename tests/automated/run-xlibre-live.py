@@ -75,7 +75,7 @@ def main() -> int:
                "-I" + str(prefix / "include"), "-I" + str(source_root / "lib/Xm"),
                "-L" + str(prefix / "lib"), "-Wl,-rpath," + str(prefix / "lib"),
                *xrandr_flags, str(fixture),
-               "-lXm", "-lXt", "-lXrandr", "-lX11", "-o", str(binary)]
+               "-lXm", "-lXt", "-lXrandr", "-lX11", "-lm", "-o", str(binary)]
     try:
         compile_started = time.monotonic()
         with (output / "compile.log").open("w") as stream:

@@ -354,10 +354,16 @@ try:
  key('popup-nav-2','Down')
  key('popup-activate','Return')
  assert snapshot(fixture)['popup_activations']==before_popup+1
- # Modal Dialog journey: open via button, verify AT-SPI DIALOG role + MODAL + Window:Activate, dismiss with Return.
+ # Modal Dialog journey: open via keyboard traversal and activation so Orca's
+ # mouse-button handler cannot race window:activate and silently pre-adopt the
+ # dialog before the activation event is dequeued.
+ for idx in range(10):
+  if snapshot(fixture)['focus']=='Open dialog':break
+  key(f'tab-to-dialog-{idx}','Tab')
+ assert snapshot(fixture)['focus']=='Open dialog',snapshot(fixture)
  drain_dbus();window_events.clear()
  before_dialog=snapshot(fixture)['dialog_confirmations']
- click('dialog_trigger')
+ key('dialog-open','space')
  assert snapshot(fixture)['dialog_managed'] is True
  dialog_role=connection.call_sync(ids['bus'],object_path('dialog_shell'),'org.a11y.atspi.Accessible',
      'GetRole',None,None,Gio.DBusCallFlags.NONE,8000,None).unpack()[0]
@@ -418,13 +424,20 @@ finally:
  outputs=[line.split('SPEECH OUTPUT:',1)[1].split(' {',1)[0].strip(" '\"")
           for line in record['utterances'] if 'SPEECH OUTPUT:' in line]
  speech=' '.join(line.strip('.!? ') for line in outputs).casefold()
- expected=['Apply changes button','Show grid check box','checked','Document title text',
+ expected=[('Apply changes button',('Apply changes button','Apply changes push button')),
+           'Show grid check box','checked','Document title text',
            'Quarterly notes report','Read only status read only text','Ready',
            'Document editor text','Hello é 中 🙂','selected','Document choices List with 3 items',
            'Alpha','Beta','fileMenu menu','Open document','expanded','collapsed',
            'Zoom level horizontal scroll bar','contextMenu menu','Copy item','Rename item',
            'Confirm archive dialog','Archive the current document']
- record['required_utterances']={phrase:phrase.casefold() in speech for phrase in expected}
+ record['required_utterances']={
+     (item[0] if isinstance(item,tuple) else item): any(
+         phrase.casefold() in speech
+         for phrase in (item[1] if isinstance(item,tuple) else (item,))
+     )
+     for item in expected
+ }
  record['synthesis_connected']=any('SPEECH DISPATCHER: Speaking' in line for line in record['utterances'])
  record['unaccepted_scope']=['complete List/Menu semantics across desktop/application shells',
      'other screen readers beyond Orca/eSpeak-NG','character geometry','human screen-reader usability',
