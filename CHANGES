@@ -1,3 +1,24 @@
+- `lib/Xm/StackLayout.h`, `lib/Xm/StackLayoutP.h`, `lib/Xm/StackLayout.c`,
+  `lib/Xm/Accessible.c`, `lib/Xm/Appearance.c`, `lib/Xm/Makefile.am`,
+  `lib/Xm/XmAll.h`, `lib/Xm/libXm.elist`, `lib/Xm/xmstring.list.in`,
+  `demos/programs/ckmotif-gallery/`, `docs/stack-layout.md`,
+  `docs/bugfix-notes-archive-10.md`, `docs/modern-gallery-manifest.*`,
+  `docs/modern-gallery-components.md`, `docs/gallery-screenshots/`,
+  `ckdocs.yml`, `Makefile.am`, `modernization_plan.md`,
+  `tests/automated/check-stack-layout.c`, `tests/automated/run-stack-layout.py`,
+  `tests/automated/check-stack-layout-contract.py`:
+  - Reopen the WP-29 modern layout manager decision for an additive, opt-in
+    `XmManager` layout family preserving ABI 9 compatibility and leaving
+    `XmForm`, `XmRowColumn`, and `XmPanedWindow` unchanged.
+  - Add WP-30 `XmStackLayout` manager supporting horizontal/vertical stacking,
+    gaps, outer padding, main/cross alignment (including single-child
+    centering), logical child visibility for widgets and gadgets
+    (`XmNstackVisible`), weighted surplus expansion (`XmNstackExpand`,
+    `XmNstackWeight`), min/max bounds, deterministic shrink/clip constrained
+    space handling, RTL mirroring, nested stacks, Xt geometry negotiation,
+    appearance/density/DPI refresh, `XmACCESSIBLE_PANEL` accessibility
+    projection, gallery example/screenshot, and installed-prefix hardened +
+    ASan/UBSan regression suites.
 - `lib/Xm/TreeView.h`, `lib/Xm/TreeView.c`, `lib/Xm/DataGrid.h`,
   `lib/Xm/DataGrid.c`, `lib/Xm/Accessible.c`, `lib/Xm/Paint.c`,
   `lib/Xm/libXm.elist`, `docs/tree-view.md`, `docs/data-grid.md`,

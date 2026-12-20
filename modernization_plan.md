@@ -1427,6 +1427,23 @@ no reproducible consumer requirement exceeds the existing `XmForm`,
 criteria require geometry, resize, mutation, reentrancy, RTL, focus,
 accessibility, and Xt-negotiation evidence from an installed consumer.
 
+**Status (2026-12-20, reopened — go):** real desktop and component-gallery
+application layouts (nested tool/action rows, responsive wrapping tag and
+control strips, dense multi-track forms/dashboards, layered overlays/badges,
+keyboard-operable two-pane splits, and multi-region application shells) justify
+reopening WP-30 through WP-33 as a small, strictly additive, opt-in family of
+six `XmManager` constraint classes: `XmStackLayout` (WP-30), `XmFlexLayout`
+with documented FlowLayout wrapping configuration (WP-31), `XmGridLayout`
+(WP-32), and `XmOverlayLayout`, `XmSplitLayout`, `XmDockLayout` (WP-33).  The
+reopened contract enforces every original WP-29 guardrail: zero changes to
+`XmForm`, `XmRowColumn`, `XmPanedWindow`, or existing ABI 9 records; no CSS
+string parsing, no implicit layout mutation, no global measurement caches, and
+no private child record inspection; a compact shared Motif resource vocabulary
+(`XmNorientation`, `XmNspacing`, `XmNmarginWidth`, `XmNmarginHeight`,
+`XmNlayoutDirection`, plus prefixed manager/constraint resources); and full
+installed-prefix, ASan/UBSan, RTL, focus, accessibility, resize-storm, dynamic
+mutation, and callback-destruction qualification for each manager.
+
 ### WP-30: StackLayout
 
 **Depends on:** WP-29 with a Stack go decision.
@@ -1452,6 +1469,21 @@ suite while equivalent existing `XmRowColumn` fixtures remain unchanged.
 **Status (2026-10-25):** deferred as **no-go**.  WP-29 found no installed
 consumer requirement that exceeds existing `XmRowColumn` composition; reopen
 only with the geometry, focus and accessibility evidence listed there.
+
+**Status (2026-12-20):** **Complete.**  Reopened under the 2026-12-20 WP-29 go
+decision and implemented as the additive `XmStackLayout` manager
+(`lib/Xm/StackLayout.h`, `StackLayoutP.h`, `StackLayout.c`,
+`docs/stack-layout.md`).  Supports horizontal/vertical stacking, gaps, outer
+padding, main- and cross-axis alignment (including single-child centering,
+eliminating any need for a separate `CentreLayout`), logical child visibility
+for widgets and gadgets (`XmNstackVisible`), weighted surplus expansion,
+deterministic constrained-space shrink/clip policies, RTL mirroring, nested
+stacks, ordinary Xt `QueryGeometry`/`GeometryManager` negotiation, appearance
+density/DPI refresh, `XmACCESSIBLE_PANEL` projection, gallery demo/screenshot,
+and installed-prefix hardened + ASan/UBSan qualification
+(`tests/automated/run-stack-layout.py`,
+`tests/automated/check-stack-layout-contract.py`) while leaving `XmRowColumn`
+and `XmForm` untouched.
 
 ### WP-31: FlexLayout and FlowLayout
 

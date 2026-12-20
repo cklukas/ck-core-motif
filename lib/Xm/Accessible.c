@@ -55,6 +55,7 @@
 #include <Xm/Toolbar.h>
 #include <Xm/SidebarP.h>
 #include <Xm/HeaderBarP.h>
+#include <Xm/StackLayoutP.h>
 #include <Xm/AutoSuggestBox.h>
 #include <Xm/NumberBoxP.h>
 #include <Xm/PushB.h>
@@ -2027,6 +2028,21 @@ static Boolean query_impl(XmAccessibility *a, XmAccessibleId id,
         i->description = locale_utf8(sub);
       }
       XtFree(sub);
+    }
+  }
+  if (XmIsStackLayout(w)) {
+    XmStackLayoutWidget sl = (XmStackLayoutWidget)w;
+    i->role = XmACCESSIBLE_PANEL;
+    i->action_count = 0;
+    if (!local || !*local) {
+      XtFree(local);
+      local = XtNewString("Stack layout");
+    }
+    if (!i->description) {
+      i->description = XtNewString(
+          sl->stack.orientation == XmHORIZONTAL
+              ? "Horizontal stack layout"
+              : "Vertical stack layout");
     }
   }
   if (XmIsAutoSuggestBox(w)) {

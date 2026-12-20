@@ -62,6 +62,7 @@
 #include <Xm/RatingControl.h>
 #include <Xm/PanedW.h>
 #include <Xm/Paned.h>
+#include <Xm/StackLayoutP.h>
 #include <Xm/SashP.h>
 #include <Xm/Container.h>
 #include <Xm/SeparatoG.h>
@@ -214,6 +215,7 @@ static const char modern_light_resources[] =
     "*XmScrolledWindow.spacing: 0\n"
     "*XmMainWindow.shadowThickness: 0\n"
     "*XmForm.shadowThickness: 0\n"
+    "*XmStackLayout.shadowThickness: 0\n"
     "*XmBulletinBoard.shadowThickness: 0\n"
     "*XmMessageBox.shadowThickness: 0\n"
     "*XmSelectionBox.shadowThickness: 0\n"
@@ -274,6 +276,7 @@ static const char high_contrast_resources[] =
     "*XmPaned.sashShadowThickness: 2\n"
     "*XmMainWindow.shadowThickness: 0\n"
     "*XmForm.shadowThickness: 0\n"
+    "*XmStackLayout.shadowThickness: 0\n"
     "*XmBulletinBoard.shadowThickness: 0\n"
     "*XmMessageBox.shadowThickness: 0\n"
     "*XmSelectionBox.shadowThickness: 0\n"
@@ -356,6 +359,7 @@ static const char modern_dark_resources[] =
     "*XmScrolledWindow.spacing: 0\n"
     "*XmMainWindow.shadowThickness: 0\n"
     "*XmForm.shadowThickness: 0\n"
+    "*XmStackLayout.shadowThickness: 0\n"
     "*XmBulletinBoard.shadowThickness: 0\n"
     "*XmMessageBox.shadowThickness: 0\n"
     "*XmSelectionBox.shadowThickness: 0\n"
@@ -474,6 +478,9 @@ static const AppearanceDensityResource density_resources[] = {
     {"*XmHeaderBar.spacing", 6, 4},
     {"*XmHeaderBar.marginWidth", 8, 6},
     {"*XmHeaderBar.marginHeight", 6, 4},
+    {"*XmStackLayout.spacing", 8, 4},
+    {"*XmStackLayout.marginWidth", 8, 4},
+    {"*XmStackLayout.marginHeight", 8, 4},
     {"*XmColorPicker.spacing", 8, 6},
     {"*XmFormSection.content.spacing", 8, 6},
     {"*XmNotebook.innerMarginWidth", 8, 4},
@@ -3470,6 +3477,8 @@ appearance_apply_subtree(Display *display, Widget root,
             _XmPanedRefreshGeometry(state->widget);
         else if (XtIsSubclass(state->widget, xmColorSelectorWidgetClass))
             _XmColorSelectorRefreshGeometry(state->widget);
+        else if (XmIsStackLayout(state->widget))
+            _XmStackLayoutRefreshGeometry(state->widget);
     }
     if (display_state != NULL)
         display_state->committing_geometry = False;

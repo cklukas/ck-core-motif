@@ -1254,6 +1254,29 @@ NheaderBarOverflowable
 CHeaderBarPriority
 NheaderBarPriority
 
+CStackMainAlignment
+NstackMainAlignment
+CStackCrossAlignment
+NstackCrossAlignment
+CStackHomogeneous
+NstackHomogeneous
+CStackOverflowPolicy
+NstackOverflowPolicy
+CStackVisible
+NstackVisible
+CStackExpand
+NstackExpand
+CStackWeight
+NstackWeight
+CStackMinWidth
+NstackMinWidth
+CStackMinHeight
+NstackMinHeight
+CStackMaxWidth
+NstackMaxWidth
+CStackMaxHeight
+NstackMaxHeight
+
 #table _XmStrings20
 
 NtearOffTitle

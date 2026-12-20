@@ -728,6 +728,13 @@ public XmHeaderBarGetVisibleControlCount
 public XmHeaderBarGetOverflowCount
 public XmHeaderBarIsChildOverflowed
 public XmHeaderBarInvokeOverflowChild
+public XmCreateStackLayout
+public XmVaCreateStackLayout
+public XmVaCreateManagedStackLayout
+public XmStackLayoutGetVisibleChildCount
+public XmStackLayoutSetChildVisible
+public XmStackLayoutIsChildVisible
+public XmStackLayoutRelayout
 public XmCreateAutoSuggestBox
 public XmVaCreateAutoSuggestBox
 public XmVaCreateManagedAutoSuggestBox
@@ -1075,6 +1082,8 @@ public xmSidebarClassRec
 public xmSidebarWidgetClass
 public xmHeaderBarClassRec
 public xmHeaderBarWidgetClass
+public xmStackLayoutClassRec
+public xmStackLayoutWidgetClass
 public xmAutoSuggestBoxClassRec
 public xmAutoSuggestBoxWidgetClass
 public xmNumberBoxClassRec

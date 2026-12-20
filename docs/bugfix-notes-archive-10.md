@@ -1670,6 +1670,18 @@ against the current managers.  A new package must begin with the smallest
 public contract and an independent installed fixture; it must not grow from
 private `XmForm` records or browser/CSS compatibility assumptions.
 
+## 2026-12-20 Reopen addendum
+
+The WP-29 layout-manager decision was reopened on 2026-12-20 with an explicit
+**go** decision for six strictly additive `XmManager`/Xt `Constraint` classes
+(`XmStackLayout`, `XmFlexLayout` with FlowLayout wrapping mode,
+`XmGridLayout`, `XmOverlayLayout`, `XmSplitLayout`, and `XmDockLayout`) under
+all original guardrails: `XmForm`, `XmRowColumn`, and `XmPanedWindow` remain
+ABI-9 binary and behaviorally unchanged; no CSS string syntax is parsed; no
+private child records are inspected; and each manager ships with independent
+installed-prefix hardened + ASan/UBSan geometry, RTL, focus, accessibility,
+dynamic-mutation, and callback-destruction suites plus gallery coverage.
+
 ## `legacy-charset-canonicalization.md`
 
 # Legacy charset canonicalization bounds

@@ -15,6 +15,7 @@
 #include <Xm/TabStack.h>
 #include <Xm/Toolbar.h>
 #include <Xm/HeaderBar.h>
+#include <Xm/StackLayout.h>
 #include <Xm/TreeView.h>
 #include <Xm/DataGrid.h>
 #include <Xm/LabeledScale.h>
@@ -866,6 +867,57 @@ gallery_create_component_example(Widget parent, WidgetClass class,
         XmStringFree(back_lbl);
         XmStringFree(share_lbl);
         XmStringFree(save_lbl);
+        /* GALLERY-SOURCE-END */
+    } else if (class == xmStackLayoutWidgetClass) {
+        /* GALLERY-SOURCE-BEGIN: construction xmStackLayoutWidgetClass */
+        XmString title_lbl = XmStringCreateLocalized((char *)"Sync preferences");
+        XmString desc_lbl = XmStringCreateLocalized((char *)"Choose an interval and apply changes");
+        XmString reset_lbl = XmStringCreateLocalized((char *)"Reset");
+        XmString apply_lbl = XmStringCreateLocalized((char *)"Apply");
+        Widget actions, field, reset_btn, apply_btn;
+        example = XtVaCreateManagedWidget((char *)name, class, parent,
+            XmNorientation, XmVERTICAL,
+            XmNspacing, 10,
+            XmNmarginWidth, 14,
+            XmNmarginHeight, 14,
+            XmNstackCrossAlignment, XmSTACK_CROSS_STRETCH,
+            XmNwidth, 460,
+            NULL);
+        XtVaCreateManagedWidget("stackTitle", xmLabelWidgetClass, example,
+            XmNlabelString, title_lbl,
+            XmNalignment, XmALIGNMENT_BEGINNING,
+            NULL);
+        XtVaCreateManagedWidget("stackDesc", xmLabelWidgetClass, example,
+            XmNlabelString, desc_lbl,
+            XmNalignment, XmALIGNMENT_BEGINNING,
+            NULL);
+        actions = XtVaCreateManagedWidget("actionRow", xmStackLayoutWidgetClass, example,
+            XmNorientation, XmHORIZONTAL,
+            XmNspacing, 8,
+            XmNmarginWidth, 0,
+            XmNmarginHeight, 0,
+            XmNstackCrossAlignment, XmSTACK_CROSS_CENTER,
+            NULL);
+        field = XtVaCreateManagedWidget("intervalField", xmTextFieldWidgetClass, actions,
+            XmNvalue, "Every 15 minutes",
+            XmNcolumns, 18,
+            XmNstackExpand, True,
+            NULL);
+        reset_btn = XtVaCreateManagedWidget("reset", xmPushButtonWidgetClass, actions,
+            XmNlabelString, reset_lbl,
+            NULL);
+        apply_btn = XtVaCreateManagedWidget("apply", xmPushButtonWidgetClass, actions,
+            XmNlabelString, apply_lbl,
+            NULL);
+        (void)field;
+        if (callback) {
+            XtAddCallback(reset_btn, XmNactivateCallback, callback, client_data);
+            XtAddCallback(apply_btn, XmNactivateCallback, callback, client_data);
+        }
+        XmStringFree(title_lbl);
+        XmStringFree(desc_lbl);
+        XmStringFree(reset_lbl);
+        XmStringFree(apply_lbl);
         /* GALLERY-SOURCE-END */
     } else if (class == xmDisclosureWidgetClass || class == xmSidebarWidgetClass) {
         /* GALLERY-SOURCE-BEGIN: construction xmDisclosureWidgetClass xmSidebarWidgetClass */

@@ -1699,4 +1699,8 @@ EXTRA_DIST += tests/automated/check-extra-dist.py \
               tests/automated/run-tree-view-lazy.py \
               tests/automated/check-data-grid-virtual.c \
               tests/automated/run-data-grid-virtual.py \
-              tests/automated/check-virtual-models-abi9.py
+              tests/automated/check-virtual-models-abi9.py \
+              docs/stack-layout.md \
+              tests/automated/check-stack-layout.c \
+              tests/automated/run-stack-layout.py \
+              tests/automated/check-stack-layout-contract.py

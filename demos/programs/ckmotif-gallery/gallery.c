@@ -729,6 +729,12 @@ static Boolean invoke_component_callback(Widget component, GalleryState *state)
             XtCallCallbacks(save_btn, XmNactivateCallback, NULL);
         else
             return False;
+    } else if (XmIsStackLayout(component)) {
+        Widget apply_btn = XtNameToWidget(component, (char *)"*apply");
+        if (apply_btn && XtHasCallbacks(apply_btn, XmNactivateCallback) == XtCallbackHasSome)
+            XtCallCallbacks(apply_btn, XmNactivateCallback, NULL);
+        else
+            return False;
     } else if (XtHasCallbacks(component, XmNactivateCallback) == XtCallbackHasSome)
         XtCallCallbacks(component, XmNactivateCallback, NULL);
     else if (XtHasCallbacks(component, XmNvalueChangedCallback) == XtCallbackHasSome)

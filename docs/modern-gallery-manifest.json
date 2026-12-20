@@ -1054,6 +1054,20 @@
       "disposition": "planned-example"
     },
     {
+      "id": "xm.stacklayoutwidgetclass",
+      "header": "lib/Xm/StackLayout.h",
+      "class_symbol": "xmStackLayoutWidgetClass",
+      "kind": "widget",
+      "constructible": true,
+      "category": "layout",
+      "construction_owner": "gallery.component.stacklayoutwidgetclass",
+      "source_fragment": "gallery.source.stacklayoutwidgetclass",
+      "interaction_scenario": "gallery.interaction.stacklayoutwidgetclass",
+      "docs_anchor": "gallery.component.stacklayoutwidgetclass",
+      "screenshot_scenario": "gallery.screenshot.stacklayoutwidgetclass",
+      "disposition": "planned-example"
+    },
+    {
       "id": "xm.autosuggestboxwidgetclass",
       "header": "lib/Xm/AutoSuggestBox.h",
       "class_symbol": "xmAutoSuggestBoxWidgetClass",
