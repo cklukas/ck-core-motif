@@ -5,12 +5,23 @@
 #include <X11/extensions/XTest.h>
 #include <X11/Xresource.h>
 #include <assert.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
-#include <Xm/ListP.h>
+#include <Xm/Calendar.h>
+#include <Xm/CascadeB.h>
+#include <Xm/CascadeBG.h>
+#include <Xm/DialogS.h>
+#include <Xm/FileSB.h>
 #include <Xm/Frame.h>
-#include <Xm/PushBP.h>
+#include <Xm/Label.h>
+#include <Xm/LabelG.h>
+#include <Xm/ListP.h>
 #include <Xm/MessageB.h>
+#include <Xm/Notebook.h>
+#include <Xm/PushBP.h>
+#include <Xm/RowColumn.h>
+#include <Xm/ScaleP.h>
 #ifdef USE_XFT
 #include <X11/Xft/Xft.h>
 #endif
@@ -307,28 +318,528 @@ static void CheckOverviewBounds(void)
     }
 }
 
+static const char *ExpectedSurfaceHex(XmAppearanceProfile profile)
+{
+    if (profile == XmAPPEARANCE_MODERN_DARK) return "#202124";
+    if (profile == XmAPPEARANCE_HIGH_CONTRAST) return "#000000";
+    return "#f1f2f4";
+}
+
+static void CheckWidgetSurfaceColor(Widget widget, const char *color, const char *name)
+{
+    Pixel background;
+    Colormap colormap;
+    XColor actual, wanted, exact;
+    XtVaGetValues(widget, XmNbackground, &background, XmNcolormap, &colormap, NULL);
+    actual.pixel = background;
+    XQueryColor(XtDisplay(widget), colormap, &actual);
+    assert(XAllocNamedColor(XtDisplay(widget), colormap, color, &wanted, &exact));
+    if (actual.red != wanted.red || actual.green != wanted.green || actual.blue != wanted.blue) {
+        fprintf(stderr, "FAIL %s background: %04x/%04x/%04x expected %s\n",
+            name, actual.red, actual.green, actual.blue, color);
+        abort();
+    }
+}
+
+static Boolean FindCalendarDescendant(Widget root, Dimension *width_out, Dimension *height_out)
+{
+    if (!root) return False;
+    if (XmIsCalendar(root)) {
+        XtVaGetValues(root, XmNwidth, width_out, XmNheight, height_out, NULL);
+        return True;
+    }
+    if (XtIsComposite(root)) {
+        WidgetList children = NULL;
+        Cardinal count = 0;
+        XtVaGetValues(root, XmNchildren, &children, XmNnumChildren, &count, NULL);
+        for (Cardinal i = 0; i < count; ++i)
+            if (FindCalendarDescendant(children[i], width_out, height_out))
+                return True;
+    }
+    return False;
+}
+
+static void CheckManagedMenuPane(Widget pane, const char *label)
+{
+    WidgetList children = NULL;
+    Cardinal count = 0;
+    Dimension pw = 0, ph = 0;
+    Cardinal managed_items = 0;
+    assert(pane != NULL && XmIsRowColumn(pane));
+    XtVaGetValues(pane, XmNwidth, &pw, XmNheight, &ph,
+        XmNchildren, &children, XmNnumChildren, &count, NULL);
+    if (pw < 40 || ph < 20) {
+        fprintf(stderr, "FAIL menu %s undersized: %ux%u\n", label, pw, ph);
+        abort();
+    }
+    for (Cardinal i = 0; i < count; ++i) {
+        Position ax, ay;
+        Dimension aw, ah;
+        if (!XtIsManaged(children[i])) continue;
+        ++managed_items;
+        XtVaGetValues(children[i], XmNx, &ax, XmNy, &ay, XmNwidth, &aw, XmNheight, &ah, NULL);
+        if (aw == 0 || ah == 0 || ax < 0 || ay < 0 || ax + (int)aw > (int)pw || ay + (int)ah > (int)ph) {
+            fprintf(stderr, "FAIL menu %s child %s out of bounds: (%d,%d %ux%u) in %ux%u\n",
+                label, XtName(children[i]), ax, ay, aw, ah, pw, ph);
+            abort();
+        }
+        if (XmIsLabel(children[i]) || XmIsLabelGadget(children[i]))
+            assert(FontHeight(children[i]) > 0);
+        for (Cardinal j = i + 1; j < count; ++j) {
+            Position bx, by;
+            Dimension bw, bh;
+            if (!XtIsManaged(children[j])) continue;
+            XtVaGetValues(children[j], XmNx, &bx, XmNy, &by, XmNwidth, &bw, XmNheight, &bh, NULL);
+            if (ax < bx + (int)bw && bx < ax + (int)aw && ay < by + (int)bh && by < ay + (int)ah) {
+                fprintf(stderr, "FAIL menu %s overlapping children %s and %s\n",
+                    label, XtName(children[i]), XtName(children[j]));
+                abort();
+            }
+        }
+    }
+    assert(managed_items > 0);
+}
+
+static Boolean IsMenuShellMapped(Widget pane)
+{
+    Widget menu_shell = XtParent(pane);
+    XWindowAttributes attrs;
+    if (!menu_shell || !XtIsRealized(menu_shell) || !XtWindow(menu_shell))
+        return False;
+    if (!XGetWindowAttributes(XtDisplay(menu_shell), XtWindow(menu_shell), &attrs))
+        return False;
+    return attrs.map_state == IsViewable;
+}
+
+static void CheckScaleValueVisible(XtAppContext context)
+{
+    Widget scale = XtNameToWidget(shell, "*valueScale");
+    Widget overview = XtNameToWidget(shell, "*overviewScroll");
+    XmScaleWidget sw;
+    Widget scrollbar;
+    Position sb_y = 0;
+    Dimension w = 0, h = 0;
+    Pixel bg = 0;
+    XImage *image;
+    unsigned ink = 0;
+    assert(scale != NULL && XtIsRealized(scale));
+    if (overview != NULL) {
+        XmScrollVisible(overview, scale, 16, 16);
+        DrainLayout(context);
+    }
+    sw = (XmScaleWidget)scale;
+    assert(sw->composite.num_children >= 2 && sw->composite.children[1] != NULL);
+    scrollbar = sw->composite.children[1];
+    XtVaGetValues(scale, XmNwidth, &w, XmNheight, &h, XmNbackground, &bg, NULL);
+    XtVaGetValues(scrollbar, XmNy, &sb_y, NULL);
+    assert(w > 0 && sb_y > 4 && sb_y < (Position)h);
+    image = XGetImage(XtDisplay(scale), XtWindow(scale), 0, 0, w, (unsigned)sb_y, AllPlanes, ZPixmap);
+    assert(image != NULL);
+    for (int py = 0; py < image->height; ++py)
+        for (int px = 0; px < image->width; ++px)
+            if (XGetPixel(image, px, py) != bg)
+                ++ink;
+    XDestroyImage(image);
+    if (ink == 0) {
+        fprintf(stderr, "FAIL valueScale value readout missing above scrollbar (0 ink pixels in %ux%d)\n",
+            w, (int)sb_y);
+        abort();
+    }
+}
+
+static void CheckMenus(XtAppContext context)
+{
+    static const char *cascades[] = {"*fileCascade", "*editCascade", "*viewCascade",
+        "*optionsCascade", "*helpCascade"};
+    static const char *sub_cascades[] = {"*fontCascade", "*directCascade",
+        "*templateFileCascade", "*filterCascade"};
+    KeyCode escape_key = XKeysymToKeycode(XtDisplay(shell), XK_Escape);
+    assert(escape_key != 0);
+
+    for (Cardinal i = 0; i < XtNumber(cascades); ++i) {
+        Widget cascade = XtNameToWidget(shell, (char *)cascades[i]);
+        Widget sub = NULL;
+        Position rx = 0, ry = 0;
+        assert(cascade != NULL);
+        XtVaGetValues(cascade, XmNsubMenuId, &sub, NULL);
+        assert(sub != NULL && XmIsRowColumn(sub));
+        assert(!IsMenuShellMapped(sub));
+        XtTranslateCoords(cascade, XtWidth(cascade) / 2, XtHeight(cascade) / 2, &rx, &ry);
+        XTestFakeMotionEvent(XtDisplay(shell), DefaultScreen(XtDisplay(shell)), rx, ry, 0);
+        XTestFakeButtonEvent(XtDisplay(shell), Button1, True, 0);
+        XTestFakeButtonEvent(XtDisplay(shell), Button1, False, 0);
+        DrainLayout(context);
+        assert(IsMenuShellMapped(sub) && XtIsRealized(sub));
+        CheckManagedMenuPane(sub, cascades[i]);
+        XTestFakeKeyEvent(XtDisplay(shell), escape_key, True, 0);
+        XTestFakeKeyEvent(XtDisplay(shell), escape_key, False, 0);
+        DrainLayout(context);
+        assert(!IsMenuShellMapped(sub));
+    }
+
+    for (Cardinal i = 0; i < XtNumber(sub_cascades); ++i) {
+        Widget cascade = XtNameToWidget(shell, (char *)sub_cascades[i]);
+        Widget sub = NULL;
+        WidgetList children = NULL;
+        Cardinal count = 0, managed = 0;
+        assert(cascade != NULL);
+        XtVaGetValues(cascade, XmNsubMenuId, &sub, NULL);
+        assert(sub != NULL && XmIsRowColumn(sub));
+        XtVaGetValues(sub, XmNchildren, &children, XmNnumChildren, &count, NULL);
+        for (Cardinal j = 0; j < count; ++j) {
+            if (!XtIsManaged(children[j])) continue;
+            ++managed;
+            if (XmIsLabel(children[j]) || XmIsLabelGadget(children[j]))
+                assert(FontHeight(children[j]) > 0);
+        }
+        assert(managed > 0);
+    }
+
+    {
+        Widget popup_window = XtNameToWidget(shell, "*popupWindow");
+        Widget popup_menu = XtNameToWidget(shell, "*popupMenu");
+        Widget overview = XtNameToWidget(shell, "*overviewScroll");
+        Position rx = 0, ry = 0;
+        assert(popup_window != NULL && popup_menu != NULL);
+        assert(!IsMenuShellMapped(popup_menu));
+        if (overview != NULL) {
+            XmScrollVisible(overview, popup_window, 16, 16);
+            DrainLayout(context);
+        }
+        XtTranslateCoords(popup_window, XtWidth(popup_window) / 2, XtHeight(popup_window) / 2, &rx, &ry);
+        assert(rx >= 0 && ry >= 0 && rx < WidthOfScreen(XtScreen(shell)) && ry < HeightOfScreen(XtScreen(shell)));
+        XTestFakeMotionEvent(XtDisplay(shell), DefaultScreen(XtDisplay(shell)), rx, ry, 0);
+        XTestFakeButtonEvent(XtDisplay(shell), Button3, True, 0);
+        DrainLayout(context);
+        XTestFakeButtonEvent(XtDisplay(shell), Button3, False, 0);
+        DrainLayout(context);
+        assert(IsMenuShellMapped(popup_menu) && XtIsRealized(popup_menu));
+        CheckManagedMenuPane(popup_menu, "*popupMenu");
+        XTestFakeKeyEvent(XtDisplay(shell), escape_key, True, 0);
+        XTestFakeKeyEvent(XtDisplay(shell), escape_key, False, 0);
+        DrainLayout(context);
+        assert(!IsMenuShellMapped(popup_menu));
+    }
+}
+
+static void CheckReachableDialogs(XtAppContext context, XmAppearanceProfile profile)
+{
+    static const struct {
+        const char *name;
+        Boolean is_sample;
+        Boolean expect_symbol;
+    } dialogs[] = {
+        {"*templateDialog", True, False},
+        {"*showDialog", True, True},
+        {"*infoDialog", True, True},
+        {"*warningDialog", True, True},
+        {"*errorDialog", True, True},
+        {"*questionDialog", True, True},
+        {"*workingDialog", True, True},
+        {"*fileDialog", True, False},
+        {"*selectDialog", True, False},
+        {"*promptDialog", True, False},
+        {"*periodicDocumentDialog", False, False},
+        {"*periodicHelpDialog", False, False},
+        {"*periodicPreviewDialog", False, False},
+        {"*periodicCalendarDialog", False, False},
+        {"*periodicUnsavedDialog", False, True},
+        {"*periodicOverwriteDialog", False, True}
+    };
+
+    for (Cardinal i = 0; i < XtNumber(dialogs); ++i) {
+        Widget dlg = XtNameToWidget(shell, (char *)dialogs[i].name);
+        Widget dlg_shell;
+        Dimension dw = 0, dh = 0, sw = 0, sh = 0;
+        assert(dlg != NULL);
+        dlg_shell = XtParent(dlg);
+        assert(dlg_shell != NULL && XmIsDialogShell(dlg_shell));
+        assert(!XtIsManaged(dlg));
+
+        XtManageChild(dlg);
+        if (dialogs[i].is_sample)
+            PeriodicPrepareSampleDialog(periodic_actions, dlg);
+        DrainLayout(context);
+
+        assert(XtIsManaged(dlg) && XtIsRealized(dlg_shell));
+        XtVaGetValues(dlg, XmNwidth, &dw, XmNheight, &dh, NULL);
+        XtVaGetValues(dlg_shell, XmNwidth, &sw, XmNheight, &sh, NULL);
+        if (dw < 80 || dh < 40 || sw < dw || sh < dh) {
+            fprintf(stderr, "FAIL dialog %s geometry: dlg=%ux%u shell=%ux%u\n",
+                dialogs[i].name, dw, dh, sw, sh);
+            abort();
+        }
+        if (profile != XmAPPEARANCE_CLASSIC)
+            CheckWidgetSurfaceColor(dlg, ExpectedSurfaceHex(profile), dialogs[i].name);
+
+        if (XmIsMessageBox(dlg)) {
+            static const unsigned char btn_ids[] = {
+                XmDIALOG_OK_BUTTON, XmDIALOG_CANCEL_BUTTON, XmDIALOG_HELP_BUTTON
+            };
+            Widget buttons[3];
+            Cardinal btn_count = 0;
+            if (dialogs[i].expect_symbol) {
+                Pixmap sym = XmUNSPECIFIED_PIXMAP;
+                XtVaGetValues(dlg, XmNsymbolPixmap, &sym, NULL);
+                assert(sym != None && sym != XmUNSPECIFIED_PIXMAP);
+            }
+            for (Cardinal b = 0; b < XtNumber(btn_ids); ++b) {
+                Widget btn = XmMessageBoxGetChild(dlg, btn_ids[b]);
+                if (btn && XtIsManaged(btn)) {
+                    Position bx, by;
+                    Dimension bw, bh;
+                    assert(FontHeight(btn) > 0);
+                    XtVaGetValues(btn, XmNx, &bx, XmNy, &by, XmNwidth, &bw, XmNheight, &bh, NULL);
+                    if (bw == 0 || bh == 0 || bx < 0 || by < 0 ||
+                        bx + (int)bw > (int)dw || by + (int)bh > (int)dh) {
+                        fprintf(stderr, "FAIL dialog %s button %s bounds: (%d,%d %ux%u) in %ux%u\n",
+                            dialogs[i].name, XtName(btn), bx, by, bw, bh, dw, dh);
+                        abort();
+                    }
+                    buttons[btn_count++] = btn;
+                }
+            }
+            for (Cardinal a = 0; a < btn_count; ++a) {
+                Position ax, ay; Dimension aw, ah;
+                XtVaGetValues(buttons[a], XmNx, &ax, XmNy, &ay, XmNwidth, &aw, XmNheight, &ah, NULL);
+                for (Cardinal b = a + 1; b < btn_count; ++b) {
+                    Position bx, by; Dimension bw, bh;
+                    XtVaGetValues(buttons[b], XmNx, &bx, XmNy, &by, XmNwidth, &bw, XmNheight, &bh, NULL);
+                    if (ax < bx + (int)bw && bx < ax + (int)aw && ay < by + (int)bh && by < ay + (int)ah) {
+                        fprintf(stderr, "FAIL dialog %s overlapping action buttons\n", dialogs[i].name);
+                        abort();
+                    }
+                }
+            }
+        }
+
+        if (!strcmp(dialogs[i].name, "*fileDialog")) {
+            Widget list = XmFileSelectionBoxGetChild(dlg, XmDIALOG_LIST);
+            Widget text = XmFileSelectionBoxGetChild(dlg, XmDIALOG_TEXT);
+            Dimension lw = 0, lh = 0, tw = 0, th = 0;
+            assert(list != NULL && text != NULL);
+            XtVaGetValues(list, XmNwidth, &lw, XmNheight, &lh, NULL);
+            XtVaGetValues(text, XmNwidth, &tw, XmNheight, &th, NULL);
+            assert(lw > 0 && lh > 0 && tw > 0 && th > 0);
+        }
+
+        if (!strcmp(dialogs[i].name, "*periodicCalendarDialog")) {
+            Dimension cw = 0, ch = 0;
+            assert(FindCalendarDescendant(dlg, &cw, &ch));
+            assert(cw > 0 && ch > 0);
+        }
+
+        XtUnmanageChild(dlg);
+        DrainLayout(context);
+        assert(!XtIsManaged(dlg));
+    }
+}
+
+static void CheckNotebookPages(XtAppContext context, XmAppearanceProfile profile, double scale)
+{
+    Widget notebook = XtNameToWidget(shell, "*notebook");
+    static const char *layout_pages[] = {
+        "*layoutLTForm", "*layoutRTForm", "*layoutTLForm", "*layoutTRForm",
+        "*layoutBLForm", "*layoutBRForm", "*layoutLBForm", "*layoutRBForm"
+    };
+    Dimension saved_w = 0, saved_h = 0;
+    int current = 0;
+    assert(notebook != NULL);
+    XtVaGetValues(shell, XmNwidth, &saved_w, XmNheight, &saved_h, NULL);
+
+    /* Page 1: dialog container. */
+    XtVaGetValues(notebook, XmNcurrentPageNumber, &current, NULL);
+    assert(current == 1);
+    CheckFontLayout();
+
+    /* Page 2: widget hierarchy detail Container inside ScrolledWindow. */
+    XtVaSetValues(notebook, XmNcurrentPageNumber, 2, NULL);
+    DrainLayout(context);
+    XtVaGetValues(notebook, XmNcurrentPageNumber, &current, NULL);
+    assert(current == 2);
+    {
+        Widget page2 = XtNameToWidget(shell, "*widgetTreeScrolledWin");
+        Widget tree = XtNameToWidget(shell, "*widgetContainer");
+        Dimension pw = 0, ph = 0, tw = 0, th = 0;
+        unsigned char layout_type = 0;
+        Cardinal count = 0;
+        assert(page2 != NULL && tree != NULL && XtIsManaged(page2));
+        XtVaGetValues(page2, XmNwidth, &pw, XmNheight, &ph, NULL);
+        XtVaGetValues(tree, XmNwidth, &tw, XmNheight, &th,
+            XmNlayoutType, &layout_type, XmNnumChildren, &count, NULL);
+        assert(pw >= 80 && ph >= 60 && tw > 0 && th > 0);
+        assert(layout_type == XmDETAIL && count > 10);
+    }
+
+    /* Pages 3..10: all eight layout-form demonstration pages. */
+    for (Cardinal i = 0; i < XtNumber(layout_pages); ++i) {
+        int page_num = 3 + (int)i;
+        Widget form;
+        Dimension fw = 0, fh = 0;
+        WidgetList children = NULL;
+        Cardinal count = 0, managed = 0;
+        XtVaSetValues(notebook, XmNcurrentPageNumber, page_num, NULL);
+        DrainLayout(context);
+        XtVaGetValues(notebook, XmNcurrentPageNumber, &current, NULL);
+        assert(current == page_num);
+        form = XtNameToWidget(shell, (char *)layout_pages[i]);
+        assert(form != NULL && XtIsManaged(form) && XtIsRealized(form));
+        XtVaGetValues(form, XmNwidth, &fw, XmNheight, &fh,
+            XmNchildren, &children, XmNnumChildren, &count, NULL);
+        if (fw < 50 || fh < 40) {
+            fprintf(stderr, "FAIL notebook page %d (%s) undersized: %ux%u\n",
+                page_num, layout_pages[i], fw, fh);
+            abort();
+        }
+        for (Cardinal c = 0; c < count; ++c) {
+            Position cx, cy;
+            Dimension cw, ch;
+            if (!XtIsManaged(children[c])) continue;
+            ++managed;
+            XtVaGetValues(children[c], XmNx, &cx, XmNy, &cy, XmNwidth, &cw, XmNheight, &ch, NULL);
+            if (cw == 0 || ch == 0) {
+                fprintf(stderr, "FAIL notebook page %d child %s zero-sized: %ux%u\n",
+                    page_num, XtName(children[c]), cw, ch);
+                abort();
+            }
+            if (profile != XmAPPEARANCE_CLASSIC &&
+                (cx < 0 || cy < 0 || cx + (int)cw > (int)fw || cy + (int)ch > (int)fh)) {
+                fprintf(stderr, "FAIL notebook page %d (%s) child %s clipped: (%d,%d %ux%u) in %ux%u\n",
+                    page_num, layout_pages[i], XtName(children[c]), cx, cy, cw, ch, fw, fh);
+                abort();
+            }
+        }
+        assert(managed > 0);
+    }
+
+    /* Page 11: interactive ToggleButton editor page across scales and densities. */
+    if (profile != XmAPPEARANCE_CLASSIC) {
+        int max_w = WidthOfScreen(XtScreen(shell)) - 64;
+        int max_h = HeightOfScreen(XtScreen(shell)) - 96;
+        int want_w = (int)(1440.0 * scale + 0.5);
+        int want_h = (int)(1200.0 * scale + 0.5);
+        if (want_w > max_w && max_w > 64) want_w = max_w;
+        if (want_h > max_h && max_h > 64) want_h = max_h;
+        XtVaSetValues(shell, XmNwidth, (Dimension)want_w, XmNheight, (Dimension)want_h, NULL);
+    }
+    XtVaSetValues(notebook, XmNcurrentPageNumber, 11, NULL);
+    DrainLayout(context);
+    XtVaGetValues(notebook, XmNcurrentPageNumber, &current, NULL);
+    assert(current == 11);
+    {
+        Widget page11 = XtNameToWidget(shell, "*toggleButtonPage");
+        Dimension pw = 0, ph = 0;
+        assert(page11 != NULL && XtIsManaged(page11));
+        XtVaGetValues(page11, XmNwidth, &pw, XmNheight, &ph, NULL);
+        assert(pw >= 80 && ph >= 60);
+    }
+    if (profile != XmAPPEARANCE_CLASSIC) {
+        Widget scroll = XtNameToWidget(shell, "*toggleButtonControlWin"), clip = NULL;
+        static const char *controls[] = {"toggleIndOnControl", "toggleTogModeControl",
+            "toggleSetControl", "toggleVizOffControl", "toggleFillControl",
+            "toggleSelColorControl", "toggleUnselColorControl",
+            "toggleIndTypeControl", "toggleIndSizeControl"};
+        Position clip_x, clip_y, first_x = 0;
+        Dimension clip_width = 0;
+        XtVaGetValues(scroll, XmNclipWindow, &clip, NULL);
+        assert(clip != NULL);
+        XtVaGetValues(clip, XmNwidth, &clip_width, NULL);
+        XtTranslateCoords(clip, 0, 0, &clip_x, &clip_y);
+        for (unsigned n = 0; n < XtNumber(controls); ++n) {
+            char path[80];
+            Position x, y;
+            Dimension width;
+            Widget control;
+            snprintf(path, sizeof(path), "*%s", controls[n]);
+            control = XtNameToWidget(shell, path);
+            assert(control != NULL);
+            XtTranslateCoords(control, 0, 0, &x, &y);
+            XtVaGetValues(control, XmNwidth, &width, NULL);
+            if (x < clip_x || x + width > clip_x + clip_width)
+                fprintf(stderr, "Toggle editor %s: x=%d width=%u clip=%d width=%u (scale=%.2f)\n",
+                    controls[n], x, width, clip_x, clip_width, scale);
+            assert(x >= clip_x && x + width <= clip_x + clip_width);
+            if (!n) first_x = x;
+            else assert(x == first_x);
+        }
+    }
+
+    XtVaSetValues(notebook, XmNcurrentPageNumber, 1, NULL);
+    if (profile != XmAPPEARANCE_CLASSIC)
+        XtVaSetValues(shell, XmNwidth, saved_w, XmNheight, saved_h, NULL);
+    DrainLayout(context);
+    XtVaGetValues(notebook, XmNcurrentPageNumber, &current, NULL);
+    assert(current == 1);
+}
+
 static void VerifyApplication(XtAppContext context)
 {
     const char *expected = getenv("PERIODIC_EXPECT");
-    Boolean historical = !strcmp(expected, "historical");
-    XmAppearanceProfile profile;
-    XmAppearanceDensity density;
+    const char *profile_env = getenv("PERIODIC_EXPECT_PROFILE");
+    const char *density_env = getenv("PERIODIC_EXPECT_DENSITY");
+    const char *scale_env = getenv("PERIODIC_EXPECT_SCALE");
+    const char *large_font_env = getenv("PERIODIC_EXPECT_LARGE_FONT");
+    const char *base_font_env = getenv("PERIODIC_BASE_FONT_HEIGHT");
+    const char *print_base_font = getenv("PERIODIC_PRINT_BASE_FONT");
+    Boolean historical = expected && !strcmp(expected, "historical");
+    Boolean large_font = (large_font_env && !strcmp(large_font_env, "1")) ||
+        (expected && !strcmp(expected, "large-font"));
+    XmAppearanceProfile profile, want_profile;
+    XmAppearanceDensity density, want_density;
+    double actual_scale = 1.0, expected_scale = 1.0;
     XClassHint hint;
     XrmValue value;
     char *type;
     const char *names[] = {"*workArea", "*pushButton", "*menuBar", "*infoDialog", "*fileDialog"};
+    assert(expected != NULL);
+    if (profile_env && *profile_env) {
+        if (!strcmp(profile_env, "modern-dark")) want_profile = XmAPPEARANCE_MODERN_DARK;
+        else if (!strcmp(profile_env, "high-contrast")) want_profile = XmAPPEARANCE_HIGH_CONTRAST;
+        else if (!strcmp(profile_env, "classic")) want_profile = XmAPPEARANCE_CLASSIC;
+        else want_profile = XmAPPEARANCE_MODERN_LIGHT;
+    } else {
+        want_profile = (historical || !strcmp(expected, "classic")) ? XmAPPEARANCE_CLASSIC :
+            !strcmp(expected, "dark") ? XmAPPEARANCE_MODERN_DARK :
+            !strcmp(expected, "contrast") ? XmAPPEARANCE_HIGH_CONTRAST : XmAPPEARANCE_MODERN_LIGHT;
+    }
+    if (density_env && *density_env)
+        want_density = !strcmp(density_env, "compact") ? XmAPPEARANCE_DENSITY_COMPACT : XmAPPEARANCE_DENSITY_COMFORTABLE;
+    else
+        want_density = !strcmp(expected, "compact") ? XmAPPEARANCE_DENSITY_COMPACT : XmAPPEARANCE_DENSITY_COMFORTABLE;
+    if (scale_env && *scale_env) expected_scale = strtod(scale_env, NULL);
+    else if (!strcmp(expected, "scaled")) expected_scale = 1.5;
+
     assert(XmGetAppearanceProfile(XtDisplay(shell), &profile));
     assert(XmGetAppearanceDensity(XtDisplay(shell), &density));
-    assert(profile == (historical || !strcmp(expected, "classic") ? XmAPPEARANCE_CLASSIC :
-        !strcmp(expected, "dark") ? XmAPPEARANCE_MODERN_DARK :
-        !strcmp(expected, "contrast") ? XmAPPEARANCE_HIGH_CONTRAST : XmAPPEARANCE_MODERN_LIGHT));
-    assert(density == (!strcmp(expected, "compact") ? XmAPPEARANCE_DENSITY_COMPACT : XmAPPEARANCE_DENSITY_COMFORTABLE));
+    assert(profile == want_profile);
+    assert(density == want_density);
+    assert(XmGetWidgetScale(shell, &actual_scale));
+    if (fabs(actual_scale - expected_scale) > 0.01) {
+        fprintf(stderr, "FAIL scale: actual=%.3f expected=%.3f\n", actual_scale, expected_scale);
+        abort();
+    }
     XSync(XtDisplay(shell), False);
     assert(XGetClassHint(XtDisplay(shell), XtWindow(shell), &hint));
     assert(!strcmp(hint.res_class, historical ? HISTORICAL_APP_CLASS : APP_CLASS));
     XFree(hint.res_name); XFree(hint.res_class);
     assert(XtIsRealized(shell));
     DrainLayout(context);
+    if (print_base_font && !strcmp(print_base_font, "1")) {
+        Widget pb = XtNameToWidget(shell, "*pushButton");
+        assert(pb != NULL);
+        printf("BASE_FONT_HEIGHT=%u\n", (unsigned)FontHeight(pb));
+    }
+    if (large_font) {
+        Widget pb = XtNameToWidget(shell, "*pushButton");
+        Dimension fh = FontHeight(pb);
+        unsigned min_expected = base_font_env ? (unsigned)strtoul(base_font_env, NULL, 10) + 1 : 19;
+        if (fh < min_expected) {
+            fprintf(stderr, "FAIL large-font override: actual height=%u expected>=%u\n", fh, min_expected);
+            abort();
+        }
+        CheckFontLayout();
+        if (XtNameToWidget(shell, "*overviewScroll")) CheckOverviewBounds();
+    }
     if (!historical && profile != XmAPPEARANCE_CLASSIC) {
         Widget overview=XtNameToWidget(shell,"*overviewScroll");
         Widget main=XtParent(overview);
@@ -348,8 +859,11 @@ static void VerifyApplication(XtAppContext context)
         if (!strcmp(expected, "geometry")) assert(width == 800 && height == 600);
     }
     CheckPushFeedback(context, profile);
+    CheckScaleValueVisible(context);
     CheckFontChoices(context);
+    CheckMenus(context);
     CheckDialogArtwork(shell, !historical && profile != XmAPPEARANCE_CLASSIC);
+    CheckReachableDialogs(context, profile);
     {
         Widget surface = XtNameToWidget(shell,"*popupWindow");
         Dimension border;
@@ -371,22 +885,11 @@ static void VerifyApplication(XtAppContext context)
             XmStringFree(label);
         }
         if (profile != XmAPPEARANCE_CLASSIC) {
-            Pixel background;
-            Colormap colormap;
-            XColor actual, wanted, exact;
             const char *color = profile == XmAPPEARANCE_MODERN_DARK ? "#202124" :
                 profile == XmAPPEARANCE_HIGH_CONTRAST ? "#000000" :
                 i == 1 ? "#e2e6eb" : "#f1f2f4";
             if (i == 1 && !strcmp(expected, "override")) color = "#006644";
-            XtVaGetValues(widget, XmNbackground, &background, XmNcolormap, &colormap, NULL);
-            actual.pixel = background;
-            XQueryColor(XtDisplay(widget), colormap, &actual);
-            assert(XAllocNamedColor(XtDisplay(widget), colormap, color, &wanted, &exact));
-            if (actual.red != wanted.red || actual.green != wanted.green || actual.blue != wanted.blue) {
-                fprintf(stderr, "FAIL %s background: %04x/%04x/%04x expected %s\n",
-                    names[i], actual.red, actual.green, actual.blue, color);
-                abort();
-            }
+            CheckWidgetSurfaceColor(widget, color, names[i]);
         }
     }
     if (profile == XmAPPEARANCE_MODERN_LIGHT || profile == XmAPPEARANCE_MODERN_DARK) {
@@ -397,34 +900,7 @@ static void VerifyApplication(XtAppContext context)
         XtVaGetValues(title, XmNtraversalOn, &traversal, XmNhighlightThickness, &highlight, NULL);
         assert(!traversal && highlight == 0);
     }
-    if(profile!=XmAPPEARANCE_CLASSIC) {
-        Widget notebook=XtNameToWidget(shell,"*notebook");
-        Widget scroll=XtNameToWidget(shell,"*toggleButtonControlWin"),clip;
-        const char *controls[]={"toggleIndOnControl","toggleTogModeControl",
-            "toggleSetControl","toggleVizOffControl","toggleFillControl",
-            "toggleSelColorControl","toggleUnselColorControl",
-            "toggleIndTypeControl","toggleIndSizeControl"};
-        double factor=!strcmp(expected,"scaled")?1.5:1.0;
-        Position clip_x,clip_y,first_x=0;Dimension clip_width;
-        XtVaSetValues(shell,XmNwidth,(Dimension)(1440*factor),
-            XmNheight,(Dimension)(1200*factor),NULL);
-        XtVaSetValues(notebook,XmNcurrentPageNumber,11,NULL);DrainLayout(context);
-        XtVaGetValues(scroll,XmNclipWindow,&clip,NULL);
-        XtVaGetValues(clip,XmNwidth,&clip_width,NULL);
-        XtTranslateCoords(clip,0,0,&clip_x,&clip_y);
-        for(unsigned n=0;n<XtNumber(controls);++n){
-            char path[80];Position x,y;Dimension width;Widget control;
-            snprintf(path,sizeof(path),"*%s",controls[n]);control=XtNameToWidget(shell,path);
-            assert(control);XtTranslateCoords(control,0,0,&x,&y);
-            XtVaGetValues(control,XmNwidth,&width,NULL);
-            if(x<clip_x || x+width>clip_x+clip_width)
-                fprintf(stderr,"Toggle editor %s: x=%d width=%u clip=%d width=%u\n",
-                    controls[n],x,width,clip_x,clip_width);
-            assert(x>=clip_x && x+width<=clip_x+clip_width);
-            if(!n)first_x=x;else assert(x==first_x);
-        }
-        XtVaSetValues(notebook,XmNcurrentPageNumber,1,NULL);DrainLayout(context);
-    }
+    CheckNotebookPages(context, profile, actual_scale);
     if(profile!=XmAPPEARANCE_CLASSIC) {
         Widget scroll=XtNameToWidget(shell,"*overviewScroll");
         Dimension table_width,table_height,again_width,again_height;
@@ -441,9 +917,13 @@ static void VerifyApplication(XtAppContext context)
         assert(table_width==again_width && table_height==again_height);
     }
     /* A legacy app-defaults file must not enter the modern resource class. */
-    if (!historical)
+    if (!historical && !large_font)
         assert(!XrmGetResource(XrmGetDatabase(XtDisplay(shell)), "periodic.fontList",
                               APP_CLASS ".FontList", &type, &value));
+    else if (!historical && large_font &&
+             XrmGetResource(XrmGetDatabase(XtDisplay(shell)), "periodic.fontList",
+                            APP_CLASS ".FontList", &type, &value))
+        assert(strstr((const char *)value.addr, "-100-") == NULL);
     {
         Widget list = XmCreateScrolledList(XtNameToWidget(shell, "*workArea"), "geometryProbe", NULL, 0);
         XmListWidget native = (XmListWidget)list;
@@ -462,7 +942,7 @@ static void VerifyApplication(XtAppContext context)
         }
         XtDestroyWidget(XtParent(list));
     }
-    puts("PASS Periodic startup, UIL controls/menus/dialogs, overrides, bounded list queries");
+    puts("PASS Periodic startup, UIL controls/menus/dialogs/pages, scales, overrides, bounded list queries");
     XtDestroyWidget(shell);
     XtDestroyApplicationContext(context);
 }

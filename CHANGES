@@ -1,3 +1,31 @@
+- `lib/Xm/Scale.c`, `lib/Xm/I18List.c`, `demos/programs/periodic/periodic_layout.c`,
+  `demos/programs/periodic/periodic_font.c`, `tests/automated/check-periodic-appearance.c`,
+  `tests/automated/run-periodic-appearance.py`, `tests/automated/check-periodic-menu-actions.c`,
+  `docs/modern-integration-qualification.md`, `docs/modern-visual-overhaul.md`:
+  - Fix core-font (`!USE_XFT`) `XmScale` value-readout drawing in `ShowValue()`
+    (`lib/Xm/Scale.c`): pass the computed top-left `(show_value_x, show_value_y)`
+    and measured `XmStringExtent` bounds to `XmStringDraw()` instead of the
+    baseline `(x, y)` coordinate used by `XDrawImageString()`, preventing the
+    scale value readout from drawing occluded behind the scrollbar child. Also
+    guard Xft-only local variables (`tmp_str` in `Scale.c`, `height` in
+    `I18List.c`) with `#if USE_XFT` so `--disable-xft --enable-hardening`
+    builds cleanly under `-Werror=unused-variable`.
+  - Fix `demos/programs/periodic/periodic_layout.c` (`PeriodicSetOverviewFontFactor`)
+    to enforce actual frame title, RadioBox, and header preferred widths on
+    non-unit font choices so discrete core-bitmap jumps never clip headings,
+    and raise the core-font pixel search ceiling in
+    `demos/programs/periodic/periodic_font.c` from `48` to `256` so `Large`
+    scales titles cleanly at `1.5x`/`2.0x`/`3.0x`.
+  - Extend `tests/automated/check-periodic-appearance.c` and
+    `tests/automated/run-periodic-appearance.py` to a 28-step cross-application
+    matrix exercising all 11 notebook pages, all 16 reachable dialogs, all 5
+    menubar pulldowns + nested/dialog submenus + right-click popup menu,
+    `XmScale` value-readout pixel visibility, explicit large-font Xrm overrides,
+    `1.0x`/`1.5x`/`2.0x`/`3.0x` scales, and `comfortable`/`compact` densities
+    in both Xft/SVG and core-font/non-SVG builds; fix GCC 14
+    `-Werror=misleading-indentation` in `check-periodic-menu-actions.c`; and
+    update `docs/modern-integration-qualification.md` and
+    `docs/modern-visual-overhaul.md`.
 - `lib/Xm/Accessible.h`, `lib/Xm/Accessible.c`, `lib/Xm/AccessibleDBus.c`,
   `.github/workflows/build.yml`, `Makefile.am`, `tests/Toolkit/Im/`,
   `tests/accessibility/`, `tests/automated/`, `docs/`, `modernization_plan.md`:

@@ -2989,7 +2989,9 @@ ShowValue(
     XRectangle value_rect;
     Position old_x, old_y;
     Dimension old_width, old_height;
+#if USE_XFT
     XmString tmp_str;
+#endif
     
     if (!XtIsRealized((Widget)sw) ||
         sw->scale.value_region == NULL ||
@@ -3183,9 +3185,21 @@ ShowValue(
     if (sw->scale.font_list) {
 	XmString value = XmStringCreateLocalized(buffer);
 	if (value) {
+	    Dimension str_w = 0, str_h = 0;
+	    XmStringExtent(sw->scale.font_list, value, &str_w, &str_h);
+	    if (str_w > width) {
+		width = ScaleBoundedDimension(str_w);
+		sw->scale.show_value_width = width;
+	    }
+	    if (str_h > height) {
+		height = ScaleBoundedDimension(str_h);
+		sw->scale.show_value_height = height;
+	    }
 	    XmStringDraw(XtDisplay(sw), XtWindow(sw), sw->scale.font_list,
-			  value, sw->scale.foreground_GC, x, y, width,
-			  XmALIGNMENT_CENTER, sw->manager.string_direction, NULL);
+			  value, sw->scale.foreground_GC,
+			  sw->scale.show_value_x, sw->scale.show_value_y,
+			  width, XmALIGNMENT_CENTER,
+			  sw->manager.string_direction, NULL);
 	    XmStringFree(value);
 	}
     } else {

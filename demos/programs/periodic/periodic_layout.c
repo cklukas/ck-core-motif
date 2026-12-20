@@ -3,6 +3,7 @@
 #include <Xm/Appearance.h>
 #include <Xm/Form.h>
 #include <Xm/Frame.h>
+#include <Xm/RowColumn.h>
 #include <Xm/ScrolledW.h>
 #include <limits.h>
 #include <string.h>
@@ -322,8 +323,54 @@ PeriodicInstallOverviewLayout(Widget main_window)
     }
 }
 
+static void
+FitCellFontRequirements(OverviewLayout *layout, OverviewCell *cell)
+{
+    WidgetList parts = NULL;
+    Cardinal part_count = 0;
+    Dimension shadow = 0, margin_w = 0, margin_h = 0;
+    unsigned req_w = 0, req_h = 0, title_h = 0;
+    XtVaGetValues(cell->widget,
+        XmNshadowThickness, &shadow,
+        XmNmarginWidth, &margin_w,
+        XmNmarginHeight, &margin_h,
+        XmNchildren, &parts,
+        XmNnumChildren, &part_count,
+        NULL);
+    for (Cardinal j = 0; j < part_count; ++j) {
+        unsigned char type = XmFRAME_WORKAREA_CHILD;
+        Dimension border = 0;
+        if (!XtIsManaged(parts[j])) continue;
+        XtVaGetValues(parts[j], XmNframeChildType, &type, XmNborderWidth, &border, NULL);
+        if (type == XmFRAME_TITLE_CHILD) {
+            Dimension h_spacing = 0;
+            unsigned tw = Preferred(parts[j], True);
+            unsigned th = Preferred(parts[j], False);
+            unsigned need_w;
+            XtVaGetValues(parts[j], XmNchildHorizontalSpacing, &h_spacing, NULL);
+            need_w = tw + 2u * ((unsigned)shadow + (unsigned)border + (unsigned)h_spacing);
+            if (need_w > req_w) req_w = need_w;
+            if (th > title_h) title_h = th;
+        } else if (XmIsRowColumn(parts[j])) {
+            Boolean radio = False;
+            XtVaGetValues(parts[j], XmNradioBehavior, &radio, NULL);
+            if (radio) {
+                unsigned rw = Preferred(parts[j], True) + 2u * ((unsigned)shadow + (unsigned)border + (unsigned)margin_w);
+                unsigned rh = Preferred(parts[j], False) + 2u * ((unsigned)border + (unsigned)margin_h) + (unsigned)shadow;
+                if (rw > req_w) req_w = rw;
+                if (rh > req_h) req_h = rh;
+            }
+        }
+    }
+    if (req_h) req_h += (title_h > shadow ? title_h : shadow);
+    if (req_w) FitSpan(layout->columns, cell->column, cell->columns, req_w, layout->gap);
+    if (req_h) FitSpan(layout->rows, cell->row, cell->rows, req_h, layout->gap);
+}
+
 /* Font changes reflow from the original measured budgets, so returning to
- * Medium restores the original minima instead of retaining a grown allocation. */
+ * Medium restores the original minima instead of retaining a grown allocation.
+ * Discrete bitmap fonts can grow faster than the requested factor, so non-unit
+ * choices also enforce actual title and radio-box preferred widths. */
 void PeriodicSetOverviewFontFactor(XtPointer closure, double factor)
 {
     Widget main_window=(Widget)closure;
@@ -332,6 +379,18 @@ void PeriodicSetOverviewFontFactor(XtPointer closure, double factor)
     if(!layout)return; /* Historical layout keeps its original fractions. */
     for(unsigned i=0;i<COLUMN_COUNT;i++)layout->columns[i]=(unsigned)(layout->original_columns[i]*factor+0.5);
     for(unsigned i=0;i<ROW_COUNT;i++)layout->rows[i]=(unsigned)(layout->original_rows[i]*factor+0.5);
+    if (factor != 1.0) {
+        for (unsigned pass = 0; pass < 2; ++pass)
+            for (Cardinal i = 0; i < layout->count; ++i) {
+                OverviewCell *cell = &layout->cells[i];
+                if ((cell->columns > 1 || cell->rows > 1) != (pass != 0)) continue;
+                FitCellFontRequirements(layout, cell);
+            }
+        FitSpan(layout->columns, 1, 6, Preferred(layout->title, True), layout->gap);
+        FitSpan(layout->columns, 1, 6, Preferred(layout->subtitle, True), layout->gap);
+        FitSpan(layout->rows, 0, 1, Preferred(layout->title, False) + layout->gap +
+                Preferred(layout->subtitle, False), layout->gap);
+    }
     layout->viewport_width=layout->viewport_height=0;
     Layout(layout);
 }

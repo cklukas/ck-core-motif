@@ -2332,7 +2332,9 @@ SetVisibleSize(Widget w, Boolean set_width)
 {
     XmI18ListWidget	ilist = (XmI18ListWidget) w;
     uint64_t		title_height;
+#if USE_XFT
     int			height;
+#endif
     int			visible_rows;
     uint64_t		content_height;
     uint64_t		total_height;

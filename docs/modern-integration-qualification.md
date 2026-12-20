@@ -69,10 +69,71 @@ final gallery build. ColorPicker and FileSelectionBox use taller capture windows
 to show their complete examples. The screenshot manifest records every image hash
 and its dimensions.
 
+## 2026-12-19 Periodic cross-application automated matrix
+
+`tests/automated/check-periodic-appearance.c` and
+`tests/automated/run-periodic-appearance.py` were extended to exercise the full
+Periodic surface on both Xft/SVG and core-font/non-SVG ABI 9 builds on Debian 13
+AArch64 (`ckdev`, GCC 14.2.0 `-std=c23 -O2 -g --enable-hardening`), running 28
+steps per build (compile, link, 21 interactive runtime modes, and 5 CLI
+error/help cases):
+
+- **Coverage per mode:** all 11 `XmNotebook` pages (spatial dialog container,
+  detail widget hierarchy, all 8 `layout*Form` pages, and the page-11
+  ToggleButton editor across scales), all 16 reachable dialogs (10 UIL sample
+  dialogs plus 6 `PeriodicActions` dialogs with surface-color, symbol-pixmap,
+  and non-overlapping action-button checks), all 5 `menuBar` pulldown menus
+  posted and dismissed via real `XTest` events plus 4 nested/dialog submenus
+  and right-click `popupMenu`, `XmScale` value-readout pixel visibility above
+  the slider, built-in Small/Medium/Large font menu round trips, explicit
+  Xrm `large-font` overrides (16 pt Xft `renderTable` and 22 px core XLFD
+  `fontList`), `1.0x`/`1.5x`/`2.0x`/`3.0x` scales (`Xft.dpi` 96/144/192/288)
+  combined with `comfortable` and `compact` densities, `modern-light` /
+  `modern-dark` / `high-contrast` / `classic` / `historical` modes, explicit
+  color/geometry overrides, and declarative `ckCoreMotif` Xrm inheritance.
+- **Defects exposed and fixed:**
+  - `lib/Xm/Scale.c` (`ShowValue()`): in core-font (`!USE_XFT`) builds when
+    `font_list != NULL`, `XmStringDraw()` received baseline `(x, y)` instead
+    of top-left `(show_value_x, show_value_y)`, rendering `"101.7"` behind the
+    scrollbar child; also guarded `tmp_str` with `#if USE_XFT` for
+    `--disable-xft --enable-hardening`.
+  - `lib/Xm/I18List.c` (`SetVisibleSize()`): guarded `height` with `#if USE_XFT`
+    for `--disable-xft --enable-hardening`.
+  - `demos/programs/periodic/periodic_layout.c`: `PeriodicSetOverviewFontFactor()`
+    now re-enforces frame title, RadioBox, and header preferred widths on
+    non-unit font choices so discrete core-bitmap jumps never clip headings
+    (`listFrame: 134 < 135`).
+  - `demos/programs/periodic/periodic_font.c`: raised the core-font pixel-size
+    search ceiling from `48` to `256` so `Large` (`1.25x`) scales `18pt` titles
+    at `1.5x`, `2.0x`, and `3.0x`.
+  - `tests/automated/check-periodic-menu-actions.c`: fixed GCC 14
+    `-Werror=misleading-indentation`; `run-periodic-menu-actions.py` passed all
+    4 modes (`light`, `dark`, `scaled`, `classic`) in both builds.
+- **Verified fingerprints:**
+  - Xft/SVG build (`54.79 s`, `base_font_height=17`): `libXm.so.9.0.0`
+    `556ac9aaba91276824fb42b60d502760068a8d1badf43fc6274e93f51e26a0fc`,
+    `libMrm.so.9.0.0`
+    `a6d16a1672bbab9f2433d1abf2b3cd270e2fd481fff67397f50f6c4c60818110`,
+    `periodic.uid`
+    `cde8879deca4da70023966e599aa5675d781e0d08706812c13a221df513d69cd`.
+  - Core-font/non-SVG build (`62.32 s`, `base_font_height=18`): `libXm.so.9.0.0`
+    `d3b23b7226b5eaf71998c3e6d99abc0589d51dbf0b57c9a7b5cd23b26391b437`,
+    `libMrm.so.9.0.0`
+    `29e5286e7c8225507f42162e54bfef3c7bbce4a33cdbb954c1ca50ad807d1353`,
+    `periodic.uid`
+    `1b31ef63c973f0ceebc320cedfeece08714fd166046f735b1478963e6590873c`.
+- **Actual-window visual inspection:** verified Periodic process captures
+  (`xft-light-1x`, `xft-dark-1x`, `xft-light-2x`, and `core-light-1x` before
+  and after the `Scale.c` fix) confirmed the `Scale` `"101.7"` value readout,
+  connected Notebook tabs, SVG vs bitmap dialog glyphs, and clean overview
+  framing.
+
 ## Scope
 
-This is acceptance of the implemented cohort. The broader visual-overhaul
-roadmap, cross-architecture coverage, external input-method services and full
-accessibility-service matrix remain separate work. Optional C++ prototype
-packaging was checked statically; the prototype was not built. Historical development
-checkpoints are retained in the [overhaul plan](modern-visual-overhaul.md).
+This is acceptance of the implemented ABI 9 appearance cohort across both
+`ckmotif-gallery` and `Periodic`. Automated `x86_64` CI coverage, headless
+WP-06 IME suites, WP-07 Orca/AT-SPI journeys, and sanitized WP-09 C++ support
+checks are tracked in [status](status.md) and [CI](ci.md). Physical XLibre 25.1
+hardware and broader non-IBus/non-Orca desktop environments remain explicit
+external boundaries. Historical development checkpoints are retained in the
+[overhaul plan](modern-visual-overhaul.md).

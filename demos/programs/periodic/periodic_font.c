@@ -153,7 +153,7 @@ static Boolean ResizeRendition(Widget widget, XmRendition rendition, double fact
         int step=factor<1.0?-1:1;
         if(factor<1.0 && target_px>=base_px)target_px=base_px-1;
         if(factor>1.0 && target_px<=base_px)target_px=base_px+1;
-        for(int p=target_px;p>=6 && p<=48;p+=step) {
+        for(int p=target_px;p>=6 && p<=256;p+=step) {
             snprintf(name,sizeof(name),"-*-helvetica-medium-r-normal--%d-*-*-*-*-*-*-*",p);
             probe=XLoadQueryFont(XtDisplayOfObject(widget),name);
             if(!probe) {

@@ -65,17 +65,18 @@ def run(name, command, expect=0, directory=cwd):
 server = None
 read_fd, write_fd = os.pipe()
 try:
-    font_flags = subprocess.check_output(["pkg-config", "--cflags", "--libs", "xft", "fontconfig"], text=True).split() if re.search(r"^#define USE_XFT 1$", (build / "include/config.h").read_text(), re.M) else []
+    use_xft = bool(re.search(r"^#define USE_XFT 1$", (build / "include/config.h").read_text(), re.M))
+    font_flags = subprocess.check_output(["pkg-config", "--cflags", "--libs", "xft", "fontconfig"], text=True).split() if use_xft else []
     run("compile", ["cc", "-DHAVE_CONFIG_H", "-I" + str(build / "include"), "-std=c11", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Werror", "-O2",
         "-I" + str(build / "lib"), "-I" + str(root / "lib"), sources[0], root / "demos/programs/periodic/periodic_layout.c", root / "demos/programs/periodic/periodic_font.c", root / "demos/programs/periodic/periodic_actions.c",
         "-L" + str(libraries[0].parent), "-L" + str(libraries[1].parent),
-        "-lMrm", "-lXm", "-lXt", "-lX11", "-lXtst", "-o", binary] + font_flags)
+        "-lMrm", "-lXm", "-lXt", "-lX11", "-lXtst", "-lm", "-o", binary] + font_flags)
     run("link", ["ldd", binary])
     for library in libraries:
         if str(library.parent) not in (out / "link.log").read_text():
             raise RuntimeError("fixture did not load the selected cohort")
     with (out / "xserver.log").open("w") as log:
-        server = subprocess.Popen(["Xvfb", "-displayfd", str(write_fd), "-screen", "0", "1600x1200x24",
+        server = subprocess.Popen(["Xvfb", "-displayfd", str(write_fd), "-screen", "0", "4800x3800x24",
             "-nolisten", "tcp", "-ac"], env=env, pass_fds=(write_fd,), stdout=log, stderr=subprocess.STDOUT)
     os.close(write_fd); write_fd = -1
     ready_bytes = b""
@@ -90,16 +91,60 @@ try:
     display = ready_bytes.decode().strip()
     if not display.isdigit(): raise RuntimeError("invalid Xvfb ready response")
     env["DISPLAY"] = ":" + display
-    for mode, options in (("geometry", ["-geometry", "800x600+20+20"]), ("light", []), ("dark", ["--appearance", "modern-dark"]),
-        ("scaled", ["-xrm", "Xft.dpi: 144"]),
-        ("contrast", ["--appearance", "high-contrast"]), ("compact", ["--density", "compact"]),
-        ("classic", ["--appearance", "classic"]), ("historical", ["--historical-resources"]),
-        ("override", ["-xrm", "*pushButton.background: #006644"]),
-        ("inherited-dark", ["-xrm", "ckCoreMotif.appearanceProfile: modern-dark"]),
-        ("inherited-classic", ["-xrm", "ckCoreMotif.appearanceProfile: classic"]),
-        ("inherited-compact", ["-xrm", "ckCoreMotif.appearanceDensity: compact"])):
-        env["PERIODIC_EXPECT"] = {"inherited-dark":"dark", "inherited-classic":"classic", "inherited-compact":"compact"}.get(mode, mode)
+    large_font_opts = (
+        ["-xrm", "*renderTable: rt",
+         "-xrm", "*renderTable.rt.fontType: FONT_IS_XFT",
+         "-xrm", "*renderTable.rt.fontName: sans-serif",
+         "-xrm", "*renderTable.rt.fontSize: 16"]
+        if use_xft else
+        ["-xrm", "*fontList: -*-helvetica-medium-r-normal--22-*-*-*-*-*-*-*"]
+    )
+    matrix = (
+        ("geometry", ["-geometry", "800x600+20+20"], "geometry", "modern-light", "comfortable", "1.0", False),
+        ("light", [], "light", "modern-light", "comfortable", "1.0", False),
+        ("dark", ["--appearance", "modern-dark"], "dark", "modern-dark", "comfortable", "1.0", False),
+        ("contrast", ["--appearance", "high-contrast"], "contrast", "high-contrast", "comfortable", "1.0", False),
+        ("compact", ["--density", "compact"], "compact", "modern-light", "compact", "1.0", False),
+        ("dark-compact", ["--appearance", "modern-dark", "--density", "compact"], "dark", "modern-dark", "compact", "1.0", False),
+        ("contrast-compact", ["--appearance", "high-contrast", "--density", "compact"], "contrast", "high-contrast", "compact", "1.0", False),
+        ("scaled-1.5", ["-xrm", "Xft.dpi: 144"], "scaled", "modern-light", "comfortable", "1.5", False),
+        ("scaled-1.5-compact", ["--density", "compact", "-xrm", "Xft.dpi: 144"], "compact", "modern-light", "compact", "1.5", False),
+        ("scaled-2.0", ["-xrm", "Xft.dpi: 192"], "light", "modern-light", "comfortable", "2.0", False),
+        ("scaled-2.0-compact", ["--density", "compact", "-xrm", "Xft.dpi: 192"], "compact", "modern-light", "compact", "2.0", False),
+        ("scaled-2.0-dark", ["--appearance", "modern-dark", "-xrm", "Xft.dpi: 192"], "dark", "modern-dark", "comfortable", "2.0", False),
+        ("scaled-3.0", ["-xrm", "Xft.dpi: 288"], "light", "modern-light", "comfortable", "3.0", False),
+        ("scaled-3.0-compact", ["--density", "compact", "-xrm", "Xft.dpi: 288"], "compact", "modern-light", "compact", "3.0", False),
+        ("large-font", large_font_opts, "large-font", "modern-light", "comfortable", "1.0", True),
+        ("classic", ["--appearance", "classic"], "classic", "classic", "comfortable", "1.0", False),
+        ("historical", ["--historical-resources"], "historical", "classic", "comfortable", "1.0", False),
+        ("override", ["-xrm", "*pushButton.background: #006644"], "override", "modern-light", "comfortable", "1.0", False),
+        ("inherited-dark", ["-xrm", "ckCoreMotif.appearanceProfile: modern-dark"], "dark", "modern-dark", "comfortable", "1.0", False),
+        ("inherited-classic", ["-xrm", "ckCoreMotif.appearanceProfile: classic"], "classic", "classic", "comfortable", "1.0", False),
+        ("inherited-compact", ["-xrm", "ckCoreMotif.appearanceDensity: compact"], "compact", "modern-light", "compact", "1.0", False),
+    )
+    base_font_height = None
+    for mode, options, expect_key, prof, dens, scale, is_large in matrix:
+        env["PERIODIC_EXPECT"] = expect_key
+        env["PERIODIC_EXPECT_PROFILE"] = prof
+        env["PERIODIC_EXPECT_DENSITY"] = dens
+        env["PERIODIC_EXPECT_SCALE"] = scale
+        env["PERIODIC_EXPECT_LARGE_FONT"] = "1" if is_large else "0"
+        env["PERIODIC_PRINT_BASE_FONT"] = "1" if mode == "light" else "0"
+        if base_font_height is not None:
+            env["PERIODIC_BASE_FONT_HEIGHT"] = str(base_font_height)
+        else:
+            env.pop("PERIODIC_BASE_FONT_HEIGHT", None)
         run(mode, [binary] + options)
+        if mode == "light":
+            m = re.search(r"^BASE_FONT_HEIGHT=(\d+)$", (out / "light.log").read_text(), re.M)
+            if not m:
+                raise RuntimeError("light mode did not emit BASE_FONT_HEIGHT")
+            base_font_height = int(m.group(1))
+            receipt["base_font_height"] = base_font_height
+    for key in ("PERIODIC_EXPECT", "PERIODIC_EXPECT_PROFILE", "PERIODIC_EXPECT_DENSITY",
+                "PERIODIC_EXPECT_SCALE", "PERIODIC_EXPECT_LARGE_FONT",
+                "PERIODIC_PRINT_BASE_FONT", "PERIODIC_BASE_FONT_HEIGHT"):
+        env.pop(key, None)
     run("missing-uid", [binary], expect=1, directory=out)
     run("invalid-profile", [binary, "--appearance", "unknown"], expect=1)
     run("missing-option-value", [binary, "--density"], expect=1)

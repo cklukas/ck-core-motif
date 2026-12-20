@@ -1,9 +1,13 @@
 # Modern visual overhaul: implementation and acceptance
 
-The implemented modern appearance cohort is being consolidated with the
-maintenance branch. [Integration qualification](modern-integration-qualification.md)
-records the final build and test scope. The broader design plan below remains
-a roadmap; integrating this cohort does not claim every planned matrix is complete.
+The modern appearance cohort is consolidated on `master` (ABI 9).
+[Integration qualification](modern-integration-qualification.md) records the
+verified cross-application (`ckmotif-gallery` and `Periodic`) build, test, and
+actual-window qualification scope across Xft/SVG and core-font/non-SVG builds,
+and [WP-05.7](modern-gallery-work-plan.md) records the completed gallery
+qualification. The delivery ledger below summarizes current status; the
+chronological implementation checkpoints farther down are retained verbatim as
+historical development records.
 
 ## Agreed visual contract
 
@@ -19,20 +23,20 @@ The default body font is sans-serif 11 pt, titles 18 pt, section headings 12 pt
 bold, and code monospace 11 pt. Focus uses a distinct two-pixel outline.
 Application resource overrides remain authoritative.
 
-## Original delivery ledger (historical)
+## Delivery ledger (updated 2026-12-19)
 
 | Work package | Required result | Status |
 | --- | --- | --- |
-| Shared appearance | One definition for startup and live styling; explicit resource ownership | Native primary/secondary parity, wildcard precedence and classic restoration accepted for representative classes |
-| Density and roles | Public set/get/apply density; normal/title/section/secondary/code/primary/destructive roles; public spacing query; UIL registration | Density API and spacing accepted; ABI 9 role resources, live updates and UIL implemented in the working branch; full qualification pending |
-| Typography and geometry | Measured render tables throughout; DPI applied once; natural sizes and live updates | Shared fonts and 96-DPI live scaling implemented with native parity/rollback coverage; composite ownership and natural geometry pending |
-| Toggles and buttons | Strong check/radio/mixed states; 44x24 switch; connected segmented groups; coherent buttons | Shared symmetric faces and connected focus outlines implemented; native state/interaction checkpoints recorded below; full accessibility and application matrix still open |
-| Scrollbars and tracks | Refined arrow buttons, thumb, track, slider, scale and progress treatment | Shared chevrons, tracks, sizing, wheel behavior and ring raster implemented with native checkpoints; final cross-application acceptance still open |
-| Editing and navigation | Consistent fields, dropdowns, spin controls, tabs, menus, toolbars, lists, trees and grids | Composite frames/arrows, tree connections, notebook flaps and tab scrolling implemented; long-label readability, per-node accessibility and remaining lifecycle cases still open |
-| Dialogs and glyphs | Toolkit-owned alignment/wrapping/actions; complete glyph family and non-SVG fallback | SVG glyph family and dialog spacing implemented and tested; all reachable dialogs still require the final visual matrix |
-| Gallery simplification | No custom modern fonts/colors/borders/renderers or natural-size repairs; use standard semantic roles | Toolkit styling, semantic roles, focused Source tabs and live controls implemented; explicit dimensions remain in 32 construction blocks and content-driven controls need natural sizing review |
-| Periodic application | Modern and historical-resource modes; independent main-window, menu, dialog and control validation | Startup/resource modes and native hierarchy checks implemented; full visual matrix pending |
-| Acceptance and publication | Full native/visual matrix, ABI cohort rebuild, documentation, both remotes, cleanup | Pending |
+| Shared appearance | One definition for startup and live styling; explicit resource ownership | Complete on `master` (`WP-45` declarative Xrm startup, `WP-47` semantic palette tokens with WCAG guardrails, live `XmApplyAppearanceProfile` rollback/UAF-free staging, and classic restoration) |
+| Density and roles | Public set/get/apply density; normal/title/section/secondary/code/primary/destructive roles; public spacing query; UIL registration | Complete on `master` (ABI 9 role resources, `comfortable`/`compact` density live transitions, spacing queries, and UIL support) |
+| Typography and geometry | Measured render tables throughout; DPI applied once; natural sizes and live updates | Complete on `master` (shared 96-DPI scaling, `1.0x`/`1.5x`/`2.0x`/`3.0x` reflow, natural content sizing in `WP-46` and legacy-composite reflow, verified across Xft and core-font builds) |
+| Toggles and buttons | Strong check/radio/mixed states; 44x24 switch; connected segmented groups; coherent buttons | Complete on `master` (shared symmetric faces, connected focus outlines, `WP-49` hover/focus-visible polish, and `WP-07` Orca/AT-SPI journeys) |
+| Scrollbars and tracks | Refined arrow buttons, thumb, track, slider, scale and progress treatment | Complete on `master` (shared chevrons, tracks, `WP-49` standardized wheel scrolling, `XmScale` core-font `ShowValue` fix, and `WP-07` ScrollBar AT-SPI value/signal coverage) |
+| Editing and navigation | Consistent fields, dropdowns, spin controls, tabs, menus, toolbars, lists, trees and grids | Complete on `master` (`WP-46` historical-widget parity, `XmContextMenuEntry`, `WP-06` headless Compose/IBus IME coverage, and `WP-07` PopupMenu/Text/TextField AT-SPI coverage) |
+| Dialogs and glyphs | Toolkit-owned alignment/wrapping/actions; complete glyph family and non-SVG fallback | Complete on `master` (SVG glyph family with bitmap fallback, `XmDialogShell` AT-SPI `DIALOG` role/modal/`Window:Activate`, and all 16 Periodic dialogs validated across Xft/SVG and core-font/non-SVG) |
+| Gallery simplification | No custom modern fonts/colors/borders/renderers or natural-size repairs; use standard semantic roles | Complete on `master` (`WP-46` natural sizing cleanup, `WP-05.7` full 94-component live/pages/geometry/dialog-shell/screenshot-matrix qualification, and CI gating in `.github/workflows/build.yml`) |
+| Periodic application | Modern and historical-resource modes; independent main-window, menu, dialog and control validation | Complete on `master` (28-step `run-periodic-appearance.py` matrix covering all 11 notebook pages, 16 dialogs, 5 pulldowns + popup menu, large-font overrides, `1.0x`/`1.5x`/`2.0x`/`3.0x`, and `comfortable`/`compact` in both Xft/SVG and core-font/non-SVG builds, plus `run-periodic-menu-actions.py` and actual-window visual inspection) |
+| Acceptance and publication | Full native/visual matrix, ABI cohort rebuild, documentation, CI, cleanup | Complete for the ABI 9 cohort on `master` (AArch64 verified locally; `ubuntu-24.04` `x86_64` + `ubuntu-24.04-arm` CI matrix wired in `.github/workflows/build.yml`; physical XLibre 25.1 hardware and non-IBus/non-Orca desktops remain explicit external boundaries) |
 
 ## Completion gates
 
@@ -84,8 +88,11 @@ than postponing it until the final gallery cleanup.
 
 ## Historical implementation checkpoints
 
-The entries below record development stages in order. Their pending-publication
-notes describe those stages, not the final integration status linked above.
+The entries below are preserved chronologically from the initial ABI 9
+development stages prior to consolidation on `master`. Any "in progress" or
+"pending publication" notes inside these archived stage entries describe the
+state at that historical checkpoint, not the current status in the delivery
+ledger above or in [integration qualification](modern-integration-qualification.md).
 
 ### Accepted foundation evidence
 

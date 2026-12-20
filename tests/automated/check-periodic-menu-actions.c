@@ -189,7 +189,8 @@ static void CheckMenus(XtAppContext context)
     for(unsigned i=0;i<4;i++){invoke(views[i]);int page;XtVaGetValues(s->calendar_book,XmNcurrentPageNumber,&page,NULL);assert(page==(int)i+1);assert(XtIsManaged(s->calendar));assert(XmToggleButtonGetState(item(views[i])));}
     XtManageChild(item("infoDialog"));XtManageChild(item("warningDialog"));drain();invoke("stackButton");Position sx,sy,tx,ty;XtVaGetValues(XtParent(item("warningDialog")),XtNx,&sx,XtNy,&sy,NULL);invoke("tileButton");XtVaGetValues(XtParent(item("warningDialog")),XtNx,&tx,XtNy,&ty,NULL);assert(sx!=tx || sy!=ty);
     invoke("windowButton");help_has("File and Edit");invoke("tutorButton");assert(!XtIsSensitive(s->tutorial_back));
-    for(unsigned i=0;i<4;i++)invoke("tutorialNext");assert(!XtIsSensitive(s->tutorial_next));invoke("tutorialBack");assert(XtIsSensitive(s->tutorial_next));
+    for(unsigned i=0;i<4;i++) invoke("tutorialNext");
+    assert(!XtIsSensitive(s->tutorial_next));invoke("tutorialBack");assert(XtIsSensitive(s->tutorial_next));
     invoke("versionButton");help_has(XmVERSION_STRING);
     XtUnmanageChild(s->editor);XtUnmanageChild(s->calendar);XtUnmanageChild(s->preview);XtUnmanageChild(item("infoDialog"));XtUnmanageChild(item("warningDialog"));drain();
     invoke("contextButton");Widget arrow=item("arrowB1");assert(XmProcessTraversal(arrow,XmTRAVERSE_CURRENT));drain();click(arrow);assert(!s->context_mode);help_has("ArrowButton");
