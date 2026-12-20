@@ -2,7 +2,7 @@
 
 `ckmotif-gallery` is the maintained native reference application for the
 component inventory in [`modern-gallery-manifest.json`](modern-gallery-manifest.json).
-The complete manifest-backed component catalogue (105 public classes, including
+The complete manifest-backed component catalogue (113 public classes, including
 legacy public widgets) is in
 [`modern-gallery-components.md`](modern-gallery-components.md).
 The JSON manifest is the source of truth for navigation categories, example

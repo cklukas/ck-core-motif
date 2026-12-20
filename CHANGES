@@ -1,3 +1,12 @@
+- `docs/index.md`, `docs/reference-overview.md`, `docs/components.md`,
+  `docs/modern-gallery.md`, `README.md`:
+  - Refresh top-level documentation from native ABI epoch 8 to native ABI epoch
+    9 (`libXm.so.9` / `libXm.9.dylib`), covering the native Wayland runtime
+    backend, modern appearance profiles and live DPI scaling, the 113-class
+    `ckmotif-gallery` catalogue, lazy `XmTreeView` and virtual `XmDataGrid`,
+    the six additive layout managers (`XmStackLayout`–`XmDockLayout`), and
+    additive ABI 9 controls; fix the stale `docs/modern-macos-ui-audit.md` link
+    in `README.md`.
 - `lib/Xm/HeaderBar.c`, `docs/header-bar.md`,
   `tests/automated/check-header-bar.c`, `tests/automated/run-header-bar.py`:
   - Harden `XmHeaderBar` overflow popup and internal-child lifecycle to parity

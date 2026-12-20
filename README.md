@@ -1,13 +1,44 @@
 # CK Core Motif
 
-Development source now requires native ABI9: semantic appearance roles and
-modern control geometry extend native widget records. Rebuild toolkit libraries and all consumers together; see the
-[ABI policy](https://cklukas.github.io/ck-core-motif/abi.html).
-Installed epoch9 qualification remains separate from historical cohort results
-recorded in the validation documentation.
+A maintained fork of the Motif native Xt widget toolkit (**2.4.0 / native ABI
+epoch 9**: `libXm.so.9`, `libMrm.so.9`, `libUil.so.9` on ELF; `libXm.9.dylib`
+on macOS). It preserves Motif's widget, resource, and callback model while
+adding an optional XWayland-free native Wayland runtime backend, live modern
+appearance profiles and DPI scaling, Unicode text and AT-SPI2 accessibility,
+lazy/virtual data views, six modern layout managers, and C23 hardening.
 
-A maintained fork of the Motif native Xt widget toolkit, with corrections for
-modern builds, selection handling, display scaling and input behavior.
+Native ABI epoch 9 is a deliberate binary break from `libXm.so.4` and earlier
+development epochs: semantic appearance roles and modern control records extend
+native widget structures. Rebuild toolkit libraries and all consumers together
+against one matched prefix; see the
+[ABI policy](https://cklukas.github.io/ck-core-motif/abi.html).
+
+## Key capabilities in ABI 9
+
+- **Native Wayland & X11**: Standard X11/XQuartz transport plus an optional
+  XWayland-free [native Wayland runtime backend](docs/wayland-backend.md)
+  (`--enable-wayland`, auto-detected on Linux) so unmodified Xt/Motif clients
+  connect directly to Wayland compositors.
+- **Appearance profiles, density & live DPI**: Switch between `classic`,
+  `modern-light`, `modern-dark`, and `high-contrast` profiles, comfortable and
+  compact density presets, semantic palette tokens, SVG icons, and live
+  per-display DPI scaling via `<Xm/Appearance.h>` and `<Xm/Display.h>`
+  ([appearance profiles](docs/appearance-profiles.md)).
+- **113-class component gallery & additive controls**: `ckmotif-gallery`
+  demonstrates all 113 public classes ([gallery guide](docs/modern-gallery.md)),
+  including six new layout managers (`XmStackLayout`, `XmFlexLayout`,
+  `XmGridLayout`, `XmOverlayLayout`, `XmSplitLayout`, `XmDockLayout`), lazy
+  `XmTreeView`, virtual `XmDataGrid`, `XmHeaderBar`, `XmToolbar`, `XmSidebar`,
+  `XmStatusBar`, `XmLabeledScale`, `XmToggleSwitch`, `XmProgressBar`, and
+  modern pickers/feedback controls ([reusable components](docs/components.md)).
+- **Unicode text & accessibility**: ICU/HarfBuzz/Xft Unicode shaping and
+  grapheme/bidi navigation ([Unicode support](docs/unicode.md)) alongside
+  native semantic providers and optional D-Bus AT-SPI2 integration
+  ([accessibility](docs/accessibility.md)).
+- **Modern C23 hardening & sanitizers**: Core libraries, WML/UIL, `mwm`, and
+  `ckmotif-gallery` build warning-free under `--enable-hardening` in C23 mode
+  with GCC and Clang, backed by ASan+UBSan, TSan, libFuzzer replay, and
+  multi-architecture CI ([hardening](docs/hardening.md), [CI matrix](docs/ci.md)).
 
 ## Modern C and macOS
 
@@ -26,8 +57,10 @@ button widths, with compact density and natural-size opt-out support.
 Gallery-launched demos inherit its selected theme, density and scale. The
 [Airport demo](docs/airport-demo.md) provides two working airports with drag,
 click and keyboard flight controls.
-The [modern macOS UI audit](docs/modern-macos-ui-audit.md) covers gallery states,
-Xft font selection, measured controls and theme-transition regressions.
+The [gallery UI validation guide](docs/gallery-ui-validation.md) and
+[modern integration qualification](docs/modern-integration-qualification.md)
+cover gallery states, Xft font selection, measured controls, and
+theme-transition regressions.
 The [Periodic menu guide](docs/periodic-menu-actions.md) describes working
 document, clipboard, search, wrapping, direction, calendar and help actions,
 including local message preview and draft saving.
@@ -82,16 +115,11 @@ Container drag-and-drop transfers now also stop cleanly when their destination
 state has expired or is malformed, preventing a stale transfer from being
 dereferenced during item movement.
 
-The development 2.4.0 cohort uses native ABI epoch 9, including semantic appearance roles, modern control
-records, Unicode text maps and optional native accessibility records. Rebuild every
-native consumer against one consistent header/library cohort; this is not a
-drop-in replacement for `libXm.so.4`.
-
-The historical installed ABI8 cohort passed its selected native feature fixtures,
-including native list identities, Selection, Unicode text maps, accessibility,
-display-scale and allocation-failure recovery. External input-method,
-application adoption and full cross-architecture validation remain separate
-gates; system/Xt ownership remains outside the toolkit sanitizer scope.
+The historical ABI 8 cohort notes remain archived in
+[validation status](docs/status.md); current ABI 9 qualification receipts
+(multi-architecture GCC/Clang, ASan+UBSan, TSan, Wayland/SIMD/multihead,
+libFuzzer replay, and macOS XQuartz) are tracked in
+[CI coverage](docs/ci.md) and [validation status](docs/status.md).
 
 Read the [documentation](https://cklukas.github.io/ck-core-motif/),
 [build guide](https://cklukas.github.io/ck-core-motif/build.html),

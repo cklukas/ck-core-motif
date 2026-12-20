@@ -12,9 +12,43 @@ or the [MWM and window-management overview](mwm-overview.md).
 ## Build, compatibility, and qualification
 
 - [Build and test workflow](build.md) — configure, build, test, and inspect an installed library.
-- [ABI and compatibility](abi.md) — compatibility promises and boundaries used by this fork.
+- [ABI and compatibility](abi.md) — native ABI epoch 9 compatibility promises and rebuild boundaries.
+- [Native Wayland backend](wayland-backend.md) — optional XWayland-free Wayland runtime backend and protocol support.
+- [Hardening and sanitizers](hardening.md) — C23 hardening warning baseline and sanitizer builds.
+- [CI matrix](ci.md) — multi-architecture GCC/Clang, ASan+UBSan, TSan, Wayland/SIMD/multihead, fuzz replay, and macOS XQuartz coverage.
 - [Maintenance review](maintenance-review.md) — current review scope and remaining qualification work.
 - [Current status](status.md) — platform and feature qualification status.
+
+## Appearance, gallery, and layout managers
+
+- [Appearance profiles](appearance-profiles.md) — `classic`, `modern-light`, `modern-dark`, and `high-contrast` profiles, density presets, and semantic palette tokens.
+- [Display scale override](display-scale-override.md) — live per-display DPI scaling transactions.
+- [Component gallery](modern-gallery.md) — `ckmotif-gallery` covering 113 public widget classes and interactive examples.
+- [Component catalogue](modern-gallery-components.md) — manifest-backed per-class gallery reference.
+- [Reusable native components](components.md) — design boundaries and inventory of additive controls and layout managers.
+- [StackLayout](stack-layout.md) — linear horizontal/vertical stack layout with stretch and alignment.
+- [FlexLayout](flex-layout.md) — wrapping flex/flow container with gap and justification.
+- [GridLayout](grid-layout.md) — explicit row/column tracks, spans, and alignment.
+- [OverlayLayout](overlay-layout.md) — stacked base-and-overlay composition with hit-test pass-through.
+- [SplitLayout](split-layout.md) — resizable two-pane split container with proportional/fixed resize and keyboard/accessible divider control.
+- [DockLayout](dock-layout.md) — edge-docked panes around a central workspace with collapsible drawers.
+
+## Additive controls and data views
+
+- [HeaderBar](header-bar.md) — client-area leading/title/trailing bar with priority overflow menu.
+- [Toolbar](toolbar.md) — action strip with priority overflow popup and keyboard/pointer support.
+- [Sidebar](sidebar.md) — collapsible navigation sidebar with focus restoration.
+- [StatusBar](status-bar.md) — priority-ordered status segments with overflow accounting.
+- [TreeView](tree-view.md) — hierarchical tree view with lazy child loading and AT-SPI tree semantics.
+- [DataGrid](data-grid.md) — virtualized tabular grid with sorting, selection, and keyboard navigation.
+- [LabeledScale](labeled-scale.md) — slider paired with live value/tick presentation and accessible value actions.
+- [Disclosure](disclosure.md) — collapsible content section with stable child host.
+- [FormSection](form-section.md) — titled form section with header/footer presentation.
+- [CommandPalette](command-palette.md) — filterable keyboard command launcher.
+- [ProgressBar](progress-bar.md), [ProgressRing](progress-ring.md), [Spinner](spinner.md), [Skeleton](skeleton.md), and [Stepper](stepper.md) — progress, loading, and multi-step indicators.
+- [Badge](badge.md), [Chip](chip.md), [Avatar](avatar.md), [IconLabel and Divider](icon-label-divider.md), and [Link](link.md) — compact identity, status, and navigation primitives.
+- [Toast](toast.md), [InfoBar](info-bar.md), [Flyout](flyout.md), [TeachingTip](teaching-tip.md), and [Prompt](prompt.md) — transient feedback, anchored surfaces, and input prompts.
+- [Calendar](calendar.md), [DatePicker](date-picker.md), and [TimePicker](time-picker.md) — date and time selection controls.
 
 ## Text, Unicode, and input
 

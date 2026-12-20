@@ -17,39 +17,49 @@ Unicode paragraph/capture facilities and accessibility providers are examples
 of generic reusable services already implemented in the development source.
 They separate immutable values and lifetime rules from application behavior.
 
-## Current and future widgets
+## Current widgets and layout managers
+
+All 113 public widget classes (historical Motif classes plus the additive ABI 9
+controls and layout managers) are catalogued and demonstrated live in the
+[component gallery](modern-gallery.md) (`ckmotif-gallery`) and
+[component catalogue](modern-gallery-components.md).
+
+### Layout managers
 
 | Need | Toolkit facility | Reuse boundary |
 | --- | --- | --- |
-| Collapsible inspector/settings sections | `XmDisclosure` | Stable child ownership, focus transfer and expansion state; application owns the section contents. |
-| Labelled form sections | `XmFormSection` | Toolkit owns header/footer presentation and the content host; applications own content children and form/data semantics. |
-| Empty content views | `XmEmptyState` | Toolkit owns optional icon/message/action presentation; applications own the empty predicate and action behavior. |
-| Transient notifications | `XmToast` | Toolkit owns one bounded per-instance presentation and timer; applications own placement, queue policy and action behavior. |
-| Command discovery | `XmCommandPalette` | Toolkit owns copied labels, filtering and focus/lifecycle presentation; applications own command IDs, model policy and dispatch. |
-| Loading placeholders | `XmSkeleton` | Toolkit owns bounded placeholder drawing and optional timer; applications own loading state, geometry and replacement view. |
-| Row actions | `XmRowActions` | Toolkit owns copied action presentation and dispatch; applications own row identity, placement, reveal policy and list semantics. |
-| Drop-target feedback | `XmDropHighlight` | Toolkit owns a static valid/invalid outline; applications own DnD admission, transfer ownership, drop callbacks and lifetime. |
-| Status presentation | `XmStatusBar` | Toolkit owns copied item presentation and bounded priority overflow; applications own status meaning, updates and any overflow menu policy. |
-| Toolbar actions | `XmToolbar` | Toolkit owns copied action presentation and an ordinary overflow menu; applications own action meaning, shortcuts, dispatch and navigation policy. |
-| Collapsible sidebars | `XmSidebar` | Toolkit owns the bounded toggle/content presentation and focus restoration; applications own content, navigation and selection policy. |
-| Anchored suggestions | `XmAutoSuggestBox` | Toolkit owns copied suggestion presentation and generation checks; applications own providers, I/O, IDs, commit meaning and UI-thread scheduling. |
-| Compact icon/text presentation | `XmIconLabel`, `XmDivider` | Toolkit owns copied labels, bounded geometry and direction-aware drawing; applications own pixmap lifetime, placement and visibility. |
-| Avatar presentation | `XmAvatar` | Toolkit owns copied initials and bounded fallback drawing; applications own pixmap lifetime, placement, visibility and any interaction wrapper. |
+| Linear horizontal/vertical stacks | [`XmStackLayout`](stack-layout.md) | Toolkit owns linear sizing, spacing, alignment, and stretch factors; applications own child widgets and content semantics. |
+| Wrapping flex / flow layouts | [`XmFlexLayout`](flex-layout.md) | Toolkit owns wrapping rows/columns, gaps, alignment, and `XmCreateFlowLayout` alias; applications own child widgets. |
+| Explicit row/column grids | [`XmGridLayout`](grid-layout.md) | Toolkit owns fixed/proportional/auto track definitions, row/column spans, and alignment; applications own cell children. |
+| Layered overlays & floating badges | [`XmOverlayLayout`](overlay-layout.md) | Toolkit owns base-child stacking, corner/edge alignment, margins, and pass-through hit testing; applications own overlay visibility and state. |
+| Resizable two-pane splits | [`XmSplitLayout`](split-layout.md) | Toolkit owns divider drag, keyboard adjustment, proportional/fixed clamping, and accessible Value semantics; applications own pane contents. |
+| Edge-docked application shells | [`XmDockLayout`](dock-layout.md) | Toolkit owns top/bottom/leading/trailing docked regions, optional collapse, and center workspace fill; applications own panel contents and persistence. |
+
+### Additive controls and data views
+
+| Need | Toolkit facility | Reuse boundary |
+| --- | --- | --- |
+| Client-area header bars | [`XmHeaderBar`](header-bar.md) | Toolkit owns leading/title/trailing slots, custom title widget, and priority overflow popup inside the client area; never alters WM decorations. |
+| Toolbar actions | [`XmToolbar`](toolbar.md) | Toolkit owns copied action presentation and an ordinary overflow popup menu; applications own action meaning, shortcuts, dispatch, and navigation policy. |
+| Collapsible sidebars | [`XmSidebar`](sidebar.md) | Toolkit owns the bounded toggle/content presentation and focus restoration; applications own content, navigation, and selection policy. |
+| Status presentation | [`XmStatusBar`](status-bar.md) | Toolkit owns copied item presentation and bounded priority overflow; applications own status meaning, updates, and any overflow menu policy. |
+| Hierarchical data & lazy trees | [`XmTreeView`](tree-view.md) | Toolkit owns expandable row presentation, lazy child-load callbacks, selection, and tree accessibility; applications own hierarchical model data. |
+| Tabular & virtualized data | [`XmDataGrid`](data-grid.md) | Toolkit owns virtual row/column rendering, sorting cues, selection, and keyboard navigation; applications own backing table models. |
+| Switch & slider controls | `XmToggleSwitch`, [`XmLabeledScale`](labeled-scale.md), `XmNumberBox`, `XmRatingControl` | Toolkit owns native interaction, formatting/ticks, appearance scaling, and accessible state/value semantics; applications own domain values. |
+| Progress & loading states | [`XmProgressBar`](progress-bar.md), [`XmProgressRing`](progress-ring.md), [`XmSpinner`](spinner.md), [`XmSkeleton`](skeleton.md), [`XmStepper`](stepper.md) | Toolkit owns bounded progress/step/placeholder drawing and timers; applications own task state and transitions. |
+| Date, time & color pickers | [`XmCalendar`](calendar.md), [`XmDatePicker`](date-picker.md), [`XmTimePicker`](time-picker.md), `XmColorPicker` | Toolkit owns locale-aware calendar/time/color UI and validation; applications own domain dates/colors and persistence. |
+| Collapsible inspector/settings sections | [`XmDisclosure`](disclosure.md) | Stable child ownership, focus transfer, and expansion state; application owns the section contents. |
+| Labelled form sections | [`XmFormSection`](form-section.md) | Toolkit owns header/footer presentation and the content host; applications own content children and form/data semantics. |
+| Search, suggestions & navigation | `XmSearchBox`, `XmAutoSuggestBox`, `XmSegmentedControl`, `XmBreadcrumbBar`, [`XmCommandPalette`](command-palette.md) | Toolkit owns copied labels, filtering, selection, and popup/focus lifecycle; applications own providers, I/O, IDs, and command dispatch. |
+| Notifications, banners & anchored tips | [`XmToast`](toast.md), [`XmInfoBar`](info-bar.md), [`XmFlyout`](flyout.md), [`XmTeachingTip`](teaching-tip.md), [`XmPrompt`](prompt.md), `XmEmptyState` | Toolkit owns bounded presentation, placement/anchoring, and timers; applications own queue policy, predicates, and action behavior. |
+| Compact identity, badges & row actions | [`XmBadge`](badge.md), [`XmChip`](chip.md), [`XmAvatar`](avatar.md), [`XmIconLabel`](icon-label-divider.md), [`XmDivider`](icon-label-divider.md), [`XmLink`](link.md), `XmRowActions`, `XmDropHighlight` | Toolkit owns copied labels/initials, bounded drawing, and direction-aware layout; applications own pixmap lifetimes, row identity, DnD admission, and link handling. |
 | Numeric navigation | Native ScrollBar with accessible Value/actions | Application maps its model range to the native control; toolkit owns native interaction and semantics. |
-| Unicode fields and editors | Text/TextField plus bounded text contexts | Toolkit owns input, shaping and widget projection; application owns document operations and undo. |
+| Unicode fields and editors | Text/TextField plus bounded text contexts | Toolkit owns input, shaping, and widget projection; application owns document operations and undo. |
 | Custom canvases | Accessibility provider API | Application supplies semantic objects; transport and native lifetime remain shared toolkit services. |
 
-The development [disclosure section API](disclosure.md) provides a stable
-content host, explicit expansion state and transition callbacks. Its public
-contract and installed native ARM64 fixture results are documented together.
-Application usability and other-architecture acceptance remain separate.
-
-Other recurring patterns can justify future shared components: labelled field
-rows, searchable selectors, notification/status areas and split-pane navigation.
-These are design candidates, not available APIs or promised release features.
-Each should be implemented only with a concrete reusable contract and
-meaningful native tests. Prefer composition over copying application-specific
-panels into the toolkit.
+Each new component should be added only with a concrete reusable contract and
+meaningful native tests; prefer composition with the layout managers above over
+copying application-specific panels into the toolkit.
 
 ## Window-owned modal dialogs
 
