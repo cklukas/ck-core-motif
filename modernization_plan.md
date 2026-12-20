@@ -494,15 +494,17 @@ change, and ordinary Xorg/X11 runs retain the previous global-DPI behavior.
 **Does not include:** claiming that generic RandR, Xft.dpi, output transforms
 or physical monitor dimensions constitute a portable per-output scale contract.
 
-**Status (2026-10-24):** phase 1 is implemented and qualified.  The optional
-`--enable-xlibre-dpi` build detects Xrandr development dependencies at
-configure time, validates XLibre's `DPI` output property (INTEGER/32-bit,
-single finite value, bounded range) and safely rejects ordinary X servers.
-The installed fixture passes valid/invalid parser cases and the non-XLibre
-Xvfb fallback on `uconsole`.  It also supports running against a real XLibre
-display, where every reported output must provide a valid property.  Shell
-output selection, RandR event subscription, live reflow and explicit-resource
-transactions remain phase 2 and are not advertised by this increment.
+**Status (2026-12-19):** Phase 1 and Phase 2 live reflow are implemented and
+qualified under `--enable-xlibre-dpi` (`WP-05.3` / `WP-05.7`). The optional
+build validates XLibre's `DPI` output property (`INTEGER`, 32-bit, single
+finite value, bounded range), safely rejects ordinary X servers, resolves
+per-shell output selection and RandR output/property change events on the
+owning Xt UI thread, and drives the shared scale-change transaction (preserving
+explicit pixel resources while refreshing scale-derived metrics, Xft fonts,
+and scale-keyed pixmaps). `tests/automated/run-xlibre-multihead.py` passes
+against a 2-CRTC `labwc` 0.8.3 + `Xwayland` 24.1.6 RandR session on Debian 13
+AArch64 (`ckdev`) alongside the non-XLibre Xvfb fallback tests. Verification on
+a physical XLibre 25.1 server remains an explicit environment boundary.
 
 ### WP-05: Optional SVG image loading
 
@@ -648,11 +650,10 @@ results are reviewed, and there is an explicit go/no-go decision for WP-09.
 **Does not include:** integrating the prototype into `libXm` or claiming a new
 OO object model.
 
-**Status (2026-10-24):** the public design proposal and explicit decision are
-recorded in `docs/cpp-support-library-proposal.md`. The consumer-only prototype
-has a GO decision; an installed WP-09 release remains NO-GO until its callback
-exception barrier, widget-destruction ordering and mixed C/C++ ownership
-fixture pass against a fresh prefix.
+**Status (2026-10-24; reconciled 2026-12-19):** the public design proposal and
+explicit decision are recorded in `docs/cpp-support-library-proposal.md`. The
+consumer-only prototype received a GO decision, and the installed WP-09
+release gate subsequently passed (see WP-09 below).
 
 ### WP-09: Optional C++ support-library release
 
@@ -1042,16 +1043,20 @@ presentation, without changing dialog or menu-shell behavior.
 **Complete when:** a flyout is safely composable by later controls and has no
 observable effect on existing shell or menu fixtures.
 
-**Status (2026-10-25):** the additive `XmFlyout` primitive is implemented and
-qualified on uconsole.  It creates a transient, override-redirect popup below
-its owner, clamps placement to the active screen, uses `XtGrabNone`, preserves
-keyboard focus, and tears down on explicit hide, owner unmap/destruction or
-flyout destruction.  Escape/Return and pointer activation dismiss it through a
-typed callback without installing a global event loop or changing menu/dialog
-admission.  The installed Xvfb fixture passed 5 checks across repeated runs,
-including show/hide, dismissal delivery, edge-owner geometry and owner-unmap
-cleanup.  Delayed tooltips and teaching-tip presentation remain a later layer
-over this primitive; existing Motif tooltip behavior is unchanged.
+**Status (2026-12-19):** complete for both `XmFlyout` and `XmTeachingTip`.
+The additive `XmFlyout` primitive creates a transient, override-redirect popup
+below its owner, clamps placement to the active screen, uses `XtGrabNone`,
+preserves keyboard focus, and tears down on explicit hide, owner
+unmap/destruction or flyout destruction; Escape/Return and pointer activation
+dismiss it through a typed callback without installing a global event loop or
+changing menu/dialog admission (installed Xvfb fixture passes 5 checks).
+`XmTeachingTip` (`docs/teaching-tip.md`) layers delayed show/cancellation,
+copied title and body strings, screen-clamped placement, owner-unmap/destroy
+teardown, and `XmACCESSIBLE_PANEL` accessibility naming (title, then body,
+then `"Teaching tip"` fallback) over the same Xt shell rules;
+`tests/automated/run-teaching-tip.py` passes all 16 checks under `run-suite.py`
+against the installed ABI 9 prefix on Debian 13 AArch64. Existing Motif
+tooltip behavior remains unchanged.
 
 ### WP-20: ColorPicker standardization
 
@@ -1688,19 +1693,19 @@ contrast behavior.  Reuse WP-17's timer rules and provide a static fallback.
 **Complete when:** each accepted feedback surface has a non-animated or
 keyboard equivalent and existing lists, menus and DnD behavior are unchanged.
 
-**Status (2026-10-25):** `XmSkeleton` is implemented as the first bounded
-loading surface.  It has an explicit static fallback, per-instance timer,
-reduced-motion switch, copied accessibility label and deterministic start/
-stop teardown; its installed fixture passes 7 checks.  `XmRowActions` is now
-implemented as an opt-in sibling/overlay strip with copied IDs, labels and
-shortcuts, explicit reveal/hide and keyboard equivalents, application-owned
-dispatch, accessibility actions and destruction-safe child ownership.  Its
-installed fixture passes 13 checks and confirms that an existing `XmList`
-selection remains unchanged.  `XmDropHighlight` is now implemented as a
-static, opt-in valid/invalid outline with a keyboard- and animation-free
-state API and an accessible label; it never registers a drop site or changes
-transfer ownership.  Its installed fixture passes 14 checks.  Context-menu
-entries remain a separate work item.
+**Status (2026-12-19):** complete. `XmSkeleton` provides the bounded loading
+surface with static fallback, per-instance timer, reduced-motion switch, copied
+accessibility label and deterministic teardown (installed fixture passes 7
+checks). `XmRowActions` provides the opt-in sibling/overlay strip with copied
+IDs, labels and shortcuts, explicit reveal/hide and keyboard equivalents,
+application-owned dispatch, accessibility actions and destruction-safe child
+ownership without altering `XmList` selection (installed fixture passes 13
+checks). `XmDropHighlight` provides the static, opt-in valid/invalid outline
+with a keyboard- and animation-free state API and accessible label without
+registering a drop site or changing transfer ownership (installed fixture
+passes 14 checks). The context-menu entry requirement was completed in
+`WP-46` via `XmContextMenuEntry`, `XmCreateContextMenuEntry`, and
+`XmRowColumnSetContextMenuEntries` in `<Xm/RowColumn.h>` / `lib/Xm/RCMenu.c`.
 
 ### WP-40: Bounded application-chrome composites
 
@@ -2211,7 +2216,7 @@ safety precede or accompany new surface area:
 | 7 | **WP-47** | UI / Theme | Xrm semantic palette tokens (`*accentColor`, `*surfaceBackground`) + WCAG guards | Installed-prefix token, contrast-clamp and colormap parity tests pass | Complete (2026-11-16) |
 | 8 | **WP-48** | UI / MWM | Modern `mwm` window frames, Xft titlebars & HiDPI scaling | Native Xvfb `mwm` frame/titlebar/button tests at 1x/2x across profiles | Complete (2026-11-16) |
 | 9 | **WP-49** | UX Polish | Modern hover states, `focus-visible` policy & standardized wheel scrolling | Installed-prefix hover lifecycle, focus-policy & nested wheel tests pass | Complete (2026-11-16) |
-| 10 | **WP-50** | Interop | XDND v5, `UTF8_STRING` & `text/uri-list` interoperability + remaining WP-04A/06/07 | Cross-process XDND v5 & clipboard tests under ASan/UBSan pass | Complete (2026-11-16) |
+| 10 | **WP-50** | Interop | XDND v5, `UTF8_STRING` & `text/uri-list` interoperability | Cross-process XDND v5 & clipboard tests under ASan/UBSan pass | Complete (2026-11-16) |
 
 ## Acceptance criteria for every increment
 
