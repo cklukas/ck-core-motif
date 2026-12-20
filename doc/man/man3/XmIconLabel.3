@@ -1,0 +1,43 @@
+.TH XmIconLabel 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmIconLabel\fP \- The IconLabel widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/IconLabel.h>\fP
+.sp
+Widget XmCreateIconLabel(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateIconLabel(Widget parent, char *name, ...);
+Widget XmVaCreateManagedIconLabel(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmIconLabel combines an optional pixmap icon with a compound\-string label in a compact, direction\-aware primitive control.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmIconLabel\fP using convenience constructor \fBXmCreateIconLabel\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmIconLabel\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmIconLabelWidgetClass\fP.
+.PP
+The class name is \fBXmIconLabel\fP.
+.SS Resources
+\fBXmIconLabel\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNiconLabelLabel\fP (\fIXmCIconLabelLabel\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNiconLabelPixmap\fP (\fIXmCIconLabelPixmap\fP, \fIXmRDynamicPixmap\fP)
+Default: XmUNSPECIFIED_PIXMAP.
+.TP
+\fBXmNiconLabelSpacing\fP (\fIXmCIconLabelSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 6.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: False.
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

@@ -1,0 +1,50 @@
+.TH XmToolbar 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmToolbar\fP \- The Toolbar widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Toolbar.h>\fP
+.sp
+Widget XmCreateToolbar(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateToolbar(Widget parent, char *name, ...);
+Widget XmVaCreateManagedToolbar(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmToolbar displays a horizontal action strip with priority\-ordered narrow\-width overflow into a synchronized popup menu, dynamic label/sensitivity synchronization, optional action icons, keyboard/pointer support, and XmNtoolbarActivateCallback.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmToolbar\fP using convenience constructor \fBXmCreateToolbar\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmToolbar\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmToolbarWidgetClass\fP.
+.PP
+The class name is \fBXmToolbar\fP.
+.SS Resources
+\fBXmToolbar\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNtoolbarSpacing\fP (\fIXmCToolbarSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 4.
+.TP
+\fBXmNtoolbarOverflowLabel\fP (\fIXmCToolbarOverflowLabel\fP, \fIXmRString\fP)
+Default: "More".
+.SS Callbacks
+\fBXmToolbar\fP defines the following callback lists:
+.TP
+\fBXmNtoolbarActivateCallback\fP (\fIXmCToolbarActivateCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/Toolbar.h>\fP:
+.IP \(bu 2
+\fBXmTOOLBAR_REASON_INVOKED = 1\fP
+.SS Convenience Functions
+.nf
+void XmToolbarSetActions(Widget widget, const XmToolbarAction *actions, Cardinal count);
+void XmToolbarSetActionIcons(Widget widget, const Pixmap *icons, Cardinal count);
+Widget XmToolbarGetActionButton(Widget widget, Cardinal index, Boolean overflow);
+Cardinal XmToolbarGetActionCount(Widget widget);
+Cardinal XmToolbarGetVisibleActionCount(Widget widget);
+Cardinal XmToolbarGetOverflowCount(Widget widget);
+void XmToolbarInvoke(Widget widget, Cardinal index, XEvent *event);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

@@ -1,0 +1,46 @@
+.TH XmDivider 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmDivider\fP \- The Divider widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Divider.h>\fP
+.sp
+Widget XmCreateDivider(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateDivider(Widget parent, char *name, ...);
+Widget XmVaCreateManagedDivider(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmDivider renders a horizontal or vertical hairline separator with an optional embedded compound\-string label and theme\-aware shadow/border colors.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmDivider\fP using convenience constructor \fBXmCreateDivider\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmDivider\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmDividerWidgetClass\fP.
+.PP
+The class name is \fBXmDivider\fP.
+.SS Resources
+\fBXmDivider\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNdividerLabel\fP (\fIXmCDividerLabel\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNdividerOrientation\fP (\fIXmCDividerOrientation\fP, \fIXmROrientation\fP)
+Default: XmHORIZONTAL.
+.TP
+\fBXmNdividerThickness\fP (\fIXmCDividerThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 1.
+.TP
+\fBXmNdividerSpacing\fP (\fIXmCDividerSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: False.
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

@@ -1,0 +1,47 @@
+.TH XmCommandPalette 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmCommandPalette\fP \- The CommandPalette widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/CommandPalette.h>\fP
+.sp
+Widget XmCreateCommandPalette(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateCommandPalette(Widget parent, char *name, ...);
+Widget XmVaCreateManagedCommandPalette(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmCommandPalette is an additive keyboard\-first command launcher composite with live query filtering, copied command labels, focus management, and invoke/dismiss callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmCommandPalette\fP using convenience constructor \fBXmCreateCommandPalette\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmCommandPalette\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmCommandPaletteWidgetClass\fP.
+.PP
+The class name is \fBXmCommandPalette\fP.
+.SS Callbacks
+\fBXmCommandPalette\fP defines the following callback lists:
+.TP
+\fBXmNcommandPaletteInvokeCallback\fP (\fIXmCCommandPaletteInvokeCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNcommandPaletteDismissCallback\fP (\fIXmCCommandPaletteDismissCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/CommandPalette.h>\fP:
+.IP \(bu 2
+\fBXmCOMMAND_PALETTE_REASON_INVOKED = 1\fP
+.SS Convenience Functions
+.nf
+void XmCommandPaletteSetItems(Widget widget, const XmCommandPaletteItem *items, Cardinal count);
+Cardinal XmCommandPaletteGetItemCount(Widget widget);
+Cardinal XmCommandPaletteGetVisibleCount(Widget widget);
+void XmCommandPaletteSetFilter(Widget widget, const char *filter);
+char *XmCommandPaletteGetFilter(Widget widget);
+void XmCommandPaletteShow(Widget widget);
+void XmCommandPaletteDismiss(Widget widget, XEvent *event);
+void XmCommandPaletteInvokeSelection(Widget widget, XEvent *event);
+Boolean XmCommandPaletteIsShown(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

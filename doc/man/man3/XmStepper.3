@@ -1,0 +1,68 @@
+.TH XmStepper 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmStepper\fP \- The Stepper widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Stepper.h>\fP
+.sp
+Widget XmCreateStepper(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateStepper(Widget parent, char *name, ...);
+Widget XmVaCreateManagedStepper(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmStepper provides a compact increment/decrement numeric stepper composite with configurable bounds, step size, wrap\-around, and value\-changed callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmStepper\fP using convenience constructor \fBXmCreateStepper\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmStepper\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmStepperWidgetClass\fP.
+.PP
+The class name is \fBXmStepper\fP.
+.SS Resources
+\fBXmStepper\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNstepperMinimum\fP (\fIXmCStepperMinimum\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNstepperMaximum\fP (\fIXmCStepperMaximum\fP, \fIXmRInt\fP)
+Default: 100.
+.TP
+\fBXmNstepperValue\fP (\fIXmCStepperValue\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNstepperStep\fP (\fIXmCStepperStep\fP, \fIXmRInt\fP)
+Default: 1.
+.TP
+\fBXmNstepperWrap\fP (\fIXmCStepperWrap\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNshadowThickness\fP (\fIXmCShadowThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNspacing\fP (\fIXmCSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 4.
+.SS Callbacks
+\fBXmStepper\fP defines the following callback lists:
+.TP
+\fBXmNstepperValueChangedCallback\fP (\fIXmCStepperValueChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+void XmStepperGetRange(Widget widget, int *minimum, int *maximum);
+int XmStepperGetValue(Widget widget);
+void XmStepperSetRange(Widget widget, int minimum, int maximum, Boolean notify);
+void XmStepperSetValue(Widget widget, int value, Boolean notify);
+void XmStepperStep(Widget widget, int direction, Boolean notify);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

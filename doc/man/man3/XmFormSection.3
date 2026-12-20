@@ -1,0 +1,46 @@
+.TH XmFormSection 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmFormSection\fP \- The FormSection widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/FormSection.h>\fP
+.sp
+Widget XmCreateFormSection(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateFormSection(Widget parent, char *name, ...);
+Widget XmVaCreateManagedFormSection(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmFormSection is a presentation composite for titled form groups with optional header and footer compound strings and a content container returned by XmFormSectionGetContent().
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmFormSection\fP using convenience constructor \fBXmCreateFormSection\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmFormSection\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmFormSectionWidgetClass\fP.
+.PP
+The class name is \fBXmFormSection\fP.
+.SS Resources
+\fBXmFormSection\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNformSectionHeader\fP (\fIXmCFormSectionHeader\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNformSectionFooter\fP (\fIXmCFormSectionFooter\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNformSectionMarginWidth\fP (\fIXmCFormSectionMarginWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 6.
+.TP
+\fBXmNformSectionMarginHeight\fP (\fIXmCFormSectionMarginHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 4.
+.TP
+\fBXmNformSectionSpacing\fP (\fIXmCFormSectionSpacing\fP, \fIXmRVerticalDimension\fP)
+Default: 4.
+.SS Convenience Functions
+.nf
+Widget XmFormSectionGetContent(Widget widget);
+Widget XmFormSectionGetHeader(Widget widget);
+Widget XmFormSectionGetFooter(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

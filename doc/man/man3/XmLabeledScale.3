@@ -1,0 +1,95 @@
+.TH XmLabeledScale 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmLabeledScale\fP \- The LabeledScale widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/LabeledScale.h>\fP
+.sp
+Widget XmCreateLabeledScale(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateLabeledScale(Widget parent, char *name, ...);
+Widget XmVaCreateManagedLabeledScale(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmLabeledScale pairs a native slider with a label, live formatted value readout, optional unit suffix, and optional endpoint labels, exposing value\-changed and drag callbacks along with full appearance, DPI, and accessibility support.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmLabeledScale\fP using convenience constructor \fBXmCreateLabeledScale\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmLabeledScale\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmLabeledScaleWidgetClass\fP.
+.PP
+The class name is \fBXmLabeledScale\fP.
+.SS Resources
+\fBXmLabeledScale\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNlabelString\fP (\fIXmCLabelString\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNminimum\fP (\fIXmCMinimum\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNmaximum\fP (\fIXmCMaximum\fP, \fIXmRInt\fP)
+Default: 100.
+.TP
+\fBXmNvalue\fP (\fIXmCValue\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNdecimalPoints\fP (\fIXmCDecimalPoints\fP, \fIXmRShort\fP)
+Default: 0.
+.TP
+\fBXmNscaleMultiple\fP (\fIXmCScaleMultiple\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNorientation\fP (\fIXmCOrientation\fP, \fIXmROrientation\fP)
+Default: XmHORIZONTAL.
+.TP
+\fBXmNprocessingDirection\fP (\fIXmCProcessingDirection\fP, \fIXmRProcessingDirection\fP)
+Default: 0.
+.TP
+\fBXmNlabeledScaleUnit\fP (\fIXmCLabeledScaleUnit\fP, \fIXmRString\fP)
+Default: NULL.
+.TP
+\fBXmNlabeledScaleShowEndpoints\fP (\fIXmCLabeledScaleShowEndpoints\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNlabeledScaleShowValue\fP (\fIXmCLabeledScaleShowValue\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNspacing\fP (\fIXmCSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 6.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNshadowThickness\fP (\fIXmCShadowThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.SS Callbacks
+\fBXmLabeledScale\fP defines the following callback lists:
+.TP
+\fBXmNlabeledScaleValueChangedCallback\fP (\fIXmCLabeledScaleValueChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNlabeledScaleDragCallback\fP (\fIXmCLabeledScaleDragCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+void XmLabeledScaleGetRange(Widget widget, int *minimum, int *maximum);
+int XmLabeledScaleGetValue(Widget widget);
+void XmLabeledScaleSetRange(Widget widget, int minimum, int maximum, Boolean notify);
+void XmLabeledScaleSetValue(Widget widget, int value, Boolean notify);
+void XmLabeledScaleSyncFromScale(Widget widget, Boolean notify);
+void XmLabeledScaleFormatValue(Widget widget, int value, char *buffer, size_t buffer_size);
+Widget XmLabeledScaleGetScale(Widget widget);
+Widget XmLabeledScaleGetTitleLabel(Widget widget);
+Widget XmLabeledScaleGetValueLabel(Widget widget);
+Widget XmLabeledScaleGetMinimumLabel(Widget widget);
+Widget XmLabeledScaleGetMaximumLabel(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

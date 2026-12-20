@@ -1,0 +1,50 @@
+.TH XmDisclosure 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmDisclosure\fP \- The Disclosure widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Disclosure.h>\fP
+.sp
+Widget XmCreateDisclosure(Widget parent, char *name, ArgList args, Cardinal count);
+.fi
+.SH DESCRIPTION
+XmDisclosure provides a collapsible section with a focusable toggle header and a stable content host returned by XmDisclosureGetContent(). Applications place section children inside the content host rather than directly under the disclosure.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmDisclosure\fP using convenience constructor \fBXmCreateDisclosure\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmDisclosure\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmDisclosureWidgetClass\fP.
+.PP
+The class name is \fBXmDisclosure\fP.
+.SS Resources
+\fBXmDisclosure\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNexpanded\fP (\fIXmCExpanded\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNlabelString\fP (\fIXmCXmString\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNmarginWidth\fP (\fIXmCMarginWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 4.
+.TP
+\fBXmNmarginHeight\fP (\fIXmCMarginHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 4.
+.TP
+\fBXmNspacing\fP (\fIXmCSpacing\fP, \fIXmRVerticalDimension\fP)
+Default: 4.
+.SS Callbacks
+\fBXmDisclosure\fP defines the following callback lists:
+.TP
+\fBXmNexpandedCallback\fP (\fIXmCCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+Widget XmDisclosureGetContent(Widget);
+Widget XmDisclosureGetHeader(Widget);
+Boolean XmDisclosureGetExpanded(Widget);
+void XmDisclosureSetExpanded(Widget, Boolean expanded, Boolean notify);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

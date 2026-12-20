@@ -1,0 +1,92 @@
+.TH XmDataGrid 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmDataGrid\fP \- The DataGrid widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/DataGrid.h>\fP
+.sp
+Widget XmCreateDataGrid(Widget parent, char *name, ArgList args, Cardinal count);
+.fi
+.SH DESCRIPTION
+XmDataGrid is an additive tabular data view supporting both direct and virtualized row models (up to millions of virtual rows), column headers, sorting cues, inline editing, keyboard navigation, RTL layout, and accessibility projection.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmDataGrid\fP using convenience constructor \fBXmCreateDataGrid\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmDataGrid\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmDataGridWidgetClass\fP.
+.PP
+The class name is \fBXmDataGrid\fP.
+.SS Resources
+\fBXmDataGrid\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNdataGridHeaderHeight\fP (\fIXmCDataGridHeaderHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 24.
+.TP
+\fBXmNdataGridRowHeight\fP (\fIXmCDataGridRowHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 22.
+.TP
+\fBXmNdataGridVisibleRows\fP (\fIXmCDataGridVisibleRows\fP, \fIXmRCardinal\fP)
+Default: 0.
+.TP
+\fBXmNdataGridTopRow\fP (\fIXmCDataGridTopRow\fP, \fIXmRCardinal\fP)
+Default: 0.
+.TP
+\fBXmNdataGridRtl\fP (\fIXmCDataGridRtl\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmDataGrid\fP defines the following callback lists:
+.TP
+\fBXmNdataGridSelectionCallback\fP (\fIXmCDataGridSelectionCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNdataGridSortCallback\fP (\fIXmCDataGridSortCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNdataGridEditCommittedCallback\fP (\fIXmCDataGridEditCommittedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNdataGridEditFailedCallback\fP (\fIXmCDataGridEditFailedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/DataGrid.h>\fP:
+.IP \(bu 2
+\fBXmDATA_GRID_MAX_ROWS = 4096\fP, \fBXmDATA_GRID_MAX_COLUMNS = 256\fP, \fBXmDATA_GRID_MAX_EDIT_TEXT = 4096\fP, \fBXmDATA_GRID_MAX_VIRTUAL_ROWS = 10000000\fP
+.SS Convenience Functions
+.nf
+Boolean XmDataGridSetModel(Widget widget, const XmDataGridColumn *columns, Cardinal column_count, const XmDataGridRow *rows, Cardinal row_count);
+Cardinal XmDataGridGetColumnCount(Widget widget);
+Cardinal XmDataGridGetRowCount(Widget widget);
+Boolean XmDataGridSetSelectedCell(Widget widget, XtPointer row_id, XtPointer column_id, Boolean notify);
+Boolean XmDataGridGetSelectedCell(Widget widget, XtPointer *row_id_return, XtPointer *column_id_return);
+Boolean XmDataGridSetTopRow(Widget widget, Cardinal top_row);
+Cardinal XmDataGridGetTopRow(Widget widget);
+Boolean XmDataGridBeginEdit(Widget widget);
+Boolean XmDataGridSetEditText(Widget widget, const char *text);
+Boolean XmDataGridSetEditError(Widget widget, const char *error);
+const char *XmDataGridGetEditError(Widget widget);
+Boolean XmDataGridCommitEdit(Widget widget, Boolean notify);
+void XmDataGridCancelEdit(Widget widget);
+Boolean XmDataGridIsEditing(Widget widget);
+Boolean XmDataGridRequestSort(Widget widget, XtPointer column_id, Boolean ascending, Boolean notify);
+Boolean XmDataGridSetVirtualModel(Widget widget, const XmDataGridColumn *columns, Cardinal column_count, Cardinal row_count, const XmDataGridVirtualProvider *provider);
+Boolean XmDataGridIsVirtual(Widget widget);
+Boolean XmDataGridSetVirtualRowCount(Widget widget, Cardinal row_count);
+void XmDataGridInvalidateRows(Widget widget, Cardinal first_row, Cardinal row_count);
+Boolean XmDataGridSetSelectedIndices(Widget widget, Cardinal row_index, Cardinal column_index, Boolean notify);
+Boolean XmDataGridGetSelectedIndices(Widget widget, Cardinal *row_index_return, Cardinal *column_index_return);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

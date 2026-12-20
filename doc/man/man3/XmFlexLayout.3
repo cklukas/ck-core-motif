@@ -1,0 +1,107 @@
+.TH XmFlexLayout 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmFlexLayout\fP \- The FlexLayout layout manager widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/FlexLayout.h>\fP
+.sp
+Widget XmCreateFlexLayout(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateFlexLayout(Widget parent, char *name, ...);
+Widget XmVaCreateManagedFlexLayout(Widget parent, char *name, ...);
+Widget XmCreateFlowLayout(Widget parent, char *name, ArgList args, Cardinal arg_count);
+.fi
+.SH DESCRIPTION
+XmFlexLayout (also constructible via XmCreateFlowLayout / UIL class XmFlowLayout) is an additive CSS\-flex\-inspired wrapping layout manager supporting row and column directions (including reverse), wrapping modes, main\-axis justification, cross\-axis alignment, main/cross gaps, and per\-child grow, shrink, basis, align\-self, visibility, and min/max constraints.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmFlexLayout\fP using convenience constructor \fBXmCreateFlexLayout\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmFlexLayout\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmFlexLayoutWidgetClass\fP.
+.PP
+The class name is \fBXmFlexLayout\fP.
+.SS Resources
+\fBXmFlexLayout\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNflexDirection\fP (\fIXmCFlexDirection\fP, \fIXmRUnsignedChar\fP)
+Default: XmFLEX_DIRECTION_ROW.
+.TP
+\fBXmNflexWrap\fP (\fIXmCFlexWrap\fP, \fIXmRUnsignedChar\fP)
+Default: XmFLEX_WRAP_NONE.
+.TP
+\fBXmNflexJustifyContent\fP (\fIXmCFlexJustifyContent\fP, \fIXmRUnsignedChar\fP)
+Default: XmFLEX_JUSTIFY_START.
+.TP
+\fBXmNflexAlignItems\fP (\fIXmCFlexAlignItems\fP, \fIXmRUnsignedChar\fP)
+Default: XmFLEX_ALIGN_STRETCH.
+.TP
+\fBXmNflexAlignContent\fP (\fIXmCFlexAlignContent\fP, \fIXmRUnsignedChar\fP)
+Default: XmFLEX_CONTENT_START.
+.TP
+\fBXmNflexMainGap\fP (\fIXmCFlexMainGap\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNflexCrossGap\fP (\fIXmCFlexCrossGap\fP, \fIXmRVerticalDimension\fP)
+Default: 8.
+.TP
+\fBXmNmarginWidth\fP (\fIXmCMarginWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNmarginHeight\fP (\fIXmCMarginHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 8.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNshadowThickness\fP (\fIXmCShadowThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.SS Constraint Resources
+\fBXmFlexLayout\fP defines the following constraint resources for its managed children:
+.TP
+\fBXmNflexGrow\fP (\fIXmCFlexGrow\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNflexShrink\fP (\fIXmCFlexShrink\fP, \fIXmRInt\fP)
+Default: 1.
+.TP
+\fBXmNflexBasis\fP (\fIXmCFlexBasis\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNflexAlignSelf\fP (\fIXmCFlexAlignSelf\fP, \fIXmRUnsignedChar\fP)
+Default: XmFLEX_ALIGN_AUTO.
+.TP
+\fBXmNflexMinWidth\fP (\fIXmCFlexMinWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNflexMinHeight\fP (\fIXmCFlexMinHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.TP
+\fBXmNflexMaxWidth\fP (\fIXmCFlexMaxWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNflexMaxHeight\fP (\fIXmCFlexMaxHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.TP
+\fBXmNflexVisible\fP (\fIXmCFlexVisible\fP, \fIXmRBoolean\fP)
+Default: True.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/FlexLayout.h>\fP:
+.IP \(bu 2
+\fBXmFLEX_DIRECTION_ROW = 0\fP, \fBXmFLEX_DIRECTION_ROW_REVERSE = 1\fP, \fBXmFLEX_DIRECTION_COLUMN = 2\fP, \fBXmFLEX_DIRECTION_COLUMN_REVERSE = 3\fP
+.IP \(bu 2
+\fBXmFLEX_WRAP_NONE = 0\fP, \fBXmFLEX_WRAP_WRAP = 1\fP, \fBXmFLEX_WRAP_WRAP_REVERSE = 2\fP
+.IP \(bu 2
+\fBXmFLEX_JUSTIFY_START = 0\fP, \fBXmFLEX_JUSTIFY_CENTER = 1\fP, \fBXmFLEX_JUSTIFY_END = 2\fP, \fBXmFLEX_JUSTIFY_SPACE_BETWEEN = 3\fP, \fBXmFLEX_JUSTIFY_SPACE_AROUND = 4\fP, \fBXmFLEX_JUSTIFY_SPACE_EVENLY = 5\fP
+.IP \(bu 2
+\fBXmFLEX_ALIGN_START = 0\fP, \fBXmFLEX_ALIGN_CENTER = 1\fP, \fBXmFLEX_ALIGN_END = 2\fP, \fBXmFLEX_ALIGN_STRETCH = 3\fP, \fBXmFLEX_ALIGN_AUTO = 255\fP
+.IP \(bu 2
+\fBXmFLEX_CONTENT_START = 0\fP, \fBXmFLEX_CONTENT_CENTER = 1\fP, \fBXmFLEX_CONTENT_END = 2\fP, \fBXmFLEX_CONTENT_SPACE_BETWEEN = 3\fP, \fBXmFLEX_CONTENT_SPACE_AROUND = 4\fP, \fBXmFLEX_CONTENT_STRETCH = 5\fP
+.SS Convenience Functions
+.nf
+Cardinal XmFlexLayoutGetLineCount(Widget flex);
+Cardinal XmFlexLayoutGetVisibleChildCount(Widget flex);
+Boolean XmFlexLayoutSetChildVisible(Widget flex, Widget child, Boolean visible);
+void XmFlexLayoutRelayout(Widget flex);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3), \fBXmStackLayout\fP(3), \fBXmGridLayout\fP(3), \fBXmOverlayLayout\fP(3), \fBXmSplitLayout\fP(3), \fBXmDockLayout\fP(3).

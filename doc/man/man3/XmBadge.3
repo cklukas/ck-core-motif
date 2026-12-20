@@ -1,0 +1,54 @@
+.TH XmBadge 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmBadge\fP \- The Badge widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Badge.h>\fP
+.sp
+Widget XmCreateBadge(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateBadge(Widget parent, char *name, ...);
+Widget XmVaCreateManagedBadge(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmBadge displays a compact status pill or numeric counter with semantic severity styling (info, success, warning, error) and optional maximum count clamping.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmBadge\fP using convenience constructor \fBXmCreateBadge\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmBadge\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmBadgeWidgetClass\fP.
+.PP
+The class name is \fBXmBadge\fP.
+.SS Resources
+\fBXmBadge\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNbadgeLabel\fP (\fIXmCBadgeLabel\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNbadgeCount\fP (\fIXmCBadgeCount\fP, \fIXmRInt\fP)
+Default: \-1.
+.TP
+\fBXmNbadgeMaximum\fP (\fIXmCBadgeMaximum\fP, \fIXmRInt\fP)
+Default: 99.
+.TP
+\fBXmNbadgeSeverity\fP (\fIXmCBadgeSeverity\fP, \fIXmRUnsignedChar\fP)
+Default: XmBADGE_INFO.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: False.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/Badge.h>\fP:
+.IP \(bu 2
+\fBXmBADGE_INFO = 0\fP, \fBXmBADGE_SUCCESS = 1\fP, \fBXmBADGE_WARNING = 2\fP, \fBXmBADGE_ERROR = 3\fP
+.SS Convenience Functions
+.nf
+int XmBadgeGetDisplayedCount(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

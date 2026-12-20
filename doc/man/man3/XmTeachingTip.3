@@ -1,0 +1,52 @@
+.TH XmTeachingTip 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmTeachingTip\fP \- The TeachingTip widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/TeachingTip.h>\fP
+.sp
+Widget XmCreateTeachingTip(Widget parent, char *name, ArgList args, Cardinal arg_count);
+.fi
+.SH DESCRIPTION
+XmTeachingTip displays a titled contextual callout anchored to a target widget with optional auto\-dismiss delay and dismiss callback.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmTeachingTip\fP using convenience constructor \fBXmCreateTeachingTip\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmTeachingTip\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmTeachingTipWidgetClass\fP.
+.PP
+The class name is \fBXmTeachingTip\fP.
+.SS Resources
+\fBXmTeachingTip\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNteachingTipTitle\fP (\fIXmCTeachingTipTitle\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNteachingTipText\fP (\fIXmCTeachingTipText\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNteachingTipOffsetX\fP (\fIXmCTeachingTipOffsetX\fP, \fIXmRPosition\fP)
+Default: 0.
+.TP
+\fBXmNteachingTipOffsetY\fP (\fIXmCTeachingTipOffsetY\fP, \fIXmRPosition\fP)
+Default: 0.
+.TP
+\fBXmNteachingTipDelay\fP (\fIXmCTeachingTipDelay\fP, \fIXmRCardinal\fP)
+Default: 0.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: False.
+.SS Callbacks
+\fBXmTeachingTip\fP defines the following callback lists:
+.TP
+\fBXmNteachingTipDismissCallback\fP (\fIXmCTeachingTipDismissCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+void XmTeachingTipShow(Widget tip);
+void XmTeachingTipHide(Widget tip);
+Boolean XmTeachingTipIsVisible(Widget tip);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

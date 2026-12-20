@@ -1,0 +1,67 @@
+.TH XmColorPicker 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmColorPicker\fP \- The ColorPicker widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/ColorPicker.h>\fP
+.sp
+Widget XmCreateColorPicker(Widget parent, char *name, ArgList args, Cardinal arg_count);
+.fi
+.SH DESCRIPTION
+XmColorPicker is an additive interactive color selector composite supporting RGB, HSV, Lab, and palette/pencil modes with live preview and value\-changed callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmColorPicker\fP using convenience constructor \fBXmCreateColorPicker\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmColorPicker\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmColorPickerWidgetClass\fP.
+.PP
+The class name is \fBXmColorPicker\fP.
+.SS Resources
+\fBXmColorPicker\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNcolorPickerValue\fP (\fIXmCColorPickerValue\fP, \fIXmRCardinal\fP)
+Default: 0x336699ffUL.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNshadowThickness\fP (\fIXmCShadowThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNspacing\fP (\fIXmCSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.SS Callbacks
+\fBXmColorPicker\fP defines the following callback lists:
+.TP
+\fBXmNcolorPickerPreviewCallback\fP (\fIXmCColorPickerPreviewCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNcolorPickerValueChangedCallback\fP (\fIXmCColorPickerValueChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/ColorPicker.h>\fP:
+.IP \(bu 2
+\fBXmCOLOR_PICKER_RGB\fP, \fBXmCOLOR_PICKER_HSV\fP, \fBXmCOLOR_PICKER_LAB\fP, \fBXmCOLOR_PICKER_PENCILS\fP
+.SS Convenience Functions
+.nf
+Boolean XmColorPickerSetMode(Widget widget, XmColorPickerMode mode);
+XmColorPickerMode XmColorPickerGetMode(Widget widget);
+Boolean XmColorPickerPreviewHSV(Widget widget, double hue, double saturation, double value);
+Boolean XmColorPickerPreviewLab(Widget widget, double lightness, double a, double b);
+unsigned long XmColorPickerGetValue(Widget widget);
+unsigned long XmColorPickerGetPreviewValue(Widget widget);
+Widget XmColorPickerGetTextField(Widget widget);
+Boolean XmColorPickerCommit(Widget widget, Boolean notify);
+void XmColorPickerRevert(Widget widget);
+void XmColorPickerSetValue(Widget widget, unsigned long value, Boolean notify);
+void XmColorPickerPreviewValue(Widget widget, unsigned long value);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

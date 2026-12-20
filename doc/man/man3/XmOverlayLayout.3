@@ -1,0 +1,81 @@
+.TH XmOverlayLayout 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmOverlayLayout\fP \- The OverlayLayout layout manager widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/OverlayLayout.h>\fP
+.sp
+Widget XmCreateOverlayLayout(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateOverlayLayout(Widget parent, char *name, ...);
+Widget XmVaCreateManagedOverlayLayout(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmOverlayLayout is an additive layout manager that stacks a base child with one or more aligned overlay children (such as badges, floating actions, or translucent scrims), supporting z\-order stacking, horizontal/vertical alignment, per\-edge margins, size participation control, and pointer hit\-test pass\-through.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmOverlayLayout\fP using convenience constructor \fBXmCreateOverlayLayout\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmOverlayLayout\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmOverlayLayoutWidgetClass\fP.
+.PP
+The class name is \fBXmOverlayLayout\fP.
+.SS Resources
+\fBXmOverlayLayout\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNmarginWidth\fP (\fIXmCMarginWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNmarginHeight\fP (\fIXmCMarginHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNshadowThickness\fP (\fIXmCShadowThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.SS Constraint Resources
+\fBXmOverlayLayout\fP defines the following constraint resources for its managed children:
+.TP
+\fBXmNoverlayZOrder\fP (\fIXmCOverlayZOrder\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNoverlayHorizontalAlignment\fP (\fIXmCOverlayHorizontalAlignment\fP, \fIXmRUnsignedChar\fP)
+Default: XmOVERLAY_ALIGN_FILL.
+.TP
+\fBXmNoverlayVerticalAlignment\fP (\fIXmCOverlayVerticalAlignment\fP, \fIXmRUnsignedChar\fP)
+Default: XmOVERLAY_ALIGN_FILL.
+.TP
+\fBXmNoverlayMarginLeft\fP (\fIXmCOverlayMarginLeft\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNoverlayMarginRight\fP (\fIXmCOverlayMarginRight\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNoverlayMarginTop\fP (\fIXmCOverlayMarginTop\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.TP
+\fBXmNoverlayMarginBottom\fP (\fIXmCOverlayMarginBottom\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.TP
+\fBXmNoverlayVisible\fP (\fIXmCOverlayVisible\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNoverlayPassThrough\fP (\fIXmCOverlayPassThrough\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNoverlayIncludeInSize\fP (\fIXmCOverlayIncludeInSize\fP, \fIXmRBoolean\fP)
+Default: True.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/OverlayLayout.h>\fP:
+.IP \(bu 2
+\fBXmOVERLAY_ALIGN_FILL = 0\fP, \fBXmOVERLAY_ALIGN_START = 1\fP, \fBXmOVERLAY_ALIGN_CENTER = 2\fP, \fBXmOVERLAY_ALIGN_END = 3\fP
+.SS Convenience Functions
+.nf
+Boolean XmOverlayLayoutSetChildZOrder(Widget overlay, Widget child, int z_order);
+int XmOverlayLayoutGetChildZOrder(Widget overlay, Widget child);
+Boolean XmOverlayLayoutSetChildVisible(Widget overlay, Widget child, Boolean visible);
+Widget XmOverlayLayoutHitTest(Widget overlay, Position x, Position y);
+void XmOverlayLayoutRelayout(Widget overlay);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3), \fBXmStackLayout\fP(3), \fBXmFlexLayout\fP(3), \fBXmGridLayout\fP(3), \fBXmSplitLayout\fP(3), \fBXmDockLayout\fP(3).

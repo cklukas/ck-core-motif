@@ -1,0 +1,100 @@
+.TH XmHeaderBar 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmHeaderBar\fP \- The HeaderBar widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/HeaderBar.h>\fP
+.sp
+Widget XmCreateHeaderBar(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateHeaderBar(Widget parent, char *name, ...);
+Widget XmVaCreateManagedHeaderBar(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmHeaderBar is a strictly client\-area composite that arranges leading controls, a centered or aligned title and subtitle (or a custom title widget), and trailing controls with priority\-ordered narrow\-width overflow into a synchronized popup menu. It never modifies window\-manager decorations, _MOTIF_WM_HINTS, or shell frames.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmHeaderBar\fP using convenience constructor \fBXmCreateHeaderBar\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmHeaderBar\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmHeaderBarWidgetClass\fP.
+.PP
+The class name is \fBXmHeaderBar\fP.
+.SS Resources
+\fBXmHeaderBar\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNheaderBarTitle\fP (\fIXmCHeaderBarTitle\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNheaderBarSubtitle\fP (\fIXmCHeaderBarSubtitle\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNheaderBarTitleAlignment\fP (\fIXmCHeaderBarTitleAlignment\fP, \fIXmRUnsignedChar\fP)
+Default: XmHEADER_BAR_TITLE_CENTER.
+.TP
+\fBXmNheaderBarShowDivider\fP (\fIXmCHeaderBarShowDivider\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNheaderBarOverflowLabel\fP (\fIXmCHeaderBarOverflowLabel\fP, \fIXmRString\fP)
+Default: "More".
+.TP
+\fBXmNmarginWidth\fP (\fIXmCMarginWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNmarginHeight\fP (\fIXmCMarginHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 6.
+.TP
+\fBXmNspacing\fP (\fIXmCSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 6.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNshadowThickness\fP (\fIXmCShadowThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.SS Constraint Resources
+\fBXmHeaderBar\fP defines the following constraint resources for its managed children:
+.TP
+\fBXmNheaderBarSlot\fP (\fIXmCHeaderBarSlot\fP, \fIXmRUnsignedChar\fP)
+Default: XmHEADER_BAR_SLOT_LEADING.
+.TP
+\fBXmNheaderBarOverflowable\fP (\fIXmCHeaderBarOverflowable\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNheaderBarPriority\fP (\fIXmCHeaderBarPriority\fP, \fIXmRUnsignedChar\fP)
+Default: 0.
+.SS Callbacks
+\fBXmHeaderBar\fP defines the following callback lists:
+.TP
+\fBXmNheaderBarOverflowCallback\fP (\fIXmCHeaderBarOverflowCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/HeaderBar.h>\fP:
+.IP \(bu 2
+\fBXmHEADER_BAR_SLOT_LEADING = 0\fP, \fBXmHEADER_BAR_SLOT_TRAILING = 1\fP, \fBXmHEADER_BAR_SLOT_TITLE = 2\fP
+.IP \(bu 2
+\fBXmHEADER_BAR_TITLE_CENTER = 0\fP, \fBXmHEADER_BAR_TITLE_BEGINNING = 1\fP, \fBXmHEADER_BAR_TITLE_END = 2\fP
+.IP \(bu 2
+\fBXmHEADER_BAR_REASON_OVERFLOW_ACTIVATED = 1\fP
+.SS Convenience Functions
+.nf
+Boolean XmHeaderBarPackStart(Widget header_bar, Widget child);
+Boolean XmHeaderBarPackEnd(Widget header_bar, Widget child);
+Boolean XmHeaderBarSetTitleWidget(Widget header_bar, Widget title_widget);
+Widget XmHeaderBarGetTitleWidget(Widget header_bar);
+Widget XmHeaderBarGetTitleLabel(Widget header_bar);
+Widget XmHeaderBarGetSubtitleLabel(Widget header_bar);
+Widget XmHeaderBarGetOverflowButton(Widget header_bar);
+Widget XmHeaderBarGetOverflowMenu(Widget header_bar);
+Cardinal XmHeaderBarGetVisibleControlCount(Widget header_bar);
+Cardinal XmHeaderBarGetOverflowCount(Widget header_bar);
+Boolean XmHeaderBarIsChildOverflowed(Widget header_bar, Widget child);
+Boolean XmHeaderBarInvokeOverflowChild(Widget header_bar, Widget child, XEvent *event);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

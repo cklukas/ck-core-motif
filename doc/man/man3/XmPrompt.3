@@ -1,0 +1,45 @@
+.TH XmPrompt 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmPrompt\fP \- The Prompt widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Prompt.h>\fP
+.sp
+Widget XmCreatePrompt(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreatePrompt(Widget parent, char *name, ...);
+Widget XmVaCreateManagedPrompt(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmPrompt displays an inline instructional or validation prompt string with controllable visibility and appearance styling.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmPrompt\fP using convenience constructor \fBXmCreatePrompt\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmPrompt\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmPromptWidgetClass\fP.
+.PP
+The class name is \fBXmPrompt\fP.
+.SS Resources
+\fBXmPrompt\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNpromptText\fP (\fIXmCPromptText\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNpromptVisible\fP (\fIXmCPromptVisible\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: False.
+.SS Convenience Functions
+.nf
+void XmPromptSetVisible(Widget widget, Boolean visible);
+Boolean XmPromptGetVisible(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

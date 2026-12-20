@@ -1,0 +1,49 @@
+.TH XmDropHighlight 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmDropHighlight\fP \- The DropHighlight widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/DropHighlight.h>\fP
+.sp
+Widget XmCreateDropHighlight(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateDropHighlight(Widget parent, char *name, ...);
+Widget XmVaCreateManagedDropHighlight(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmDropHighlight draws a static valid or invalid drag\-and\-drop target outline and optional prompt label. Applications own DnD admission, transfer handling, drop callbacks, and widget lifetime.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmDropHighlight\fP using convenience constructor \fBXmCreateDropHighlight\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmDropHighlight\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmDropHighlightWidgetClass\fP.
+.PP
+The class name is \fBXmDropHighlight\fP.
+.SS Resources
+\fBXmDropHighlight\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNdropHighlightState\fP (\fIXmCDropHighlightState\fP, \fIXmRUnsignedChar\fP)
+Default: XmDROP_HIGHLIGHT_NONE.
+.TP
+\fBXmNdropHighlightThickness\fP (\fIXmCDropHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 2.
+.TP
+\fBXmNdropHighlightLabel\fP (\fIXmCDropHighlightLabel\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/DropHighlight.h>\fP:
+.IP \(bu 2
+\fBXmDROP_HIGHLIGHT_NONE = 0\fP, \fBXmDROP_HIGHLIGHT_VALID = 1\fP, \fBXmDROP_HIGHLIGHT_INVALID = 2\fP
+.SS Convenience Functions
+.nf
+Boolean XmDropHighlightSetState(Widget widget, unsigned char state);
+unsigned char XmDropHighlightGetState(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

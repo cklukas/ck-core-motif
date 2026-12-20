@@ -1,0 +1,111 @@
+.TH XmGridLayout 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmGridLayout\fP \- The GridLayout layout manager widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/GridLayout.h>\fP
+.sp
+Widget XmCreateGridLayout(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateGridLayout(Widget parent, char *name, ...);
+Widget XmVaCreateManagedGridLayout(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmGridLayout is an additive explicit rows\-and\-columns layout manager supporting fixed, auto, and proportional flex tracks via XmGridLayoutSetColumnTracks()/XmGridLayoutSetRowTracks(), row/column gaps, automatic row/column flow placement, per\-child explicit cell placement, row/column spanning, alignment, visibility, min/max bounds, and RTL mirroring.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmGridLayout\fP using convenience constructor \fBXmCreateGridLayout\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmGridLayout\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmGridLayoutWidgetClass\fP.
+.PP
+The class name is \fBXmGridLayout\fP.
+.SS Resources
+\fBXmGridLayout\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNgridColumns\fP (\fIXmCGridColumns\fP, \fIXmRInt\fP)
+Default: 2.
+.TP
+\fBXmNgridRows\fP (\fIXmCGridRows\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNgridColumnGap\fP (\fIXmCGridColumnGap\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNgridRowGap\fP (\fIXmCGridRowGap\fP, \fIXmRVerticalDimension\fP)
+Default: 8.
+.TP
+\fBXmNgridAutoFlow\fP (\fIXmCGridAutoFlow\fP, \fIXmRUnsignedChar\fP)
+Default: XmGRID_AUTO_FLOW_ROW.
+.TP
+\fBXmNgridHomogeneousColumns\fP (\fIXmCGridHomogeneousColumns\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNgridHomogeneousRows\fP (\fIXmCGridHomogeneousRows\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNmarginWidth\fP (\fIXmCMarginWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNmarginHeight\fP (\fIXmCMarginHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 8.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNshadowThickness\fP (\fIXmCShadowThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.SS Constraint Resources
+\fBXmGridLayout\fP defines the following constraint resources for its managed children:
+.TP
+\fBXmNgridRow\fP (\fIXmCGridRow\fP, \fIXmRInt\fP)
+Default: XmGRID_AUTO.
+.TP
+\fBXmNgridColumn\fP (\fIXmCGridColumn\fP, \fIXmRInt\fP)
+Default: XmGRID_AUTO.
+.TP
+\fBXmNgridRowSpan\fP (\fIXmCGridRowSpan\fP, \fIXmRInt\fP)
+Default: 1.
+.TP
+\fBXmNgridColumnSpan\fP (\fIXmCGridColumnSpan\fP, \fIXmRInt\fP)
+Default: 1.
+.TP
+\fBXmNgridHorizontalAlignment\fP (\fIXmCGridHorizontalAlignment\fP, \fIXmRUnsignedChar\fP)
+Default: XmGRID_ALIGN_STRETCH.
+.TP
+\fBXmNgridVerticalAlignment\fP (\fIXmCGridVerticalAlignment\fP, \fIXmRUnsignedChar\fP)
+Default: XmGRID_ALIGN_STRETCH.
+.TP
+\fBXmNgridVisible\fP (\fIXmCGridVisible\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNgridMinWidth\fP (\fIXmCGridMinWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNgridMinHeight\fP (\fIXmCGridMinHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.TP
+\fBXmNgridMaxWidth\fP (\fIXmCGridMaxWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNgridMaxHeight\fP (\fIXmCGridMaxHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/GridLayout.h>\fP:
+.IP \(bu 2
+\fBXmGRID_TRACK_AUTO = 0\fP, \fBXmGRID_TRACK_FIXED = 1\fP, \fBXmGRID_TRACK_FLEX = 2\fP
+.IP \(bu 2
+\fBXmGRID_ALIGN_START = 0\fP, \fBXmGRID_ALIGN_CENTER = 1\fP, \fBXmGRID_ALIGN_END = 2\fP, \fBXmGRID_ALIGN_STRETCH = 3\fP
+.IP \(bu 2
+\fBXmGRID_AUTO_FLOW_ROW = 0\fP, \fBXmGRID_AUTO_FLOW_COLUMN = 1\fP
+.SS Convenience Functions
+.nf
+Boolean XmGridLayoutSetColumnTracks(Widget grid, const XmGridTrackSpec *tracks, Cardinal count);
+Boolean XmGridLayoutSetRowTracks(Widget grid, const XmGridTrackSpec *tracks, Cardinal count);
+Cardinal XmGridLayoutGetColumnCount(Widget grid);
+Cardinal XmGridLayoutGetRowCount(Widget grid);
+Boolean XmGridLayoutGetChildPlacement(Widget grid, Widget child, int *row, int *column, int *row_span, int *column_span);
+Boolean XmGridLayoutSetChildVisible(Widget grid, Widget child, Boolean visible);
+void XmGridLayoutRelayout(Widget grid);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3), \fBXmStackLayout\fP(3), \fBXmFlexLayout\fP(3), \fBXmOverlayLayout\fP(3), \fBXmSplitLayout\fP(3), \fBXmDockLayout\fP(3).

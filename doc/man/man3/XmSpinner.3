@@ -1,0 +1,60 @@
+.TH XmSpinner 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmSpinner\fP \- The Spinner widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Spinner.h>\fP
+.sp
+Widget XmCreateSpinner(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateSpinner(Widget parent, char *name, ...);
+Widget XmVaCreateManagedSpinner(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmSpinner displays an animated busy indicator primitive with configurable active state, frame interval, and accessible label.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmSpinner\fP using convenience constructor \fBXmCreateSpinner\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmSpinner\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmSpinnerWidgetClass\fP.
+.PP
+The class name is \fBXmSpinner\fP.
+.SS Resources
+\fBXmSpinner\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNspinnerActive\fP (\fIXmCSpinnerActive\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNspinnerInterval\fP (\fIXmCSpinnerInterval\fP, \fIXmRInt\fP)
+Default: 100.
+.TP
+\fBXmNspinnerLabelString\fP (\fIXmCSpinnerLabelString\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNspacing\fP (\fIXmCSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmSpinner\fP defines the following callback lists:
+.TP
+\fBXmNspinnerStateChangedCallback\fP (\fIXmCSpinnerStateChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+Boolean XmSpinnerGetActive(Widget widget);
+void XmSpinnerSetActive(Widget widget, Boolean active, Boolean notify);
+unsigned int XmSpinnerGetPhase(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

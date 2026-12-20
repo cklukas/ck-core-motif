@@ -1,0 +1,64 @@
+.TH XmInfoBar 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmInfoBar\fP \- The InfoBar widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/InfoBar.h>\fP
+.sp
+Widget XmCreateInfoBar(Widget parent, char *name, ArgList args, Cardinal count);
+.fi
+.SH DESCRIPTION
+XmInfoBar presents an inline status banner with semantic severity (info, warning, error), an optional action button, and an optional close control with dismiss and action callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmInfoBar\fP using convenience constructor \fBXmCreateInfoBar\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmInfoBar\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmInfoBarWidgetClass\fP.
+.PP
+The class name is \fBXmInfoBar\fP.
+.SS Resources
+\fBXmInfoBar\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNinfoMessage\fP (\fIXmCInfoMessage\fP, \fIXmRString\fP)
+Default: "".
+.TP
+\fBXmNinfoSeverity\fP (\fIXmCInfoSeverity\fP, \fIXmRUnsignedChar\fP)
+Default: XmINFO_SEVERITY_INFO.
+.TP
+\fBXmNinfoClosable\fP (\fIXmCInfoClosable\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNinfoActionLabel\fP (\fIXmCInfoActionLabel\fP, \fIXmRString\fP)
+Default: NULL.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmInfoBar\fP defines the following callback lists:
+.TP
+\fBXmNinfoDismissCallback\fP (\fIXmCInfoDismissCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNinfoActionCallback\fP (\fIXmCInfoActionCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/InfoBar.h>\fP:
+.IP \(bu 2
+\fBXmINFO_SEVERITY_INFO\fP, \fBXmINFO_SEVERITY_WARNING\fP, \fBXmINFO_SEVERITY_ERROR\fP
+.SS Convenience Functions
+.nf
+void XmInfoBarDismiss(Widget widget);
+void XmInfoBarInvokeAction(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

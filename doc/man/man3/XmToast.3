@@ -1,0 +1,57 @@
+.TH XmToast 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmToast\fP \- The Toast widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Toast.h>\fP
+.sp
+Widget XmCreateToast(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateToast(Widget parent, char *name, ...);
+Widget XmVaCreateManagedToast(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmToast displays a bounded transient notification composite with severity styling (info, warning, error), optional action button, configurable auto\-dismiss timeout, and action/dismiss callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmToast\fP using convenience constructor \fBXmCreateToast\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmToast\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmToastWidgetClass\fP.
+.PP
+The class name is \fBXmToast\fP.
+.SS Resources
+\fBXmToast\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNtoastMessage\fP (\fIXmCToastMessage\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNtoastActionLabel\fP (\fIXmCToastActionLabel\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNtoastSeverity\fP (\fIXmCToastSeverity\fP, \fIXmRUnsignedChar\fP)
+Default: XmTOAST_SEVERITY_INFO.
+.TP
+\fBXmNtoastTimeout\fP (\fIXmCToastTimeout\fP, \fIXmRImmediate\fP)
+Default: 5000.
+.SS Callbacks
+\fBXmToast\fP defines the following callback lists:
+.TP
+\fBXmNtoastActionCallback\fP (\fIXmCToastActionCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNtoastDismissCallback\fP (\fIXmCToastDismissCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/Toast.h>\fP:
+.IP \(bu 2
+\fBXmTOAST_SEVERITY_INFO\fP, \fBXmTOAST_SEVERITY_WARNING\fP, \fBXmTOAST_SEVERITY_ERROR\fP
+.SS Convenience Functions
+.nf
+void XmToastShow(Widget widget);
+void XmToastDismiss(Widget widget, XEvent *event);
+void XmToastPause(Widget widget, Boolean paused);
+void XmToastInvokeAction(Widget widget, XEvent *event);
+Boolean XmToastIsShown(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

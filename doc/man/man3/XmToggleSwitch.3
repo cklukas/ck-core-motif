@@ -1,0 +1,56 @@
+.TH XmToggleSwitch 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmToggleSwitch\fP \- The ToggleSwitch widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/ToggleSwitch.h>\fP
+.sp
+Widget XmCreateToggleSwitch(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateToggleSwitch(Widget parent, char *name, ...);
+Widget XmVaCreateManagedToggleSwitch(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmToggleSwitch renders a modern two\-state sliding switch primitive with label text, keyboard activation, modern appearance styling, and XmNvalueChangedCallback notifications.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmToggleSwitch\fP using convenience constructor \fBXmCreateToggleSwitch\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmToggleSwitch\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmToggleSwitchWidgetClass\fP.
+.PP
+The class name is \fBXmToggleSwitch\fP.
+.SS Resources
+\fBXmToggleSwitch\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNset\fP (\fIXmCSet\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNlabelString\fP (\fIXmCXmString\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNspacing\fP (\fIXmCSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmToggleSwitch\fP defines the following callback lists:
+.TP
+\fBXmNvalueChangedCallback\fP (\fIXmCValueChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+Boolean XmToggleSwitchGetState(Widget widget);
+void XmToggleSwitchSetState(Widget widget, Boolean state, Boolean notify);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

@@ -1,0 +1,63 @@
+.TH XmChip 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmChip\fP \- The Chip widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Chip.h>\fP
+.sp
+Widget XmCreateChip(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateChip(Widget parent, char *name, ...);
+Widget XmVaCreateManagedChip(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmChip displays a compact interactive tag or token with a label, optional pixmap, optional close/remove button, keyboard activation, and remove/activate callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmChip\fP using convenience constructor \fBXmCreateChip\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmChip\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmChipWidgetClass\fP.
+.PP
+The class name is \fBXmChip\fP.
+.SS Resources
+\fBXmChip\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNchipLabel\fP (\fIXmCChipLabel\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNchipPixmap\fP (\fIXmCChipPixmap\fP, \fIXmRDynamicPixmap\fP)
+Default: XmUNSPECIFIED_PIXMAP.
+.TP
+\fBXmNchipRemovable\fP (\fIXmCChipRemovable\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmChip\fP defines the following callback lists:
+.TP
+\fBXmNchipActivateCallback\fP (\fIXmCChipActivateCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNchipRemoveCallback\fP (\fIXmCChipRemoveCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/Chip.h>\fP:
+.IP \(bu 2
+\fBXmCHIP_REASON_REMOVE = 1001\fP
+.SS Convenience Functions
+.nf
+void XmChipInvoke(Widget widget, XEvent *event);
+void XmChipRemove(Widget widget, XEvent *event);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

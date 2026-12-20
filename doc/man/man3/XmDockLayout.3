@@ -1,0 +1,88 @@
+.TH XmDockLayout 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmDockLayout\fP \- The DockLayout layout manager widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/DockLayout.h>\fP
+.sp
+Widget XmCreateDockLayout(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateDockLayout(Widget parent, char *name, ...);
+Widget XmVaCreateManagedDockLayout(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmDockLayout is an additive layout manager that arranges children docked to top, bottom, leading, and trailing edges around a central workspace region, with configurable corner precedence, center\-child policy, minimum center dimensions, per\-child visibility and min/max bounds, and full RTL mirroring.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmDockLayout\fP using convenience constructor \fBXmCreateDockLayout\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmDockLayout\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmDockLayoutWidgetClass\fP.
+.PP
+The class name is \fBXmDockLayout\fP.
+.SS Resources
+\fBXmDockLayout\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNspacing\fP (\fIXmCSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 6.
+.TP
+\fBXmNmarginWidth\fP (\fIXmCMarginWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNmarginHeight\fP (\fIXmCMarginHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.TP
+\fBXmNdockCornerPolicy\fP (\fIXmCDockCornerPolicy\fP, \fIXmRUnsignedChar\fP)
+Default: XmDOCK_CORNER_HORIZONTAL_FIRST.
+.TP
+\fBXmNdockCenterPolicy\fP (\fIXmCDockCenterPolicy\fP, \fIXmRUnsignedChar\fP)
+Default: XmDOCK_CENTER_LAST_WINS.
+.TP
+\fBXmNdockMinCenterWidth\fP (\fIXmCDockMinCenterWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 48.
+.TP
+\fBXmNdockMinCenterHeight\fP (\fIXmCDockMinCenterHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 48.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNshadowThickness\fP (\fIXmCShadowThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.SS Constraint Resources
+\fBXmDockLayout\fP defines the following constraint resources for its managed children:
+.TP
+\fBXmNdockArea\fP (\fIXmCDockArea\fP, \fIXmRUnsignedChar\fP)
+Default: XmDOCK_AREA_CENTER.
+.TP
+\fBXmNdockVisible\fP (\fIXmCDockVisible\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNdockMinWidth\fP (\fIXmCDockMinWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNdockMinHeight\fP (\fIXmCDockMinHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.TP
+\fBXmNdockMaxWidth\fP (\fIXmCDockMaxWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNdockMaxHeight\fP (\fIXmCDockMaxHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/DockLayout.h>\fP:
+.IP \(bu 2
+\fBXmDOCK_AREA_CENTER = 0\fP, \fBXmDOCK_AREA_TOP = 1\fP, \fBXmDOCK_AREA_BOTTOM = 2\fP, \fBXmDOCK_AREA_LEADING = 3\fP, \fBXmDOCK_AREA_TRAILING = 4\fP
+.IP \(bu 2
+\fBXmDOCK_CORNER_HORIZONTAL_FIRST = 0\fP, \fBXmDOCK_CORNER_VERTICAL_FIRST = 1\fP, \fBXmDOCK_CORNER_CHILD_ORDER = 2\fP
+.IP \(bu 2
+\fBXmDOCK_CENTER_LAST_WINS = 0\fP, \fBXmDOCK_CENTER_FIRST_WINS = 1\fP, \fBXmDOCK_CENTER_STACK = 2\fP
+.SS Convenience Functions
+.nf
+Boolean XmDockLayoutSetChildArea(Widget dock, Widget child, unsigned char area);
+unsigned char XmDockLayoutGetChildArea(Widget dock, Widget child);
+Widget XmDockLayoutGetActiveCenter(Widget dock);
+Boolean XmDockLayoutSetChildVisible(Widget dock, Widget child, Boolean visible);
+void XmDockLayoutRelayout(Widget dock);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3), \fBXmStackLayout\fP(3), \fBXmFlexLayout\fP(3), \fBXmGridLayout\fP(3), \fBXmOverlayLayout\fP(3), \fBXmSplitLayout\fP(3).

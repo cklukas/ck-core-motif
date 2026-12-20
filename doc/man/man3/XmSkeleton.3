@@ -1,0 +1,43 @@
+.TH XmSkeleton 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmSkeleton\fP \- The Skeleton widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Skeleton.h>\fP
+.sp
+Widget XmCreateSkeleton(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateSkeleton(Widget parent, char *name, ...);
+Widget XmVaCreateManagedSkeleton(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmSkeleton renders a bounded loading placeholder primitive with optional reduced\-motion\-aware shimmer animation.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmSkeleton\fP using convenience constructor \fBXmCreateSkeleton\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmSkeleton\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmSkeletonWidgetClass\fP.
+.PP
+The class name is \fBXmSkeleton\fP.
+.SS Resources
+\fBXmSkeleton\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNskeletonLabel\fP (\fIXmCSkeletonLabel\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNskeletonAnimated\fP (\fIXmCSkeletonAnimated\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNskeletonReducedMotion\fP (\fIXmCSkeletonReducedMotion\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNskeletonInterval\fP (\fIXmCSkeletonInterval\fP, \fIXmRImmediate\fP)
+Default: 120.
+.SS Convenience Functions
+.nf
+void XmSkeletonStart(Widget widget);
+void XmSkeletonStop(Widget widget);
+Boolean XmSkeletonIsAnimating(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

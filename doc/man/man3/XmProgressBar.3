@@ -1,0 +1,69 @@
+.TH XmProgressBar 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmProgressBar\fP \- The ProgressBar widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/ProgressBar.h>\fP
+.sp
+Widget XmCreateProgressBar(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateProgressBar(Widget parent, char *name, ...);
+Widget XmVaCreateManagedProgressBar(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmProgressBar displays determinate or indeterminate linear task progress with configurable range, optional text label, appearance\-profile styling, and value\-changed notifications.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmProgressBar\fP using convenience constructor \fBXmCreateProgressBar\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmProgressBar\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmProgressBarWidgetClass\fP.
+.PP
+The class name is \fBXmProgressBar\fP.
+.SS Resources
+\fBXmProgressBar\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: NULL.
+.TP
+\fBXmNprogressMinimum\fP (\fIXmCProgressMinimum\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNprogressMaximum\fP (\fIXmCProgressMaximum\fP, \fIXmRInt\fP)
+Default: 100.
+.TP
+\fBXmNprogressValue\fP (\fIXmCProgressValue\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNprogressIndeterminate\fP (\fIXmCProgressIndeterminate\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNprogressLabelString\fP (\fIXmCProgressLabelString\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNprogressTextVisible\fP (\fIXmCProgressTextVisible\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNspacing\fP (\fIXmCSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmProgressBar\fP defines the following callback lists:
+.TP
+\fBXmNprogressValueChangedCallback\fP (\fIXmCProgressValueChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+void XmProgressBarGetRange(Widget widget, int *minimum, int *maximum);
+int XmProgressBarGetValue(Widget widget);
+void XmProgressBarSetRange(Widget widget, int minimum, int maximum, Boolean notify);
+void XmProgressBarSetValue(Widget widget, int value, Boolean notify);
+Boolean XmProgressBarGetIndeterminate(Widget widget);
+void XmProgressBarSetIndeterminate(Widget widget, Boolean indeterminate, Boolean notify);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

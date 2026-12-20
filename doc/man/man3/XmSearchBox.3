@@ -1,0 +1,53 @@
+.TH XmSearchBox 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmSearchBox\fP \- The SearchBox widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/SearchBox.h>\fP
+.sp
+Widget XmCreateSearchBox(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateSearchBox(Widget parent, char *name, ...);
+Widget XmVaCreateManagedSearchBox(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmSearchBox subclasses XmTextField to add placeholder text, an optional clear button, and query\-changed, committed, and cleared callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmSearchBox\fP using convenience constructor \fBXmCreateSearchBox\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmSearchBox\fP inherits behavior, resources, and traits from Core, XmPrimitive, XmTextField.
+.PP
+The class pointer is \fBxmSearchBoxWidgetClass\fP.
+.PP
+The class name is \fBXmSearchBox\fP.
+.SS Resources
+\fBXmSearchBox\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNsearchPlaceholder\fP (\fIXmCSearchPlaceholder\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNsearchClearButton\fP (\fIXmCSearchClearButton\fP, \fIXmRBoolean\fP)
+Default: True.
+.SS Callbacks
+\fBXmSearchBox\fP defines the following callback lists:
+.TP
+\fBXmNsearchQueryChangedCallback\fP (\fIXmCSearchQueryChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNsearchCommittedCallback\fP (\fIXmCSearchCommittedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNsearchClearedCallback\fP (\fIXmCSearchClearedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/SearchBox.h>\fP:
+.IP \(bu 2
+\fBXmSEARCH_REASON_QUERY_CHANGED = 1\fP, \fBXmSEARCH_REASON_COMMITTED = 2\fP, \fBXmSEARCH_REASON_CLEARED = 3\fP
+.SS Convenience Functions
+.nf
+char *XmSearchBoxGetString(Widget widget);
+void XmSearchBoxSetString(Widget widget, const char *value);
+void XmSearchBoxClear(Widget widget);
+void XmSearchBoxCommit(Widget widget, XEvent *event);
+.fi
+.SH SEE ALSO
+\fBXmTextField\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

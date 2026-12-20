@@ -1,0 +1,55 @@
+.TH XmSegmentedControl 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmSegmentedControl\fP \- The SegmentedControl widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/SegmentedControl.h>\fP
+.sp
+Widget XmCreateSegmentedControl(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateSegmentedControl(Widget parent, char *name, ...);
+Widget XmVaCreateManagedSegmentedControl(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmSegmentedControl displays a mutually\-exclusive horizontal strip of selectable segments with optional icons, clearable selection, RTL support, and selection callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmSegmentedControl\fP using convenience constructor \fBXmCreateSegmentedControl\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmSegmentedControl\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmSegmentedControlWidgetClass\fP.
+.PP
+The class name is \fBXmSegmentedControl\fP.
+.SS Resources
+\fBXmSegmentedControl\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNSegmentedAllowClear\fP (\fIXmCSegmentedAllowClear\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNSegmentedRtl\fP (\fIXmCSegmentedRtl\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNSegmentedOverflow\fP (\fIXmCSegmentedOverflow\fP, \fIXmRUnsignedChar\fP)
+Default: XmSEGMENTED_OVERFLOW_CLIP.
+.TP
+\fBXmNSegmentedSpacing\fP (\fIXmCSegmentedSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.SS Callbacks
+\fBXmSegmentedControl\fP defines the following callback lists:
+.TP
+\fBXmNSegmentedSelectionCallback\fP (\fIXmCSegmentedSelectionCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/SegmentedControl.h>\fP:
+.IP \(bu 2
+\fBXmSEGMENTED_OVERFLOW_CLIP = 0\fP
+.SS Convenience Functions
+.nf
+Boolean XmSegmentedControlSetItems(Widget widget, const XmSegmentedControlItem *items, Cardinal count);
+Cardinal XmSegmentedControlGetItemCount(Widget widget);
+int XmSegmentedControlGetSelectedIndex(Widget widget);
+const char *XmSegmentedControlGetItemId(Widget widget, Cardinal index);
+Boolean XmSegmentedControlSetSelectedIndex(Widget widget, int index, Boolean notify);
+void XmSegmentedControlClearSelection(Widget widget, Boolean notify);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

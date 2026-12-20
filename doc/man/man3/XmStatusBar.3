@@ -1,0 +1,39 @@
+.TH XmStatusBar 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmStatusBar\fP \- The StatusBar widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/StatusBar.h>\fP
+.sp
+Widget XmCreateStatusBar(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateStatusBar(Widget parent, char *name, ...);
+Widget XmVaCreateManagedStatusBar(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmStatusBar displays a horizontal strip of priority\-ordered text and progress status segments with bounded narrow\-width overflow accounting.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmStatusBar\fP using convenience constructor \fBXmCreateStatusBar\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmStatusBar\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmStatusBarWidgetClass\fP.
+.PP
+The class name is \fBXmStatusBar\fP.
+.SS Resources
+\fBXmStatusBar\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNstatusBarSpacing\fP (\fIXmCStatusBarSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 6.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/StatusBar.h>\fP:
+.IP \(bu 2
+\fBXmSTATUS_BAR_ITEM_TEXT = 0\fP, \fBXmSTATUS_BAR_ITEM_PROGRESS = 1\fP
+.SS Convenience Functions
+.nf
+void XmStatusBarSetItems(Widget widget, const XmStatusBarItem *items, Cardinal count);
+Cardinal XmStatusBarGetItemCount(Widget widget);
+Cardinal XmStatusBarGetVisibleItemCount(Widget widget);
+Cardinal XmStatusBarGetOverflowCount(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

@@ -1,0 +1,68 @@
+.TH XmCalendar 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmCalendar\fP \- The Calendar widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Calendar.h>\fP
+.sp
+Widget XmCreateCalendar(Widget parent, char *name, ArgList args, Cardinal count);
+.fi
+.SH DESCRIPTION
+XmCalendar is an additive date\-only civil calendar control supporting month navigation, configurable week start day, selectable date bounds, RTL layout, keyboard navigation, and date\-change/activation callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmCalendar\fP using convenience constructor \fBXmCreateCalendar\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmCalendar\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmCalendarWidgetClass\fP.
+.PP
+The class name is \fBXmCalendar\fP.
+.SS Resources
+\fBXmCalendar\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNcalendarYear\fP (\fIXmCCalendarYear\fP, \fIXmRInt\fP)
+Default: 1970.
+.TP
+\fBXmNcalendarMonth\fP (\fIXmCCalendarMonth\fP, \fIXmRInt\fP)
+Default: 1.
+.TP
+\fBXmNcalendarDay\fP (\fIXmCCalendarDay\fP, \fIXmRInt\fP)
+Default: 1.
+.TP
+\fBXmNcalendarWeekStart\fP (\fIXmCCalendarWeekStart\fP, \fIXmRUnsignedChar\fP)
+Default: 0.
+.TP
+\fBXmNcalendarRtl\fP (\fIXmCCalendarRtl\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmCalendar\fP defines the following callback lists:
+.TP
+\fBXmNcalendarDateChangedCallback\fP (\fIXmCCalendarDateChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNcalendarActivateCallback\fP (\fIXmCCalendarActivateCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+Boolean XmCalendarIsValidDate(const XmCalendarDate *date);
+Boolean XmCalendarGetDate(Widget widget, XmCalendarDate *date_return);
+Boolean XmCalendarSetDate(Widget widget, const XmCalendarDate *date, Boolean notify);
+Boolean XmCalendarGetRange(Widget widget, XmCalendarDate *minimum_return, XmCalendarDate *maximum_return);
+Boolean XmCalendarSetRange(Widget widget, const XmCalendarDate *minimum, const XmCalendarDate *maximum);
+Boolean XmCalendarGetVisibleMonth(Widget widget, int *year_return, int *month_return);
+Boolean XmCalendarSetVisibleMonth(Widget widget, int year, int month);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

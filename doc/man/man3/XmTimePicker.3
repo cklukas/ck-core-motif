@@ -1,0 +1,63 @@
+.TH XmTimePicker 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmTimePicker\fP \- The TimePicker widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/TimePicker.h>\fP
+.sp
+Widget XmCreateTimePicker(Widget parent, char *name, ArgList args, Cardinal count);
+.fi
+.SH DESCRIPTION
+XmTimePicker is an additive hour/minute/second time selection control supporting 12\-hour and 24\-hour formats, keyboard editing, and value\-changed/activate callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmTimePicker\fP using convenience constructor \fBXmCreateTimePicker\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmTimePicker\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmTimePickerWidgetClass\fP.
+.PP
+The class name is \fBXmTimePicker\fP.
+.SS Resources
+\fBXmTimePicker\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNtimePickerHour\fP (\fIXmCTimePickerHour\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNtimePickerMinute\fP (\fIXmCTimePickerMinute\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNtimePickerSecond\fP (\fIXmCTimePickerSecond\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNtimePickerFormat24Hour\fP (\fIXmCTimePickerFormat24Hour\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmTimePicker\fP defines the following callback lists:
+.TP
+\fBXmNtimePickerValueChangedCallback\fP (\fIXmCTimePickerValueChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNtimePickerActivateCallback\fP (\fIXmCTimePickerActivateCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+Boolean XmTimePickerIsValid(const XmTimePickerValue *value);
+Boolean XmTimePickerGetValue(Widget widget, XmTimePickerValue *value_return);
+Boolean XmTimePickerSetValue(Widget widget, const XmTimePickerValue *value, Boolean notify);
+Boolean XmTimePickerGetRange(Widget widget, XmTimePickerValue *minimum_return, XmTimePickerValue *maximum_return);
+Boolean XmTimePickerSetRange(Widget widget, const XmTimePickerValue *minimum, const XmTimePickerValue *maximum);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

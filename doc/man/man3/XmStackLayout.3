@@ -1,0 +1,96 @@
+.TH XmStackLayout 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmStackLayout\fP \- The StackLayout layout manager widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/StackLayout.h>\fP
+.sp
+Widget XmCreateStackLayout(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateStackLayout(Widget parent, char *name, ...);
+Widget XmVaCreateManagedStackLayout(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmStackLayout is an additive linear horizontal or vertical stack layout manager supporting main\-axis alignment/distribution, cross\-axis alignment, homogeneous sizing, shrink/clip overflow policy, spacing, margins, and per\-child expand, weight, cross\-alignment override, visibility, and min/max size constraints.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmStackLayout\fP using convenience constructor \fBXmCreateStackLayout\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmStackLayout\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmStackLayoutWidgetClass\fP.
+.PP
+The class name is \fBXmStackLayout\fP.
+.SS Resources
+\fBXmStackLayout\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNorientation\fP (\fIXmCOrientation\fP, \fIXmROrientation\fP)
+Default: XmVERTICAL.
+.TP
+\fBXmNspacing\fP (\fIXmCSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNmarginWidth\fP (\fIXmCMarginWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNmarginHeight\fP (\fIXmCMarginHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 8.
+.TP
+\fBXmNstackMainAlignment\fP (\fIXmCStackMainAlignment\fP, \fIXmRUnsignedChar\fP)
+Default: XmSTACK_ALIGN_START.
+.TP
+\fBXmNstackCrossAlignment\fP (\fIXmCStackCrossAlignment\fP, \fIXmRUnsignedChar\fP)
+Default: XmSTACK_CROSS_STRETCH.
+.TP
+\fBXmNstackHomogeneous\fP (\fIXmCStackHomogeneous\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNstackOverflowPolicy\fP (\fIXmCStackOverflowPolicy\fP, \fIXmRUnsignedChar\fP)
+Default: XmSTACK_OVERFLOW_SHRINK.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNshadowThickness\fP (\fIXmCShadowThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.SS Constraint Resources
+\fBXmStackLayout\fP defines the following constraint resources for its managed children:
+.TP
+\fBXmNstackVisible\fP (\fIXmCStackVisible\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNstackExpand\fP (\fIXmCStackExpand\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNstackWeight\fP (\fIXmCStackWeight\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNstackCrossAlignment\fP (\fIXmCStackCrossAlignment\fP, \fIXmRUnsignedChar\fP)
+Default: XmSTACK_CROSS_INHERIT.
+.TP
+\fBXmNstackMinWidth\fP (\fIXmCStackMinWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNstackMinHeight\fP (\fIXmCStackMinHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.TP
+\fBXmNstackMaxWidth\fP (\fIXmCStackMaxWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNstackMaxHeight\fP (\fIXmCStackMaxHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/StackLayout.h>\fP:
+.IP \(bu 2
+\fBXmSTACK_ALIGN_START = 0\fP, \fBXmSTACK_ALIGN_CENTER = 1\fP, \fBXmSTACK_ALIGN_END = 2\fP, \fBXmSTACK_ALIGN_SPACE_BETWEEN = 3\fP, \fBXmSTACK_ALIGN_SPACE_AROUND = 4\fP, \fBXmSTACK_ALIGN_SPACE_EVENLY = 5\fP
+.IP \(bu 2
+\fBXmSTACK_CROSS_START = 0\fP, \fBXmSTACK_CROSS_CENTER = 1\fP, \fBXmSTACK_CROSS_END = 2\fP, \fBXmSTACK_CROSS_STRETCH = 3\fP, \fBXmSTACK_CROSS_INHERIT = 255\fP
+.IP \(bu 2
+\fBXmSTACK_OVERFLOW_SHRINK = 0\fP, \fBXmSTACK_OVERFLOW_CLIP = 1\fP
+.SS Convenience Functions
+.nf
+Cardinal XmStackLayoutGetVisibleChildCount(Widget stack);
+Boolean XmStackLayoutSetChildVisible(Widget stack, Widget child, Boolean visible);
+Boolean XmStackLayoutIsChildVisible(Widget stack, Widget child);
+void XmStackLayoutRelayout(Widget stack);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3), \fBXmFlexLayout\fP(3), \fBXmGridLayout\fP(3), \fBXmOverlayLayout\fP(3), \fBXmSplitLayout\fP(3), \fBXmDockLayout\fP(3).

@@ -1,0 +1,59 @@
+.TH XmBreadcrumbBar 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmBreadcrumbBar\fP \- The BreadcrumbBar widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/BreadcrumbBar.h>\fP
+.sp
+Widget XmCreateBreadcrumbBar(Widget parent, char *name, ArgList args, Cardinal count);
+.fi
+.SH DESCRIPTION
+XmBreadcrumbBar displays a hierarchical navigation trail with configurable separator, visible item cap, right\-to\-left layout support, keyboard traversal, and activation/selection callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmBreadcrumbBar\fP using convenience constructor \fBXmCreateBreadcrumbBar\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmBreadcrumbBar\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmBreadcrumbBarWidgetClass\fP.
+.PP
+The class name is \fBXmBreadcrumbBar\fP.
+.SS Resources
+\fBXmBreadcrumbBar\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNbreadcrumbMaxVisible\fP (\fIXmCBreadcrumbMaxVisible\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNbreadcrumbSeparator\fP (\fIXmCBreadcrumbSeparator\fP, \fIXmRString\fP)
+Default: NULL.
+.TP
+\fBXmNbreadcrumbRtl\fP (\fIXmCBreadcrumbRtl\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmBreadcrumbBar\fP defines the following callback lists:
+.TP
+\fBXmNbreadcrumbActivateCallback\fP (\fIXmCBreadcrumbActivateCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNbreadcrumbCurrentChangedCallback\fP (\fIXmCBreadcrumbCurrentChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+void XmBreadcrumbBarSetSegments(Widget widget, const XmBreadcrumbSegment *segments, Cardinal count);
+Cardinal XmBreadcrumbBarGetSegmentCount(Widget widget);
+int XmBreadcrumbBarGetCurrentIndex(Widget widget);
+void XmBreadcrumbBarSetCurrentIndex(Widget widget, int index, Boolean notify_change);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

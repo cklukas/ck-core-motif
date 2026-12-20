@@ -696,4 +696,50 @@ man_MANS = ApplicationShell.3 \
     XmVaCreateToggleButton.3 \
     XmVaCreateToggleButtonGadget.3 \
     XmWidgetGetBaselines.3 \
-    XmWidgetGetDisplayRect.3 
+    XmWidgetGetDisplayRect.3 \
+    XmAutoSuggestBox.3 \
+    XmAvatar.3 \
+    XmBadge.3 \
+    XmBreadcrumbBar.3 \
+    XmCalendar.3 \
+    XmChip.3 \
+    XmColorPicker.3 \
+    XmCommandPalette.3 \
+    XmDataGrid.3 \
+    XmDatePicker.3 \
+    XmDisclosure.3 \
+    XmDivider.3 \
+    XmDockLayout.3 \
+    XmDropHighlight.3 \
+    XmEmptyState.3 \
+    XmFlexLayout.3 \
+    XmFlyout.3 \
+    XmFormSection.3 \
+    XmGridLayout.3 \
+    XmHeaderBar.3 \
+    XmIconLabel.3 \
+    XmInfoBar.3 \
+    XmLabeledScale.3 \
+    XmLink.3 \
+    XmNumberBox.3 \
+    XmOverlayLayout.3 \
+    XmProgressBar.3 \
+    XmProgressRing.3 \
+    XmPrompt.3 \
+    XmRatingControl.3 \
+    XmRowActions.3 \
+    XmSearchBox.3 \
+    XmSegmentedControl.3 \
+    XmSidebar.3 \
+    XmSkeleton.3 \
+    XmSpinner.3 \
+    XmSplitLayout.3 \
+    XmStackLayout.3 \
+    XmStatusBar.3 \
+    XmStepper.3 \
+    XmTeachingTip.3 \
+    XmTimePicker.3 \
+    XmToast.3 \
+    XmToggleSwitch.3 \
+    XmToolbar.3 \
+    XmTreeView.3

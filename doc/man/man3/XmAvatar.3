@@ -1,0 +1,43 @@
+.TH XmAvatar 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmAvatar\fP \- The Avatar widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Avatar.h>\fP
+.sp
+Widget XmCreateAvatar(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateAvatar(Widget parent, char *name, ...);
+Widget XmVaCreateManagedAvatar(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmAvatar displays a circular or rounded identity avatar using an optional pixmap or copied initials fallback. It supports modern appearance profiles, DPI\-aware sizing, and accessibility semantics while applications own pixmap lifetimes.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmAvatar\fP using convenience constructor \fBXmCreateAvatar\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmAvatar\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmAvatarWidgetClass\fP.
+.PP
+The class name is \fBXmAvatar\fP.
+.SS Resources
+\fBXmAvatar\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNavatarInitials\fP (\fIXmCAvatarInitials\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNavatarPixmap\fP (\fIXmCAvatarPixmap\fP, \fIXmRDynamicPixmap\fP)
+Default: XmUNSPECIFIED_PIXMAP.
+.TP
+\fBXmNavatarSize\fP (\fIXmCAvatarSize\fP, \fIXmRHorizontalDimension\fP)
+Default: 32.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: False.
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

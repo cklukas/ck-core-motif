@@ -1,0 +1,98 @@
+.TH XmSplitLayout 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmSplitLayout\fP \- The SplitLayout layout manager widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/SplitLayout.h>\fP
+.sp
+Widget XmCreateSplitLayout(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateSplitLayout(Widget parent, char *name, ...);
+Widget XmVaCreateManagedSplitLayout(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmSplitLayout is an additive two\-pane resizable split container supporting horizontal and vertical orientation, pointer drag and keyboard divider adjustment, proportional or fixed\-pane resize policies, per\-pane minimum/maximum constraints and collapsing, live or deferred resizing, and accessible Value semantics.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmSplitLayout\fP using convenience constructor \fBXmCreateSplitLayout\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmSplitLayout\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmSplitLayoutWidgetClass\fP.
+.PP
+The class name is \fBXmSplitLayout\fP.
+.SS Resources
+\fBXmSplitLayout\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNorientation\fP (\fIXmCOrientation\fP, \fIXmROrientation\fP)
+Default: XmHORIZONTAL.
+.TP
+\fBXmNsplitDividerThickness\fP (\fIXmCSplitDividerThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNsplitPosition\fP (\fIXmCSplitPosition\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNsplitRatio\fP (\fIXmCSplitRatio\fP, \fIXmRInt\fP)
+Default: 500.
+.TP
+\fBXmNsplitResizePolicy\fP (\fIXmCSplitResizePolicy\fP, \fIXmRUnsignedChar\fP)
+Default: XmSPLIT_RESIZE_PROPORTIONAL.
+.TP
+\fBXmNsplitKeyboardStep\fP (\fIXmCSplitKeyboardStep\fP, \fIXmRHorizontalDimension\fP)
+Default: 16.
+.TP
+\fBXmNsplitLiveResize\fP (\fIXmCSplitLiveResize\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNmarginWidth\fP (\fIXmCMarginWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNmarginHeight\fP (\fIXmCMarginHeight\fP, \fIXmRVerticalDimension\fP)
+Default: 0.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNshadowThickness\fP (\fIXmCShadowThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.SS Constraint Resources
+\fBXmSplitLayout\fP defines the following constraint resources for its managed children:
+.TP
+\fBXmNsplitPaneMinSize\fP (\fIXmCSplitPaneMinSize\fP, \fIXmRHorizontalDimension\fP)
+Default: 48.
+.TP
+\fBXmNsplitPaneMaxSize\fP (\fIXmCSplitPaneMaxSize\fP, \fIXmRHorizontalDimension\fP)
+Default: 0.
+.TP
+\fBXmNsplitPaneCollapsible\fP (\fIXmCSplitPaneCollapsible\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNsplitPaneCollapsed\fP (\fIXmCSplitPaneCollapsed\fP, \fIXmRBoolean\fP)
+Default: False.
+.SS Callbacks
+\fBXmSplitLayout\fP defines the following callback lists:
+.TP
+\fBXmNsplitPositionChangedCallback\fP (\fIXmCSplitPositionChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNsplitDragCallback\fP (\fIXmCSplitDragCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/SplitLayout.h>\fP:
+.IP \(bu 2
+\fBXmSPLIT_RESIZE_PROPORTIONAL = 0\fP, \fBXmSPLIT_RESIZE_KEEP_FIRST = 1\fP, \fBXmSPLIT_RESIZE_KEEP_SECOND = 2\fP
+.IP \(bu 2
+\fBXmSPLIT_REASON_POSITION_CHANGED = 1\fP, \fBXmSPLIT_REASON_DRAG = 2\fP
+.SS Convenience Functions
+.nf
+Widget XmSplitLayoutGetFirstPane(Widget split);
+Widget XmSplitLayoutGetSecondPane(Widget split);
+Widget XmSplitLayoutGetDivider(Widget split);
+Boolean XmSplitLayoutSetPosition(Widget split, Dimension position, Boolean notify);
+Dimension XmSplitLayoutGetPosition(Widget split);
+Boolean XmSplitLayoutSetRatio(Widget split, double ratio, Boolean notify);
+double XmSplitLayoutGetRatio(Widget split);
+Boolean XmSplitLayoutMoveBy(Widget split, int delta, Boolean notify);
+void XmSplitLayoutRelayout(Widget split);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3), \fBXmStackLayout\fP(3), \fBXmFlexLayout\fP(3), \fBXmGridLayout\fP(3), \fBXmOverlayLayout\fP(3), \fBXmDockLayout\fP(3).

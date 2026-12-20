@@ -1,0 +1,53 @@
+.TH XmSidebar 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmSidebar\fP \- The Sidebar widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Sidebar.h>\fP
+.sp
+Widget XmCreateSidebar(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateSidebar(Widget parent, char *name, ...);
+Widget XmVaCreateManagedSidebar(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmSidebar provides a collapsible navigation sidebar with configurable expanded and collapsed widths, a toggle header, focus restoration, and a content host returned by XmSidebarGetContent().
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmSidebar\fP using convenience constructor \fBXmCreateSidebar\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmSidebar\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmSidebarWidgetClass\fP.
+.PP
+The class name is \fBXmSidebar\fP.
+.SS Resources
+\fBXmSidebar\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNlabelString\fP (\fIXmCLabelString\fP, \fIXmRXmString\fP)
+Default: "Sidebar".
+.TP
+\fBXmNsidebarExpandedWidth\fP (\fIXmCSidebarExpandedWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 240.
+.TP
+\fBXmNsidebarCollapsedWidth\fP (\fIXmCSidebarCollapsedWidth\fP, \fIXmRHorizontalDimension\fP)
+Default: 40.
+.TP
+\fBXmNsidebarExpanded\fP (\fIXmCSidebarExpanded\fP, \fIXmRBoolean\fP)
+Default: True.
+.SS Callbacks
+\fBXmSidebar\fP defines the following callback lists:
+.TP
+\fBXmNsidebarToggleCallback\fP (\fIXmCSidebarToggleCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/Sidebar.h>\fP:
+.IP \(bu 2
+\fBXmSIDEBAR_REASON_TOGGLED = 1\fP
+.SS Convenience Functions
+.nf
+Widget XmSidebarGetContent(Widget widget);
+void XmSidebarSetExpanded(Widget widget, Boolean expanded);
+Boolean XmSidebarGetExpanded(Widget widget);
+void XmSidebarToggle(Widget widget, XEvent *event);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

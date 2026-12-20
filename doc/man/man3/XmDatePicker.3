@@ -1,0 +1,62 @@
+.TH XmDatePicker 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmDatePicker\fP \- The DatePicker widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/DatePicker.h>\fP
+.sp
+Widget XmCreateDatePicker(Widget parent, char *name, ArgList args, Cardinal count);
+.fi
+.SH DESCRIPTION
+XmDatePicker pairs a compact date field with a popup calendar picker, supporting civil date validation, date ranges, keyboard control, and date\-changed/open\-changed callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmDatePicker\fP using convenience constructor \fBXmCreateDatePicker\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmDatePicker\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmDatePickerWidgetClass\fP.
+.PP
+The class name is \fBXmDatePicker\fP.
+.SS Resources
+\fBXmDatePicker\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNdatePickerYear\fP (\fIXmCDatePickerYear\fP, \fIXmRInt\fP)
+Default: 1970.
+.TP
+\fBXmNdatePickerMonth\fP (\fIXmCDatePickerMonth\fP, \fIXmRInt\fP)
+Default: 1.
+.TP
+\fBXmNdatePickerDay\fP (\fIXmCDatePickerDay\fP, \fIXmRInt\fP)
+Default: 1.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmDatePicker\fP defines the following callback lists:
+.TP
+\fBXmNdatePickerDateChangedCallback\fP (\fIXmCDatePickerDateChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNdatePickerOpenChangedCallback\fP (\fIXmCDatePickerOpenChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+Boolean XmDatePickerGetDate(Widget widget, XmDatePickerDate *date_return);
+Boolean XmDatePickerSetDate(Widget widget, const XmDatePickerDate *date, Boolean notify);
+Boolean XmDatePickerSetRange(Widget widget, const XmDatePickerDate *minimum, const XmDatePickerDate *maximum);
+Boolean XmDatePickerGetRange(Widget widget, XmDatePickerDate *minimum_return, XmDatePickerDate *maximum_return);
+Boolean XmDatePickerIsOpen(Widget widget);
+void XmDatePickerOpen(Widget widget);
+void XmDatePickerClose(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

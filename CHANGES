@@ -1,3 +1,11 @@
+- `doc/man/man3/Makefile.am`, `doc/man/man3/Xm*.3` (46 pages),
+  `tests/automated/check-additive-man3-pages.py`:
+  - Add traditional `man3` manual pages (`XmAutoSuggestBox.3` through
+    `XmTreeView.3`, covering all 46 ABI 9 additive widgets and layout managers)
+    with synopsis, class hierarchy, public resources, constraint resources,
+    callbacks, enumerations, convenience functions, UIL/Mrm registration, and
+    cross-references, wired into `doc/man/man3/Makefile.am` for installation
+    into `$prefix/share/man/man3` and validated with `mandoc -Tlint -Wwarning`.
 - `tools/wml/motif.wml`, `tools/wml/wmldbcreate.c`, `clients/uil/UilData.c`,
   `clients/uil/UilSymDef.h`, `lib/Mrm/Mrminit.c`, `docs/components.md`,
   `.github/workflows/build.yml`, `tests/automated/additive-widgets.uil`,

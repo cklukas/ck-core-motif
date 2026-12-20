@@ -1,0 +1,72 @@
+.TH XmProgressRing 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmProgressRing\fP \- The ProgressRing widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/ProgressRing.h>\fP
+.sp
+Widget XmCreateProgressRing(Widget parent, char *name, ArgList args, Cardinal arg_count);
+Widget XmVaCreateProgressRing(Widget parent, char *name, ...);
+Widget XmVaCreateManagedProgressRing(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmProgressRing displays determinate or indeterminate circular progress with configurable range, optional label, DPI\-aware geometry, and appearance\-profile styling.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmProgressRing\fP using convenience constructor \fBXmCreateProgressRing\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmProgressRing\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmProgressRingWidgetClass\fP.
+.PP
+The class name is \fBXmProgressRing\fP.
+.SS Resources
+\fBXmProgressRing\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNprogressMinimum\fP (\fIXmCProgressMinimum\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNprogressMaximum\fP (\fIXmCProgressMaximum\fP, \fIXmRInt\fP)
+Default: 100.
+.TP
+\fBXmNprogressValue\fP (\fIXmCProgressValue\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNprogressIndeterminate\fP (\fIXmCProgressIndeterminate\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNprogressLabelString\fP (\fIXmCProgressLabelString\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNprogressTextVisible\fP (\fIXmCProgressTextVisible\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNspacing\fP (\fIXmCSpacing\fP, \fIXmRHorizontalDimension\fP)
+Default: 8.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmProgressRing\fP defines the following callback lists:
+.TP
+\fBXmNprogressValueChangedCallback\fP (\fIXmCProgressValueChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+void XmProgressRingGetRange(Widget widget, int *minimum, int *maximum);
+int XmProgressRingGetValue(Widget widget);
+void XmProgressRingSetRange(Widget widget, int minimum, int maximum, Boolean notify);
+void XmProgressRingSetValue(Widget widget, int value, Boolean notify);
+Boolean XmProgressRingGetIndeterminate(Widget widget);
+void XmProgressRingSetIndeterminate(Widget widget, Boolean indeterminate, Boolean notify);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

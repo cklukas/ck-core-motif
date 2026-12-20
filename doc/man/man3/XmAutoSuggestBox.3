@@ -1,0 +1,53 @@
+.TH XmAutoSuggestBox 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmAutoSuggestBox\fP \- The AutoSuggestBox widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/AutoSuggestBox.h>\fP
+.sp
+Widget XmCreateAutoSuggestBox(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateAutoSuggestBox(Widget parent, char *name, ...);
+Widget XmVaCreateManagedAutoSuggestBox(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmAutoSuggestBox is an additive text input control with an anchored suggestion popup. It owns copied suggestion presentation, filtering dispatch, generation checks, and popup focus/keyboard lifecycle, while applications own suggestion providers, asynchronous I/O, item identifiers, and commit semantics.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmAutoSuggestBox\fP using convenience constructor \fBXmCreateAutoSuggestBox\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmAutoSuggestBox\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmAutoSuggestBoxWidgetClass\fP.
+.PP
+The class name is \fBXmAutoSuggestBox\fP.
+.SS Resources
+\fBXmAutoSuggestBox\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNautoSuggestNoResultsLabel\fP (\fIXmCAutoSuggestNoResultsLabel\fP, \fIXmRString\fP)
+Default: "No suggestions".
+.SS Callbacks
+\fBXmAutoSuggestBox\fP defines the following callback lists:
+.TP
+\fBXmNautoSuggestQueryChangedCallback\fP (\fIXmCAutoSuggestQueryChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNautoSuggestCommittedCallback\fP (\fIXmCAutoSuggestCommittedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.TP
+\fBXmNautoSuggestDismissedCallback\fP (\fIXmCAutoSuggestDismissedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/AutoSuggestBox.h>\fP:
+.IP \(bu 2
+\fBXmAUTO_SUGGEST_REASON_QUERY_CHANGED = 1\fP, \fBXmAUTO_SUGGEST_REASON_COMMITTED = 2\fP, \fBXmAUTO_SUGGEST_REASON_DISMISSED = 3\fP
+.SS Convenience Functions
+.nf
+Boolean XmAutoSuggestBoxSetSuggestions(Widget widget, const XmAutoSuggestItem *items, Cardinal count, unsigned long generation);
+Cardinal XmAutoSuggestBoxGetSuggestionCount(Widget widget);
+unsigned long XmAutoSuggestBoxGetGeneration(Widget widget);
+void XmAutoSuggestBoxShow(Widget widget);
+void XmAutoSuggestBoxDismiss(Widget widget, XEvent *event);
+void XmAutoSuggestBoxCommit(Widget widget, Cardinal index, XEvent *event);
+Widget XmAutoSuggestBoxGetSearchField(Widget widget);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

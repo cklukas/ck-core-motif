@@ -1,0 +1,46 @@
+.TH XmFlyout 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmFlyout\fP \- The Flyout widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Flyout.h>\fP
+.sp
+Widget XmCreateFlyout(Widget parent, char *name, ArgList args, Cardinal arg_count);
+.fi
+.SH DESCRIPTION
+XmFlyout displays a lightweight anchored popup surface positioned relative to a target widget with dismiss handling and configurable X/Y offsets.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmFlyout\fP using convenience constructor \fBXmCreateFlyout\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmFlyout\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmFlyoutWidgetClass\fP.
+.PP
+The class name is \fBXmFlyout\fP.
+.SS Resources
+\fBXmFlyout\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNflyoutText\fP (\fIXmCFlyoutText\fP, \fIXmRString\fP)
+Default: NULL.
+.TP
+\fBXmNflyoutOffsetX\fP (\fIXmCFlyoutOffsetX\fP, \fIXmRPosition\fP)
+Default: 0.
+.TP
+\fBXmNflyoutOffsetY\fP (\fIXmCFlyoutOffsetY\fP, \fIXmRPosition\fP)
+Default: 0.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: False.
+.SS Callbacks
+\fBXmFlyout\fP defines the following callback lists:
+.TP
+\fBXmNflyoutDismissCallback\fP (\fIXmCFlyoutDismissCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+void XmFlyoutShow(Widget flyout);
+void XmFlyoutHide(Widget flyout);
+Boolean XmFlyoutIsVisible(Widget flyout);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

@@ -1,0 +1,47 @@
+.TH XmRowActions 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmRowActions\fP \- The RowActions widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/RowActions.h>\fP
+.sp
+Widget XmCreateRowActions(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateRowActions(Widget parent, char *name, ...);
+Widget XmVaCreateManagedRowActions(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmRowActions provides an opt\-in row\-action strip placed at the start or end edge of a list or table row, supporting reveal toggling, copied action labels/shortcuts, and invoke callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmRowActions\fP using convenience constructor \fBXmCreateRowActions\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmRowActions\fP inherits behavior, resources, and traits from Core, Composite, Constraint, XmManager.
+.PP
+The class pointer is \fBxmRowActionsWidgetClass\fP.
+.PP
+The class name is \fBXmRowActions\fP.
+.SS Resources
+\fBXmRowActions\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNrowActionsSide\fP (\fIXmCRowActionsSide\fP, \fIXmRUnsignedChar\fP)
+Default: XmROW_ACTIONS_SIDE_END.
+.SS Callbacks
+\fBXmRowActions\fP defines the following callback lists:
+.TP
+\fBXmNrowActionsInvokeCallback\fP (\fIXmCRowActionsInvokeCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/RowActions.h>\fP:
+.IP \(bu 2
+\fBXmROW_ACTIONS_SIDE_START\fP, \fBXmROW_ACTIONS_SIDE_END\fP
+.IP \(bu 2
+\fBXmROW_ACTIONS_REASON_INVOKED = 1\fP
+.SS Convenience Functions
+.nf
+void XmRowActionsSetItems(Widget widget, const XmRowActionItem *items, Cardinal count);
+Cardinal XmRowActionsGetItemCount(Widget widget);
+void XmRowActionsReveal(Widget widget, Boolean revealed);
+Boolean XmRowActionsIsRevealed(Widget widget);
+void XmRowActionsInvoke(Widget widget, Cardinal index, XEvent *event);
+.fi
+.SH SEE ALSO
+\fBXmManager\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

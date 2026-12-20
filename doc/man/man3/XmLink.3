@@ -1,0 +1,59 @@
+.TH XmLink 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmLink\fP \- The Link widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Link.h>\fP
+.sp
+Widget XmCreateLink(Widget parent, char *name, ArgList args, Cardinal count);
+Widget XmVaCreateLink(Widget parent, char *name, ...);
+Widget XmVaCreateManagedLink(Widget parent, char *name, ...);
+.fi
+.SH DESCRIPTION
+XmLink renders a keyboard\-traversable hyperlink primitive with visited\-state tracking and an activation callback.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmLink\fP using convenience constructor \fBXmCreateLink\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmLink\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmLinkWidgetClass\fP.
+.PP
+The class name is \fBXmLink\fP.
+.SS Resources
+\fBXmLink\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNlinkLabel\fP (\fIXmCLinkLabel\fP, \fIXmRXmString\fP)
+Default: NULL.
+.TP
+\fBXmNlinkTarget\fP (\fIXmCLinkTarget\fP, \fIXmRString\fP)
+Default: NULL.
+.TP
+\fBXmNlinkVisited\fP (\fIXmCLinkVisited\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNlinkVisitOnActivate\fP (\fIXmCLinkVisitOnActivate\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNfontList\fP (\fIXmCFontList\fP, \fIXmRFontList\fP)
+Default: dynamic.
+.TP
+\fBXmNrenderTable\fP (\fIXmCRenderTable\fP, \fIXmRRenderTable\fP)
+Default: dynamic.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.SS Callbacks
+\fBXmLink\fP defines the following callback lists:
+.TP
+\fBXmNlinkActivateCallback\fP (\fIXmCLinkActivateCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Enumerations
+Public enumeration constants declared in \fB<Xm/Link.h>\fP:
+.IP \(bu 2
+\fBXmLINK_REASON_ACTIVATE = 1\fP
+.SS Convenience Functions
+.nf
+void XmLinkActivate(Widget widget, XEvent *event);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).

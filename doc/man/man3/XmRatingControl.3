@@ -1,0 +1,51 @@
+.TH XmRatingControl 3 "2026-12-20" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmRatingControl\fP \- The RatingControl widget class
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/RatingControl.h>\fP
+.sp
+Widget XmCreateRatingControl(Widget parent, char *name, ArgList args, Cardinal count);
+.fi
+.SH DESCRIPTION
+XmRatingControl provides an interactive star/step rating primitive supporting configurable item count, optional clear\-to\-zero, read\-only mode, keyboard navigation, and value\-changed callbacks.
+.PP
+In UIL and Mrm, this widget is registered as class \fBXmRatingControl\fP using convenience constructor \fBXmCreateRatingControl\fP (initialized by \fBMrmInitialize\fP(3)).
+.SS Classes
+\fBXmRatingControl\fP inherits behavior, resources, and traits from Core, XmPrimitive.
+.PP
+The class pointer is \fBxmRatingControlWidgetClass\fP.
+.PP
+The class name is \fBXmRatingControl\fP.
+.SS Resources
+\fBXmRatingControl\fP defines or overrides the following resources (in addition to inherited superclass resources):
+.TP
+\fBXmNratingCount\fP (\fIXmCRatingCount\fP, \fIXmRInt\fP)
+Default: 5.
+.TP
+\fBXmNratingValue\fP (\fIXmCRatingValue\fP, \fIXmRInt\fP)
+Default: 0.
+.TP
+\fBXmNratingAllowClear\fP (\fIXmCRatingAllowClear\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNratingReadonly\fP (\fIXmCRatingReadonly\fP, \fIXmRBoolean\fP)
+Default: False.
+.TP
+\fBXmNtraversalOn\fP (\fIXmCTraversalOn\fP, \fIXmRBoolean\fP)
+Default: True.
+.TP
+\fBXmNhighlightThickness\fP (\fIXmCHighlightThickness\fP, \fIXmRHorizontalDimension\fP)
+Default: dynamic.
+.SS Callbacks
+\fBXmRatingControl\fP defines the following callback lists:
+.TP
+\fBXmNratingValueChangedCallback\fP (\fIXmCRatingValueChangedCallback\fP)
+Callback list invoked by the widget when the corresponding interaction or state transition occurs.
+.SS Convenience Functions
+.nf
+int XmRatingControlGetValue(Widget widget);
+void XmRatingControlSetValue(Widget widget, int value, Boolean notify);
+.fi
+.SH SEE ALSO
+\fBXmPrimitive\fP(3), \fBMrmInitialize\fP(3), \fBUil\fP(3).
