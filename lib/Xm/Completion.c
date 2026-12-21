@@ -574,6 +574,20 @@ XmCompletionChannelUnref(XmCompletionChannel channel)
     was_open = (atomic_load_explicit(&channel->closed, memory_order_acquire) == 0)
                    ? True
                    : False;
+    if (!was_open) {
+        /*
+         * Shutdown() already marked the channel closed and released the
+         * XtAppAddInput reference.  Unlock before dropping our reference so
+         * another thread taking the lockless closed path cannot destroy and
+         * free channel->mutex while we still hold it.
+         */
+        pthread_mutex_unlock(&channel->mutex);
+        if (atomic_fetch_sub_explicit(&channel->refcount, 1U, memory_order_acq_rel) == 1U) {
+            pthread_mutex_destroy(&channel->mutex);
+            free(channel);
+        }
+        return;
+    }
     prev = atomic_fetch_sub_explicit(&channel->refcount, 1U, memory_order_acq_rel);
     if (prev == 1U) {
         pthread_mutex_unlock(&channel->mutex);
@@ -581,7 +595,7 @@ XmCompletionChannelUnref(XmCompletionChannel channel)
         free(channel);
         return;
     }
-    if (prev == 2U && was_open)
+    if (prev == 2U)
         (void)signal_wakeup_pipe_locked(channel);
     pthread_mutex_unlock(&channel->mutex);
 }

@@ -1,3 +1,17 @@
+- `lib/Xm/Completion.c`, `tests/automated/check-ui-completion.c`,
+  `tests/automated/run-ui-completion.py`:
+  - Fix a `XmCompletionChannelUnref()` mutex-destruction race in
+    `lib/Xm/Completion.c` when a worker thread unrefs a channel concurrently
+    with `XmCompletionChannelShutdown()` by unlocking `channel->mutex` before
+    decrementing `refcount` on the closed path, and add a concurrent
+    shutdown/unref regression (Phase 5b) in `check-ui-completion.c`.
+  - Fix GCC-14 `-D_FORTIFY_SOURCE=3` `-Werror=unused-result` failures in
+    `check-ui-completion.c` by checking `pipe()` and `write()` return values
+    on the fd-reuse guard pipes, harden Phase 2 cancellation observation
+    against scheduling skew, and fix macOS/XQuartz dynamic loading in
+    `run-ui-completion.py` by keeping `DYLD_LIBRARY_PATH` scoped to the
+    installed prefix, omitting `-Wl,-rpath,/opt/X11/lib`, and resolving
+    symlinked prefix paths during `otool -L` verification.
 - `lib/Xm/HeaderBar.c`, `tests/automated/check-header-bar.c`:
   - Implement `SetValuesAlmost` and avoid calling `Resize()` inside `SetValues()`
     on un-negotiated `automatic_width`/`automatic_height` changes before Xt

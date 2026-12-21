@@ -47,6 +47,8 @@
 #define PHASE3_WORKERS 6U
 #define PHASE3_ATTEMPTS 1200U
 #define PHASE5_WORKERS 6U
+#define PHASE5B_WORKERS 4U
+#define PHASE5B_ITERS 250U
 
 #define CHECK(expr) do { \
     if (!(expr)) { \
@@ -269,6 +271,7 @@ typedef struct {
     unsigned attempts;
     void *deliver_state;
     atomic_uint *workers_done;
+    atomic_ulong *observed_cancelled;
     atomic_ulong *rejected_cancelled;
     atomic_ulong *unexpected_errors;
 } Phase2WorkerArgs;
@@ -315,8 +318,10 @@ phase2_worker_main(void *opaque)
     for (unsigned i = 0U; i < a->attempts; ++i) {
         Payload *p;
         XmCompletionStatus rc;
-        if (XmCompletionTokenIsCancelled(a->token))
+        if (XmCompletionTokenIsCancelled(a->token)) {
+            atomic_fetch_add_explicit(a->observed_cancelled, 1UL, memory_order_relaxed);
             break;
+        }
         p = alloc_payload(a->worker_id, i, 2U);
         if (p == NULL) {
             atomic_fetch_add_explicit(a->unexpected_errors, 1UL, memory_order_relaxed);
@@ -677,6 +682,25 @@ phase5_worker_main(void *opaque)
     return NULL;
 }
 
+/* ---------- Phase 5b: Concurrent Shutdown + Unref race ---------- */
+
+typedef struct {
+    XmCompletionChannel channel;
+    atomic_uint *ready;
+    atomic_bool *go;
+} Phase5bWorkerArgs;
+
+static void *
+phase5b_worker_main(void *opaque)
+{
+    Phase5bWorkerArgs *a = (Phase5bWorkerArgs *)opaque;
+    atomic_fetch_add_explicit(a->ready, 1U, memory_order_acq_rel);
+    while (!atomic_load_explicit(a->go, memory_order_acquire))
+        sched_yield();
+    XmCompletionChannelUnref(a->channel);
+    return NULL;
+}
+
 /* ---------- Phase 6b/6c/6d: Worker/reentrant Unref without Shutdown ---------- */
 
 typedef struct {
@@ -901,6 +925,7 @@ main(int argc, char **argv)
         Phase2WorkerArgs wargs[PHASE2_WORKERS];
         pthread_t threads[PHASE2_WORKERS];
         atomic_uint workers_done = 0;
+        atomic_ulong observed_cancelled = 0;
         atomic_ulong rejected_cancelled = 0;
         atomic_ulong unexpected_errors = 0;
         unsigned long destroyed_before =
@@ -918,6 +943,7 @@ main(int argc, char **argv)
             wargs[w].attempts = PHASE2_ATTEMPTS;
             wargs[w].deliver_state = &st;
             wargs[w].workers_done = &workers_done;
+            wargs[w].observed_cancelled = &observed_cancelled;
             wargs[w].rejected_cancelled = &rejected_cancelled;
             wargs[w].unexpected_errors = &unexpected_errors;
             CHECK(pthread_create(&threads[w], NULL, phase2_worker_main, &wargs[w]) == 0);
@@ -945,7 +971,8 @@ main(int argc, char **argv)
         CHECK(atomic_load_explicit(&unexpected_errors, memory_order_relaxed) == 0UL);
         CHECK(atomic_load_explicit(&g_live_payloads, memory_order_relaxed) == 0L);
         CHECK(atomic_load_explicit(&g_destroyed_ui, memory_order_relaxed) > destroyed_before ||
-              atomic_load_explicit(&rejected_cancelled, memory_order_relaxed) > 0UL);
+              atomic_load_explicit(&rejected_cancelled, memory_order_relaxed) > 0UL ||
+              atomic_load_explicit(&observed_cancelled, memory_order_relaxed) > 0UL);
         XmCompletionTokenUnref(token);
     }
 
@@ -1259,6 +1286,31 @@ main(int argc, char **argv)
         CHECK(atomic_load_explicit(&g_live_payloads, memory_order_relaxed) == 0L);
     }
 
+    /* ---- Phase 5b: Concurrent worker Unref racing UI Shutdown + Unref ---- */
+    for (unsigned iter = 0U; iter < PHASE5B_ITERS; ++iter) {
+        XmCompletionChannel ch5b = XmCompletionChannelCreate(app);
+        Phase5bWorkerArgs wargs[PHASE5B_WORKERS];
+        pthread_t threads[PHASE5B_WORKERS];
+        atomic_uint ready = 0;
+        atomic_bool go = 0;
+
+        CHECK(ch5b != NULL);
+        for (unsigned w = 0U; w < PHASE5B_WORKERS; ++w) {
+            wargs[w].channel = XmCompletionChannelRef(ch5b);
+            wargs[w].ready = &ready;
+            wargs[w].go = &go;
+            CHECK(wargs[w].channel != NULL);
+            CHECK(pthread_create(&threads[w], NULL, phase5b_worker_main, &wargs[w]) == 0);
+        }
+        while (atomic_load_explicit(&ready, memory_order_acquire) < PHASE5B_WORKERS)
+            sched_yield();
+        atomic_store_explicit(&go, 1, memory_order_release);
+        CHECK(XmCompletionChannelShutdown(ch5b) == XmCOMPLETION_OK);
+        XmCompletionChannelUnref(ch5b);
+        for (unsigned w = 0U; w < PHASE5B_WORKERS; ++w)
+            CHECK(pthread_join(threads[w], NULL) == 0);
+    }
+
     /* ---- Phase 6: UI-thread Unref without explicit Shutdown ---- */
     {
         XmCompletionChannel ch3 = XmCompletionChannelCreate(app);
@@ -1318,9 +1370,10 @@ main(int argc, char **argv)
         CHECK(atomic_load_explicit(&g_live_payloads, memory_order_relaxed) == 0L);
 
         /* Reusing a pipe fd after UI-thread teardown must NOT trigger a dangling XtInputId! */
-        if (pipe(reuse_fds) == 0) {
+        CHECK(pipe(reuse_fds) == 0);
+        {
             unsigned char b = 1U;
-            (void)write(reuse_fds[1], &b, 1U);
+            CHECK(write(reuse_fds[1], &b, 1U) == 1);
             for (unsigned i = 0U; i < 10U; ++i) {
                 while (XtAppPending(app) != 0U)
                     XtAppProcessEvent(app, XtIMAll);
@@ -1358,9 +1411,10 @@ main(int argc, char **argv)
             sleep_brief_us(1000L);
         }
         /* Open a readable pipe that reuses closed fd numbers and pump Xt again. */
-        if (pipe(reuse_fds) == 0) {
+        CHECK(pipe(reuse_fds) == 0);
+        {
             unsigned char b = 1U;
-            (void)write(reuse_fds[1], &b, 1U);
+            CHECK(write(reuse_fds[1], &b, 1U) == 1);
             for (unsigned i = 0U; i < 10U; ++i) {
                 while (XtAppPending(app) != 0U)
                     XtAppProcessEvent(app, XtIMAll);

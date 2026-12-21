@@ -90,20 +90,22 @@ def run_with_xvfb(output: Path, env: dict[str, str], receipt: dict,
     try:
         chunks = []
         deadline = time.monotonic() + 15.0
-        while True:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                break
-            ready, _, _ = select.select([r_fd], [], [], remaining)
-            if not ready:
-                break
-            data = os.read(r_fd, 64)
-            if not data:
-                break
-            chunks.append(data)
-            if b"\n" in data:
-                break
-        os.close(r_fd)
+        try:
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                ready, _, _ = select.select([r_fd], [], [], remaining)
+                if not ready:
+                    break
+                data = os.read(r_fd, 64)
+                if not data:
+                    break
+                chunks.append(data)
+                if b"\n" in data:
+                    break
+        finally:
+            os.close(r_fd)
         disp_num = b"".join(chunks).decode("ascii", errors="replace").strip()
         if not disp_num.isdigit():
             raise RuntimeError(f"Xvfb did not report a display number: {disp_num!r}")
@@ -151,7 +153,7 @@ def main() -> int:
     for key in ("DISPLAY", "LD_PRELOAD", "LD_AUDIT"):
         env.pop(key, None)
     if platform.system() == "Darwin":
-        env["DYLD_LIBRARY_PATH"] = f"{prefix / 'lib'}:/opt/X11/lib"
+        env["DYLD_LIBRARY_PATH"] = str(prefix / "lib")
     else:
         env["LD_LIBRARY_PATH"] = str(prefix / "lib")
 
@@ -167,8 +169,15 @@ def main() -> int:
     started = time.monotonic()
 
     try:
-        x_inc = ["-I/opt/X11/include"] if platform.system() == "Darwin" and Path("/opt/X11/include").is_dir() else []
-        x_lib = ["-L/opt/X11/lib", "-Wl,-rpath,/opt/X11/lib"] if platform.system() == "Darwin" and Path("/opt/X11/lib").is_dir() else []
+        x_inc: list[str] = []
+        x_lib: list[str] = []
+        if platform.system() == "Darwin":
+            for inc in ("/opt/X11/include", "/opt/homebrew/include"):
+                if Path(inc).is_dir():
+                    x_inc.append(f"-I{inc}")
+            for lib in ("/opt/X11/lib", "/opt/homebrew/lib"):
+                if Path(lib).is_dir():
+                    x_lib.append(f"-L{lib}")
 
         cc_cmd = shlex.split(args.cc)
         compile_cmd = [
@@ -208,7 +217,18 @@ def main() -> int:
 
         if platform.system() == "Darwin":
             linked = run_step(output, env, receipt, "link", ["otool", "-L", str(binary)])
-            if "libXm." not in linked or str(prefix / "lib") not in linked:
+            matched_libxm = False
+            for line in linked.splitlines()[1:]:
+                entry = line.strip().split(" ", 1)[0]
+                if "libXm." not in entry:
+                    continue
+                if str(prefix / "lib") in entry:
+                    matched_libxm = True
+                    break
+                if entry.startswith("/") and Path(entry).exists() and Path(entry).resolve(strict=True) == libxm:
+                    matched_libxm = True
+                    break
+            if not matched_libxm:
                 raise RuntimeError("binary did not link libXm from selected prefix")
         else:
             linked = run_step(output, env, receipt, "link", ["ldd", str(binary)])
