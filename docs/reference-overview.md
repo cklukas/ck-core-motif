@@ -13,6 +13,7 @@ or the [MWM and window-management overview](mwm-overview.md).
 
 - [Build and test workflow](build.md) — configure, build, test, and inspect an installed library.
 - [ABI and compatibility](abi.md) — native ABI epoch 9 compatibility promises and rebuild boundaries.
+- [UI-thread completion marshalling](ui-thread-completion.md) — additive `<Xm/Completion.h>` channel, cancellation token, and widget-target marshalling API (WP-14).
 - [Native Wayland backend](wayland-backend.md) — optional XWayland-free Wayland runtime backend and protocol support.
 - [Hardening and sanitizers](hardening.md) — C23 hardening warning baseline and sanitizer builds.
 - [CI matrix](ci.md) — multi-architecture GCC/Clang, ASan+UBSan, TSan, Wayland/SIMD/multihead, fuzz replay, and macOS XQuartz coverage.

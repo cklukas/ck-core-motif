@@ -139,7 +139,7 @@ else
 PRINTS_SRC =
 endif
 
-libXm_la_LIBADD = ${X_LIBS} ${X_XMU} -lXt -lXext ${LIB_XP} -lX11 ${X_EXTRA_LIBS} -lm $(ATSPI_LIBS) $(UNICODE_TEXT_LIBS) $(XLIBRE_DPI_LIBS) $(SVG_LIBS) $(WAYLAND_LIBS)
+libXm_la_LIBADD = ${X_LIBS} ${X_XMU} -lXt -lXext ${LIB_XP} -lX11 ${X_EXTRA_LIBS} $(PTHREAD_MUTEX_LIBS) -lm $(ATSPI_LIBS) $(UNICODE_TEXT_LIBS) $(XLIBRE_DPI_LIBS) $(SVG_LIBS) $(WAYLAND_LIBS)
 
 noinst_HEADERS = PaintI.h SymbolAliasI.h AccessibleI.h AppearanceDrawI.h ColorSpaceI.h BaseClassI.h \
 BitmapsI.h \
@@ -241,7 +241,7 @@ $(XLIBRE_DPI_HDRS) \
 $(SVG_HDRS) \
 $(WAYLAND_HDRS)
 
-xm_HEADERS = Accessible.h Wayland.h TextUnicode.h TextLayout.h Appearance.h ArrowB.h      ArrowBG.h       ArrowBGP.h      ArrowBP.h \
+xm_HEADERS = Accessible.h Completion.h Wayland.h TextUnicode.h TextLayout.h Appearance.h ArrowB.h      ArrowBG.h       ArrowBGP.h      ArrowBP.h \
         BulletinB.h     BulletinBP.h    CacheP.h        CascadeB.h \
         CascadeBG.h     CascadeBGP.h    CascadeBP.h     Command.h \
         CommandP.h      CutPaste.h      DialogS.h \
@@ -358,7 +358,7 @@ else
 TEXT_LAYOUT_SRCS =
 endif
 
-libXm_la_SOURCES = Accessible.c XtInput.c TextUnicode.c $(TEXT_LAYOUT_SRCS) $(ATSPI_SRCS) $(SRCS1) $(SRCS2) $(OBSO_SRCS) $(XPM_SRCS) $(NEW_WID_SRCS) $(SLIDE_SRCS) \
+libXm_la_SOURCES = Accessible.c Completion.c XtInput.c TextUnicode.c $(TEXT_LAYOUT_SRCS) $(ATSPI_SRCS) $(SRCS1) $(SRCS2) $(OBSO_SRCS) $(XPM_SRCS) $(NEW_WID_SRCS) $(SLIDE_SRCS) \
         $(TIP_SRCS) $(EDITRES_SRCS) $(EXTRA_SRCS) $(JPEG_SRCS) $(PNG_SRCS) $(XLIBRE_DPI_SRCS) $(SVG_SRCS) $(WAYLAND_SRCS)
 nodist_libXm_la_SOURCES = $(WAYLAND_PROTO_SRCS)
 

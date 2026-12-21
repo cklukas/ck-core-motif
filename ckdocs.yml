@@ -56,6 +56,7 @@ nav:
     pages:
       - docs/unicode.md
       - docs/accessibility.md
+      - docs/ui-thread-completion.md
       - docs/components.md
       - docs/button-timers.md
       - docs/paned-keyboard.md

@@ -382,7 +382,8 @@ jobs:
             overlay-layout \
             split-layout \
             dock-layout \
-            uil-additive-widgets
+            uil-additive-widgets \
+            ui-completion
       - name: Upload the failure logs
         if: failure()
         uses: actions/upload-artifact@v5
@@ -615,7 +616,8 @@ jobs:
             overlay-layout \
             split-layout \
             dock-layout \
-            widget-regressions; then
+            widget-regressions \
+            ui-completion; then
             for log in "$suite/installed"/*.log "$suite/installed"/*/*.log; do
               [ -f "$log" ] || continue
               echo "=== $log ==="
@@ -738,7 +740,8 @@ jobs:
             overlay-layout \
             split-layout \
             dock-layout \
-            uil-additive-widgets; do
+            uil-additive-widgets \
+            ui-completion; do
             python3 "tests/automated/run-$s.py" \
               --prefix "$prefix" --out "$out/$s"
           done

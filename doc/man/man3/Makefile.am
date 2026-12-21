@@ -79,6 +79,7 @@ man_MANS = ApplicationShell.3 \
     XmCommandError.3 \
     XmCommandGetChild.3 \
     XmCommandSetValue.3 \
+    XmCompletionChannel.3 \
     XmContainer.3 \
     XmContainerCopy.3 \
     XmContainerCopyLink.3 \

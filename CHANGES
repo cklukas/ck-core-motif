@@ -1,3 +1,34 @@
+- `lib/Xm/Completion.h`, `lib/Xm/Completion.c`, `lib/Xm/XmAll.h`,
+  `lib/Xm/Makefile.am`, `lib/Xm/libXm.elist`, `configure.ac`,
+  `doc/man/man3/XmCompletionChannel.3`, `doc/man/man3/Makefile.am`,
+  `docs/ui-thread-completion.md`, `docs/reference-overview.md`, `ckdocs.yml`,
+  `modernization_plan.md`, `Makefile.am`, `.github/workflows/build.yml`,
+  `tests/automated/check-ui-completion.c`,
+  `tests/automated/run-ui-completion.py`,
+  `tests/automated/check-ui-completion-contract.py`:
+  - Reopen and implement WP-14 as an opt-in, ABI-9-compatible UI-thread
+    completion marshalling API in `<Xm/Completion.h>`:
+    - `XmCompletionChannel`: per-`XtAppContext` reference-counted FIFO queue
+      and coalesced 1-byte non-blocking wakeup pipe (`FD_CLOEXEC`, `O_NONBLOCK`)
+      registered via `XtAppAddInput`, with atomic ownership transfer on
+      `XmCompletionChannelPost()`, bounded single-pass fairness in
+      `XmCompletionChannelDrain()` / Xt dispatch, strict UI-thread enforcement,
+      and idempotent `XmCompletionChannelShutdown()` safe to invoke before
+      `XtDestroyApplicationContext()` while worker threads still hold
+      references.
+    - `XmCompletionToken`: lock-free reference-counted cancellation token safe
+      from any thread.
+    - `XmCompletionTarget`: `XmNdestroyCallback`-backed widget lifetime guard
+      safe across Xt Phase-1/Phase-2 destruction and worker-thread queries
+      without touching Xt/Xlib or suffering widget pointer-reuse (ABA) races.
+    - Normal single-threaded Motif clients incur no hidden threads, no global
+      queue, and no new threading dependency (`PTHREAD_MUTEX_LIBS` remains empty
+      when `pthread_mutex_lock` is already in libc).
+  - Add 6-phase concurrency, cancellation, widget-retirement, callback-reentrancy,
+    and post-context-shutdown stress suite (`run-ui-completion.py`), source
+    contract guard (`check-ui-completion-contract.py`), `XmCompletionChannel(3)`
+    manual page, and CI coverage across `build-test`, `sanitized-prefix`
+    (ASan+UBSan), `tsan-prefix` (TSan), and `macos-xquartz`.
 - `demos/` (21 files across `demos/lib`, `demos/programs`, and
   `demos/unsupported`), `docs/hardening.md`:
   - Complete strict C23 `--enable-demos --enable-hardening` parity under Linux

@@ -846,13 +846,22 @@ owned worker results to the owning Xt thread.
 **Complete when:** the shutdown/cancellation race suite passes, the lifetime
 contract is clear, and normal Motif clients have no new threading requirement.
 
-**Status (2026-10-24):** no-go.  WP-13 demonstrates that existing
-application-owned pipes plus `XtAppAddInput` provide a correct UI-thread
-handoff for the qualified POSIX/X11 case.  No real consumer requirement in
-this checkout justifies adding a process-wide queue, hidden worker, or new
-cross-platform ownership contract to `libXm`.  See
-`docs/ui-thread-completion-api-decision.md`; reopen only with the stated
-consumer and lifecycle evidence.
+**Status (2026-12-21, reopened and completed):** implemented as an additive
+ABI 9 public API in `<Xm/Completion.h>` (`lib/Xm/Completion.c`, exported in
+`libXm.elist`, included from `<Xm/XmAll.h>`, documented in
+`docs/ui-thread-completion.md` and `XmCompletionChannel(3)`).  Provides
+per-context `XmCompletionChannel` (mutex-protected FIFO queue plus coalesced
+non-blocking self-pipe on `XtAppAddInput` with bounded per-wakeup fairness),
+thread-safe `XmCompletionToken` cancellation, and `XmCompletionTarget` widget
+retirement guards (safe across Xt Phase-1/Phase-2 destruction without ABA or
+worker-side Xt access).  Explicit ownership transfer guarantees every accepted
+result is either delivered or destroyed on the owning UI thread,
+`XmCompletionChannelShutdown()` detaches cleanly before
+`XtDestroyApplicationContext()` while workers still hold references, and normal
+single-threaded Motif clients incur no new threading requirement.  Qualified by
+`tests/automated/run-ui-completion.py` (`tests/automated/check-ui-completion.c`)
+and `tests/automated/check-ui-completion-contract.py` across GCC/Clang
+hardening, ASan+UBSan, and TSan.
 
 ### WP-15: Additive-widget contract and delivery harness
 

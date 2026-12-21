@@ -78,6 +78,15 @@ AC_PATH_X
 AC_PATH_XTRA
 LT_LIB_XTHREADS
 
+save_LIBS="$LIBS"
+PTHREAD_MUTEX_LIBS=""
+AC_SEARCH_LIBS([pthread_mutex_lock], [pthread],
+  [if test "x$ac_cv_search_pthread_mutex_lock" != "xnone required"; then
+     PTHREAD_MUTEX_LIBS="$ac_cv_search_pthread_mutex_lock"
+   fi])
+LIBS="$save_LIBS"
+AC_SUBST([PTHREAD_MUTEX_LIBS])
+
 dnl Checks for Xos_r.h
 
 AC_CHECK_HEADERS([X11/Xos_r.h])

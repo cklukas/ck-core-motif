@@ -36,6 +36,7 @@
 #include <Xm/Column.h>
 #include <Xm/ComboBox.h>
 #include <Xm/Command.h>
+#include <Xm/Completion.h>
 #include <Xm/Container.h>
 #include <Xm/CutPaste.h>
 #include <Xm/DataF.h>

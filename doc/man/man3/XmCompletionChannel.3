@@ -1,0 +1,106 @@
+.TH XmCompletionChannel 3 "2026-12-21" "CK Core Motif ABI 9" "Motif Programmer's Reference"
+.SH NAME
+\fBXmCompletionChannel\fP, \fBXmCompletionToken\fP, \fBXmCompletionTarget\fP \- UI\-thread completion marshalling API for Xt applications
+.SH SYNOPSIS
+.nf
+\fB#include <Xm/Completion.h>\fP
+.sp
+XmCompletionChannel XmCompletionChannelCreate(XtAppContext app_context);
+XmCompletionChannel XmCompletionChannelRef(XmCompletionChannel channel);
+void XmCompletionChannelUnref(XmCompletionChannel channel);
+XmCompletionStatus XmCompletionChannelShutdown(XmCompletionChannel channel);
+Boolean XmCompletionChannelIsClosed(XmCompletionChannel channel);
+Cardinal XmCompletionChannelGetPendingCount(XmCompletionChannel channel);
+Cardinal XmCompletionChannelDrain(XmCompletionChannel channel);
+.sp
+XmCompletionStatus XmCompletionChannelPost(
+    XmCompletionChannel channel,
+    XmCompletionToken token,
+    XmCompletionTarget target,
+    void *result,
+    XmCompletionDestroyProc destroy_result,
+    XmCompletionDeliverProc deliver_proc,
+    XtPointer client_data);
+.sp
+XmCompletionToken XmCompletionTokenCreate(void);
+XmCompletionToken XmCompletionTokenRef(XmCompletionToken token);
+void XmCompletionTokenUnref(XmCompletionToken token);
+void XmCompletionTokenCancel(XmCompletionToken token);
+Boolean XmCompletionTokenIsCancelled(XmCompletionToken token);
+.sp
+XmCompletionTarget XmCompletionTargetCreate(Widget widget);
+XmCompletionTarget XmCompletionTargetRef(XmCompletionTarget target);
+void XmCompletionTargetUnref(XmCompletionTarget target);
+Boolean XmCompletionTargetInvalidate(XmCompletionTarget target);
+Boolean XmCompletionTargetIsAlive(XmCompletionTarget target);
+Widget XmCompletionTargetGetWidget(XmCompletionTarget target);
+.fi
+.SH DESCRIPTION
+The \fBXmCompletionChannel\fP API marshals independently owned worker\-thread
+results onto the owning Xt UI thread via a non\-blocking self\-pipe registered
+with \fBXtAppAddInput\fP(3).
+It does \fBnot\fP make Xt, Xlib, or Motif widgets thread\-safe: all widget,
+display, and Xt calls remain restricted to the owning UI thread.
+.PP
+Normal Motif applications that do not use background threads incur no new
+threading requirement or hidden worker threads.
+.SS Ownership Contract
+When \fBXmCompletionChannelPost\fP() returns \fBXmCOMPLETION_OK\fP, ownership of
+\fIresult\fP transfers to \fIchannel\fP.
+On the owning UI thread, exactly one of the following occurs:
+.IP \(bu 2
+If the channel is open, the optional \fItoken\fP is not cancelled, the optional
+\fItarget\fP widget is still live, and \fIdeliver_proc\fP is non\-NULL,
+\fIdeliver_proc\fP is invoked on the UI thread with ownership of \fIresult\fP.
+.IP \(bu 2
+Otherwise (cancellation, widget retirement, channel shutdown, or a NULL
+\fIdeliver_proc\fP), \fIdestroy_result\fP is invoked on the UI thread if
+non\-NULL and \fIdeliver_proc\fP is skipped.
+.PP
+If \fBXmCompletionChannelPost\fP() returns any status other than
+\fBXmCOMPLETION_OK\fP, ownership of \fIresult\fP remains with the caller and
+\fBlibXm\fP never calls \fIdestroy_result\fP from a worker thread.
+.SS Status Values
+.TP
+\fBXmCOMPLETION_OK\fP (0)
+The operation succeeded (or, for \fBXmCompletionChannelPost\fP(), ownership
+transferred to the channel).
+.TP
+\fBXmCOMPLETION_INVALID_ARGUMENT\fP (1)
+A required pointer was NULL or both \fIdeliver_proc\fP and
+\fIdestroy_result\fP were NULL.
+.TP
+\fBXmCOMPLETION_CLOSED\fP (2)
+The channel has been shut down.
+.TP
+\fBXmCOMPLETION_CANCELLED\fP (3)
+The supplied \fBXmCompletionToken\fP was already cancelled.
+.TP
+\fBXmCOMPLETION_TARGET_DESTROYED\fP (4)
+The supplied \fBXmCompletionTarget\fP widget was already destroyed or
+invalidated.
+.TP
+\fBXmCOMPLETION_NO_MEMORY\fP (5)
+Queue node allocation failed.
+.TP
+\fBXmCOMPLETION_WRONG_THREAD\fP (6)
+A UI\-thread\-only operation (\fBXmCompletionChannelShutdown\fP()) was called
+from a non\-owning thread.
+.TP
+\fBXmCOMPLETION_IO_ERROR\fP (7)
+The internal wakeup descriptor reported an I/O error.
+.SS Shutdown and Widget Retirement
+Always call \fBXmCompletionChannelShutdown\fP() on the owning Xt UI thread
+before calling \fBXtDestroyApplicationContext\fP(3).
+Shutdown removes the \fBXtAppAddInput\fP source, closes the internal wakeup
+descriptors, and discards all queued results via \fIdestroy_result\fP on the UI
+thread.
+Worker threads holding references via \fBXmCompletionChannelRef\fP() may then
+safely observe \fBXmCOMPLETION_CLOSED\fP and release their references via
+\fBXmCompletionChannelUnref\fP() even after the application context is destroyed.
+.PP
+\fBXmCompletionTargetCreate\fP() attaches an \fBXmNdestroyCallback\fP guard to
+a live widget so worker threads can retain a reference\-counted handle without
+ever touching Xt or risking pointer\-reuse (ABA) races after widget destruction.
+.SH SEE ALSO
+\fBXtAppAddInput\fP(3), \fBXtRemoveInput\fP(3), \fBXtDestroyApplicationContext\fP(3).

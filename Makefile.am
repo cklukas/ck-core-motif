@@ -1725,4 +1725,8 @@ EXTRA_DIST += tests/automated/check-extra-dist.py \
               tests/automated/additive-widgets.uil \
               tests/automated/check-uil-additive-widgets.c \
               tests/automated/run-uil-additive-widgets.py \
-              tests/automated/check-additive-man3-pages.py
+              tests/automated/check-additive-man3-pages.py \
+              docs/ui-thread-completion.md \
+              tests/automated/check-ui-completion.c \
+              tests/automated/run-ui-completion.py \
+              tests/automated/check-ui-completion-contract.py
