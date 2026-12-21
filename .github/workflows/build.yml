@@ -756,3 +756,59 @@ jobs:
             ${{ runner.temp }}/macos-motif/build/config.log
           if-no-files-found: warn
           retention-days: 14
+
+  distcheck:
+    name: Source distribution (make distcheck)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake bison build-essential flex gcc-14 g++-14 \
+            libatspi2.0-dev libdbus-1-dev libfontconfig-dev libfreetype-dev \
+            libharfbuzz-dev libicu-dev libjpeg-dev libpixman-1-dev libpng-dev \
+            librsvg2-dev libtool libwayland-dev libx11-dev libxcursor-dev \
+            libxext-dev libxfixes-dev libxft-dev libxinerama-dev \
+            libxkbcommon-dev libxmu-dev libxpm-dev libxrandr-dev \
+            libxrender-dev libxt-dev m4 pkg-config python3 wayland-protocols \
+            xbitmaps
+      - name: Run clean VPATH make distcheck with hardened demos
+        run: |
+          set -eu
+          work="$RUNNER_TEMP/motif-distcheck"
+          logs="$work/logs"
+          mkdir -p "$work/build" "$work/tmp" "$logs"
+          export TMPDIR="$work/tmp"
+          autoreconf -fi > "$logs/autogen.log" 2>&1
+          cd "$work/build"
+          if ! "$GITHUB_WORKSPACE/configure" \
+            CC=gcc-14 CXX=g++-14 \
+            --disable-static --enable-demos --enable-xft --enable-unicode-text \
+            --enable-atspi --enable-svg --enable-xlibre-dpi --enable-cxx-support \
+            --enable-hardening \
+            CFLAGS='-std=c23 -O2 -g0' CXXFLAGS='-O2 -g0' > "$logs/configure.log" 2>&1; then
+            tail -n 200 config.log
+            exit 1
+          fi
+          if ! make -j6 distcheck \
+            DISTCHECK_CONFIGURE_FLAGS="CC=gcc-14 CXX=g++-14 --disable-static --enable-demos --enable-xft --enable-unicode-text --enable-atspi --enable-svg --enable-xlibre-dpi --enable-cxx-support --enable-hardening CFLAGS='-std=c23 -O2 -g0' CXXFLAGS='-O2 -g0'" \
+            > "$logs/distcheck.log" 2>&1; then
+            tail -n 300 "$logs/distcheck.log"
+            exit 1
+          fi
+          test -s "$work/build/motif-2.4.0.tar.gz"
+          sha256sum "$work/build/motif-2.4.0.tar.gz"
+          tail -n 20 "$logs/distcheck.log"
+      - name: Upload the failure logs
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: distcheck-logs
+          path: |
+            ${{ runner.temp }}/motif-distcheck/logs
+            ${{ runner.temp }}/motif-distcheck/build/config.log
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,3 +1,11 @@
+- `.github/workflows/build.yml`, `docs/ci.md`, `docs/status.md`, `RELEASE`:
+  - Add a `distcheck` CI job (`Source distribution (make distcheck)`) running
+    out-of-tree `make -j6 distcheck` with `--enable-demos --enable-hardening`
+    (`-std=c23`, GCC 14) to continuously verify `motif-2.4.0.tar.gz` VPATH
+    packaging and C23 demo hardening.
+  - Refresh `docs/status.md`, `docs/ci.md`, and `RELEASE` for the formal
+    CK Core Motif 2.4.0 (ABI 9) release (`v2.4.0`), recording the complete
+    WP-00–WP-50 cohort and live 16/16 CI receipts.
 - `lib/Xm/Completion.c`, `tests/automated/check-ui-completion.c`,
   `tests/automated/run-ui-completion.py`:
   - Fix a `XmCompletionChannelUnref()` mutex-destruction race in

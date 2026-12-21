@@ -92,9 +92,10 @@ The `sanitized-prefix` job runs on `arm64` (`ubuntu-24.04-arm`) and `x86_64`
 isolated sanitized prefix and exercises the 5 Clang ASan+UBSan parser-bounds
 suites (`run-xmstring-stream-bounds.py`, `run-resconvert-list-bounds.py`,
 `run-mrm-literal-bounds.py`, `run-mrm-icon-bounds.py`,
-`run-mrm-value-bounds.py`), `run-wsm-wire-validation.py`, and 42 installed
+`run-mrm-value-bounds.py`), `run-wsm-wire-validation.py`, and 44 installed
 ASan+UBSan suites covering accessibility, DnD/clipboard, dialog icon precedence,
-`XmToolbar`, additive widgets/models, modern layout managers, and core widget
+`XmToolbar`, `XmHeaderBar`, additive widgets/models, modern layout managers,
+WML/UIL additive instantiation, WP-14 `<Xm/Completion.h>`, and core widget
 regressions (`UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`,
 `ASAN_OPTIONS=halt_on_error=1:detect_leaks=0` for X11/Fontconfig/Xt external
 exit allocations).
@@ -123,9 +124,10 @@ The `tsan-prefix` job runs inside a `debian:trixie` container on `arm64` and
 TSan-instrumented installed-prefix runs of `toolbar`, `labeled-scale`,
 `header-bar`, `tree-view-lazy`, `data-grid-virtual`, `stack-layout`,
 `flex-layout`, `grid-layout`, `overlay-layout`, `split-layout`, `dock-layout`,
-and `widget-regressions` (with `halt_on_error=1:second_deadlock_stack=1` and a
-targeted `deadlock:libdbus-1.so` suppression for upstream `libdbus-1` internal
-teardown mutex order).
+`uil-additive-widgets`, `ui-completion`, and `widget-regressions` (with
+`halt_on_error=1:second_deadlock_stack=1` and a targeted
+`deadlock:libdbus-1.so` suppression for upstream `libdbus-1` internal teardown
+mutex order).
 
 ## macOS / XQuartz build and test
 
@@ -137,7 +139,19 @@ Core Motif with `--enable-xft --enable-unicode-text --enable-svg
 `tests/automated/run-modern-c-portability.py` alongside the installed-prefix
 Xvfb suites (`toolbar`, `header-bar`, `labeled-scale`, `tree-view-lazy`,
 `data-grid-virtual`, `stack-layout`, `flex-layout`, `grid-layout`,
-`overlay-layout`, `split-layout`, and `dock-layout`).
+`overlay-layout`, `split-layout`, `dock-layout`, `uil-additive-widgets`, and
+`ui-completion`).
+
+## Source distribution (`make distcheck`)
+
+The `distcheck` job runs on `ubuntu-24.04` with GCC 14 and configures an
+out-of-tree build with `--disable-static --enable-demos --enable-xft
+--enable-unicode-text --enable-atspi --enable-svg --enable-xlibre-dpi
+--enable-cxx-support --enable-hardening` (`-std=c23 -O2 -g0`), then runs
+`make -j6 distcheck` with matching `DISTCHECK_CONFIGURE_FLAGS`. This gates both
+source tarball packaging (`motif-2.4.0.tar.gz`, VPATH build, install/uninstall,
+and distclean completeness) and strict C23 hardening of the full optional
+`demos/` tree on every push.
 
 ## Fuzz corpus replay
 

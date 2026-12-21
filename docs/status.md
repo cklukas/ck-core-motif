@@ -4,6 +4,58 @@ The current ABI 9 appearance cohort is documented in
 [modern integration qualification](modern-integration-qualification.md).
 The dated ABI 8 results below are historical and do not qualify ABI 9 binaries.
 
+## CK Core Motif 2.4.0 (ABI 9) release qualification
+
+All work packages in `modernization_plan.md` (**WP-00 through WP-50**,
+including the reopened WP-14, WP-18, WP-25, WP-28, WP-29–WP-33, and WP-40
+tracks) are implemented and qualified on native ABI epoch **9**
+(`libXm.so.9.0.0`, `libMrm.so.9.0.0`, `libUil.so.9.0.0` on ELF;
+`libXm.9.dylib` on macOS):
+
+- **Additive controls, data views, and modern layout managers (2026-12-20–21)**:
+  Adds `XmLabeledScale` (WP-18), `XmHeaderBar` (WP-40, with overflow popup
+  lifecycle parity and `SetValuesAlmost` stretched-layout preservation), lazy
+  `XmTreeView` providers (WP-25), virtualized `XmDataGrid` providers (WP-28),
+  and six opt-in layout managers (`XmStackLayout`, `XmFlexLayout` /
+  `XmCreateFlowLayout`, `XmGridLayout`, `XmOverlayLayout`, `XmSplitLayout`, and
+  `XmDockLayout`; WP-29–WP-33), all integrated into `ckmotif-gallery` (113
+  public classes), WML/UIL/Mrm (`tools/wml/motif.wml`, `lib/Mrm/`), and
+  installed `man3` manual pages (`doc/man/man3/`).
+- **UI-thread completion marshalling (WP-14, 2026-12-21)**: Adds optional
+  `<Xm/Completion.h>` (`lib/Xm/Completion.c`, 19 exported ABI 9 symbols,
+  `XmCompletionChannel(3)`, [UI-thread completion marshalling](ui-thread-completion.md))
+  providing per-context `XmCompletionChannel`, thread-safe `XmCompletionToken`,
+  and `XmCompletionTarget` widget-retirement guards with zero new threading
+  requirements for single-threaded Motif clients, validated across GCC-14,
+  Clang-19, ASan+UBSan, ThreadSanitizer, and macOS/XQuartz (`3,792` checks in
+  `run-ui-completion.py`).
+- **Hardening, packaging, and source-contract ratchet (2026-12-20–21)**:
+  Hardens the entire optional `demos/` tree cleanly under C23
+  `--enable-demos --enable-hardening` (GCC 14 and Clang), fixes `XmToolbar`
+  overflow popup ASan bounds and `mwm` `WmResource.c` font-list logging UB,
+  restores 100% green zero-argument `check-*.py` source-contract guards
+  (`4,234` passed, `0` failed), and verifies clean VPATH `make distcheck`
+  tarball generation (`motif-2.4.0.tar.gz`, gated in `.github/workflows/build.yml`).
+- **Live multi-platform CI receipts**:
+  - `ck-core-motif` `Build` run `50761208613` on commit
+    `2ac2143bdeb2e71930f6832f9a75ffc9d1a8552b` passed **16/16** jobs across
+    `ubuntu-24.04` / `ubuntu-24.04-arm` (GCC 14 and Clang 19, `267 passed, 0
+    failed` per main leg plus gallery and WP-09 sanitized C++), core-font /
+    non-SVG (`arm64` + `x86_64`), ASan+UBSan installed-prefix (`arm64` +
+    `x86_64`), Debian 13 ThreadSanitizer (`arm64` + `x86_64`), Debian 13 native
+    Wayland / SIMD renderer / 2-CRTC multihead (`arm64` + `x86_64`), libFuzzer
+    corpus replay (`arm64` + `x86_64`), `macOS / XQuartz (arm64, Clang)`, and
+    `Source-contract guards`.
+  - `Documentation` run `50752936206` and local strict `ckdocs build` passed
+    (`320` pages, `269` assets, zero warnings).
+  - Downstream `ck-core-cde` `Build` run `50765216410` (5/5 jobs: Linux ARM64
+    C23 GCC/Clang, ASan+UBSan GCC/Clang, Fuzz corpus replay) and
+    `Documentation` run `50765216409` passed pinned to `2ac2143bdeb2e71930f6832f9a75ffc9d1a8552b`.
+- **Remaining external hardware/desktop boundaries**: Live physical
+  multi-monitor XLibre 25.1 server reflow, live Fcitx5 candidate-window
+  placement, and non-Orca screen readers require external physical desktop
+  environments outside headless CI runners.
+
 The WP-06/WP-07/WP-09 automated qualification and `x86_64` CI matrix increment
 (2026-12-19) adds `XmACCESSIBLE_DIALOG` (`16`), `XtNtitle`-backed shell naming,
 and `Window:Activate`/`Deactivate` notifications for `XmDialogShell` in
