@@ -859,6 +859,66 @@ int main(int argc, char **argv)
         XmStringFree(lt);
     }
 
+    /* Stretched XmHeaderBar inside XmStackLayout: updating subtitle/title must
+     * keep trailing controls aligned to the stretched width instead of laying
+     * them out at the rejected natural width. */
+    {
+        Widget stack = XmVaCreateManagedStackLayout(
+            board, (char *)"stretchStack",
+            XmNorientation, XmVERTICAL,
+            XmNspacing, 0,
+            XmNmarginWidth, 0,
+            XmNmarginHeight, 0,
+            XmNstackCrossAlignment, XmSTACK_CROSS_STRETCH,
+            XmNx, 0, XmNy, 320,
+            XmNwidth, 520, XmNheight, 120,
+            NULL);
+        XmString st_title = XmStringCreateLocalized((char *)"Magnifier");
+        XmString st_sub1 = XmStringCreateLocalized((char *)"150% (Active)");
+        XmString st_sub2 = XmStringCreateLocalized((char *)"100% (Normal)");
+        Widget shb = XmVaCreateManagedHeaderBar(
+            stack, (char *)"stretchHeader",
+            XmNheaderBarTitle, st_title,
+            XmNheaderBarSubtitle, st_sub1,
+            XmNheaderBarTitleAlignment, XmHEADER_BAR_TITLE_BEGINNING,
+            XmNmarginWidth, 12,
+            XmNmarginHeight, 8,
+            NULL);
+        Widget s_reset = XtVaCreateManagedWidget(
+            "stretchReset", xmPushButtonWidgetClass, shb,
+            XmNheaderBarSlot, XmHEADER_BAR_SLOT_TRAILING,
+            NULL);
+        Widget s_close = XtVaCreateManagedWidget(
+            "stretchClose", xmPushButtonWidgetClass, shb,
+            XmNheaderBarSlot, XmHEADER_BAR_SLOT_TRAILING,
+            NULL);
+        Position close_x_before = 0, close_x_after = 0;
+        Dimension close_w = 0, shb_w = 0;
+
+        pump(app, dpy);
+        XtVaGetValues(shb, XmNwidth, &shb_w, NULL);
+        XtVaGetValues(s_close, XmNx, &close_x_before, XmNwidth, &close_w, NULL);
+        CHECK(shb_w == 520);
+        CHECK((int)close_x_before + (int)close_w >= 500);
+
+        /* Trigger SetValues on subtitle while automatic_width is True and
+         * parent XmStackLayout keeps the stretched 520 px width. */
+        XtVaSetValues(shb, XmNheaderBarSubtitle, st_sub2, NULL);
+        pump(app, dpy);
+        XtVaGetValues(shb, XmNwidth, &shb_w, NULL);
+        XtVaGetValues(s_close, XmNx, &close_x_after, XmNwidth, &close_w, NULL);
+        CHECK(shb_w == 520);
+        CHECK(close_x_after == close_x_before);
+        CHECK((int)close_x_after + (int)close_w >= 500);
+
+        (void)s_reset;
+        XmStringFree(st_title);
+        XmStringFree(st_sub1);
+        XmStringFree(st_sub2);
+        XtDestroyWidget(stack);
+        pump(app, dpy);
+    }
+
     {
         Display *display = XtDisplay(shell);
         XtDestroyWidget(shell);

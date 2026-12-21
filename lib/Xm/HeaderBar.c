@@ -29,6 +29,8 @@ static void Resize(Widget);
 static void Redisplay(Widget, XEvent *, Region);
 static void ChangeManaged(Widget);
 static Boolean SetValues(Widget, Widget, Widget, ArgList, Cardinal *);
+static void SetValuesAlmost(Widget, Widget, XtWidgetGeometry *,
+                            XtWidgetGeometry *);
 static XtGeometryResult GeometryManager(Widget, XtWidgetGeometry *,
                                         XtWidgetGeometry *);
 static XtGeometryResult QueryGeometry(Widget, XtWidgetGeometry *,
@@ -172,7 +174,7 @@ externaldef(xmheaderbarclassrec) XmHeaderBarClassRec xmHeaderBarClassRec = {
      .resize = Resize,
      .expose = Redisplay,
      .set_values = SetValues,
-     .set_values_almost = XtInheritSetValuesAlmost,
+     .set_values_almost = SetValuesAlmost,
      .version = XtVersion,
      .tm_table = XtInheritTranslations,
      .query_geometry = QueryGeometry},
@@ -1459,8 +1461,30 @@ static Boolean SetValues(Widget old_widget, Widget request, Widget widget,
         hb->core.width = width;
     if (hb->header_bar.automatic_height)
         hb->core.height = height;
-    Resize(widget);
+    if (hb->core.width == old->core.width &&
+        hb->core.height == old->core.height)
+        Resize(widget);
     return redraw;
+}
+
+static void SetValuesAlmost(Widget old_widget, Widget widget,
+                            XtWidgetGeometry *request,
+                            XtWidgetGeometry *reply)
+{
+    (void)old_widget;
+    if (reply->request_mode == 0) {
+        request->request_mode = 0;
+        Resize(widget);
+        return;
+    }
+    *request = *reply;
+    if (((request->request_mode & CWWidth) == 0 ||
+         request->width == widget->core.width) &&
+        ((request->request_mode & CWHeight) == 0 ||
+         request->height == widget->core.height)) {
+        request->request_mode = 0;
+        Resize(widget);
+    }
 }
 
 static XtGeometryResult QueryGeometry(Widget widget, XtWidgetGeometry *request,

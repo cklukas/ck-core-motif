@@ -1,3 +1,9 @@
+- `lib/Xm/HeaderBar.c`, `tests/automated/check-header-bar.c`:
+  - Implement `SetValuesAlmost` and avoid calling `Resize()` inside `SetValues()`
+    on un-negotiated `automatic_width`/`automatic_height` changes before Xt
+    completes geometry negotiation with the parent. Fixes stretched
+    `XmHeaderBar` children (e.g. inside `XmStackLayout`) losing right-alignment
+    when `XmNheaderBarTitle` or `XmNheaderBarSubtitle` is updated dynamically.
 - `lib/Xm/Completion.h`, `lib/Xm/Completion.c`, `lib/Xm/XmAll.h`,
   `lib/Xm/Makefile.am`, `lib/Xm/libXm.elist`, `configure.ac`,
   `doc/man/man3/XmCompletionChannel.3`, `doc/man/man3/Makefile.am`,
