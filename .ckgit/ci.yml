@@ -2,10 +2,11 @@ version: 1
 runs_on: primary
 on:
   branches: [master]
+  tags: [v*]
 sisters:
   - name: ck-git-hosting
-    # ckdocs v0.10.1
-    ref: 7e3ee5eb57a2cef2e07f9e9fe5c4e2822502d322
+    # ckdocs v0.11.0
+    ref: fbe21b49d6c5d5afebffa3d3de745351e07c6b5e
 jobs:
   - name: documentation
     steps:
@@ -18,7 +19,7 @@ jobs:
         script: |
           test -n "$TMPDIR"
           test -n "$CKGIT_SISTER_CK_GIT_HOSTING"
-          run_id="$(git rev-parse HEAD)"
+          run_id="$(git rev-parse HEAD 2>/dev/null || printf '%s' "${CKGIT_COMMIT:-unknown}")"
           rm -rf "$TMPDIR/motif-docs-$run_id" public
           python3 scripts/build-docs.py \
             --tool-source "$CKGIT_SISTER_CK_GIT_HOSTING" \
@@ -35,8 +36,61 @@ jobs:
       - name: replay-fuzz-corpora
         script: |
           test -n "$TMPDIR"
-          run_id="$(git rev-parse HEAD)"
+          run_id="$(git rev-parse HEAD 2>/dev/null || printf '%s' "${CKGIT_COMMIT:-unknown}")"
           CLANG=clang-19 python3 tests/fuzz/run-fuzz.py --all --replay \
             --scratch "$TMPDIR/motif-fuzz-replay-$run_id"
+  - name: release-packages
+    steps:
+      - name: package-release-tarball
+        script: |
+          set -eu
+          test -n "$TMPDIR"
+          rm -rf release-packages
+          mkdir -p release-packages
+          case "${CKGIT_REF:-}" in
+            refs/tags/*)
+              tag="${CKGIT_REF#refs/tags/}"
+              version="$(sed -n 's/^CKMOTIF_VERSION=//p' configure.ac | head -n 1)"
+              if [ -z "$version" ] || [ "$tag" != "v$version" ]; then
+                echo "release-packages: tag $tag does not match configure.ac CKMOTIF_VERSION=$version" >&2
+                exit 1
+              fi
+              run_id="$(git rev-parse HEAD 2>/dev/null || printf '%s' "${CKGIT_COMMIT:-unknown}")"
+              work="$TMPDIR/motif-release-$run_id"
+              rm -rf "$work"
+              mkdir -p "$work/build"
+              autoreconf -fi
+              (
+                cd "$work/build"
+                "$OLDPWD/configure" --disable-static --enable-xft --enable-unicode-text \
+                  --enable-atspi --enable-svg --enable-xlibre-dpi --enable-cxx-support \
+                  --enable-hardening
+                make -j4 dist
+              )
+              tarball="$work/build/motif-$version.tar.gz"
+              test -s "$tarball"
+              cp "$tarball" "release-packages/motif-$version.tar.gz"
+              cp RELEASE "release-packages/RELEASE"
+              (
+                cd release-packages
+                sha256sum "motif-$version.tar.gz" RELEASE > SHA256SUMS
+              )
+              {
+                printf 'tag=%s\n' "$tag"
+                printf 'version=%s\n' "$version"
+                printf 'commit=%s\n' "$run_id"
+                printf 'packaged_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              } > release-packages/release-metadata.txt
+              rm -rf "$work"
+              ;;
+            *)
+              printf 'non-tag ref (%s); release source archive is packaged on v* tags\n' \
+                "${CKGIT_REF:-branch}" > release-packages/skipped.txt
+              ;;
+          esac
+    artifacts:
+      # Not "release": that name is reserved for the tag build's release.ini record.
+      name: source-dist
+      paths: [release-packages]
 pages:
   path: public

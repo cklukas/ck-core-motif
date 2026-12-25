@@ -4,7 +4,11 @@ The workflow `.github/workflows/build.yml` runs on every push to `master`, on
 pull requests and on request (`workflow_dispatch`). Pushes that change only the
 documentation inputs do not start it; the [documentation
 workflow](build.md#hosted-documentation-workflow) handles those. The rpi4
-(`ckgit`) pipeline in `.ckgit/ci.yml` runs the fuzz corpus replay too.
+(`ckgit`) pipeline in `.ckgit/ci.yml` pins `ckdocs` `v0.11.0`
+(`fbe21b49d6c5d5afebffa3d3de745351e07c6b5e`, matching `.github/workflows/pages.yml`
+and `scripts/build-docs.py`), runs the 13-target fuzz corpus replay, and triggers
+a `release-packages` (`source-dist` artifact) tarball packaging step on `v*`
+version tags matching `CKMOTIF_VERSION` in `configure.ac`.
 
 ## Source-contract guards
 

@@ -1,3 +1,13 @@
+- `.ckgit/ci.yml`, `.github/workflows/pages.yml`, `scripts/build-docs.py`,
+  `docs/ci.md`:
+  - Advance the pinned `ckdocs` revision from `v0.10.1` (`7e3ee5eb`) to
+    `v0.11.0` (`fbe21b49d6c5d5afebffa3d3de745351e07c6b5e`, tree
+    `fd42fa1ada7f563b34d55231e5535e422f340aab`) across `.ckgit/ci.yml`,
+    `.github/workflows/pages.yml`, and `scripts/build-docs.py`.
+  - Add `tags: [v*]` and a tag-triggered `release-packages` job (`source-dist`
+    artifact) to `.ckgit/ci.yml` that verifies the pushed tag matches
+    `CKMOTIF_VERSION` in `configure.ac` and packages `motif-<version>.tar.gz`,
+    `RELEASE`, `SHA256SUMS`, and `release-metadata.txt`.
 - `tests/fuzz/fuzz-transfer-payloads.c`, `tests/fuzz/fuzz-svg-loader.c`,
   `tests/fuzz/run-fuzz.py`, `tests/fuzz/make-seeds.py`, `tests/fuzz/README`,
   `tests/fuzz/corpus/transfer-payloads/`, `tests/fuzz/corpus/svg-loader/`,

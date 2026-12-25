@@ -12,9 +12,9 @@ import subprocess
 import sys
 import time
 
-TOOL_COMMIT = "7e3ee5eb57a2cef2e07f9e9fe5c4e2822502d322"
-TOOL_VERSION = "0.10.1"
-TOOL_TREE = "f76ef400c83157f842316806c681f73828f5ba01"
+TOOL_COMMIT = "fbe21b49d6c5d5afebffa3d3de745351e07c6b5e"
+TOOL_VERSION = "0.11.0"
+TOOL_TREE = "fd42fa1ada7f563b34d55231e5535e422f340aab"
 
 
 def digest(path):
