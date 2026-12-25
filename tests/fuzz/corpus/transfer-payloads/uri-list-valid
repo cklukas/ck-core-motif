@@ -1,0 +1,4 @@
+# comment line
+file:///tmp/hello%20world.txt
+file://localhost/var/data/file%2Fname.png
+https://example.invalid/item

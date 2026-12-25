@@ -22,6 +22,8 @@ expected_targets = (
     "image-cache",
     "mrm-uid",
     "mwm-parsers",
+    "svg-loader",
+    "transfer-payloads",
     "uil-grammar",
     "uil-wmd",
     "wayland-x11-server",
@@ -57,6 +59,8 @@ for new_target in (
     "xmstring-ct",
     "image-cache",
     "uil-grammar",
+    "transfer-payloads",
+    "svg-loader",
 ):
     assert f'write("{new_target}"' in make_seeds, f"{new_target} missing from make-seeds.py"
 

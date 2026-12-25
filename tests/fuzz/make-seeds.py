@@ -368,4 +368,61 @@ write("uil-grammar", "empty-source", b"")
 write("uil-grammar", "control-char-diag", b"\x01")
 
 
+# ---- WP-50 URI-list and PNG transfer payload validators -----------------------
+
+def png_chunk(tag: bytes, data: bytes) -> bytes:
+    import zlib
+    crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+
+
+VALID_PNG_1X1 = (
+    b"\x89PNG\r\n\x1a\n"
+    + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+    + png_chunk(b"IDAT", b"\x08\xd7c\xf8\xcf\xc0\x00\x00\x03\x01\x01\x00")
+    + png_chunk(b"IEND", b"")
+)
+
+write("transfer-payloads", "uri-list-valid",
+      b"# comment line\r\n"
+      b"file:///tmp/hello%20world.txt\r\n"
+      b"file://localhost/var/data/file%2Fname.png\r\n"
+      b"https://example.invalid/item\r\n")
+write("transfer-payloads", "uri-list-comments-only",
+      b"# only comments\r\n\r\n# nothing else\n")
+write("transfer-payloads", "uri-list-bad-escape",
+      b"file:///tmp/bad%ZZescape\r\nfile:///tmp/nul%00byte\r\n")
+write("transfer-payloads", "uri-list-embedded-nul",
+      b"file:///a\x00file:///b\r\n")
+write("transfer-payloads", "png-valid-1x1", VALID_PNG_1X1)
+write("transfer-payloads", "png-truncated", VALID_PNG_1X1[:24])
+write("transfer-payloads", "png-bad-iend-len",
+      b"\x89PNG\r\n\x1a\n"
+      + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 6, 0, 0, 0))
+      + png_chunk(b"IEND", b"junk"))
+
+
+# ---- WP-05 bounded SVG loader -------------------------------------------------
+
+write("svg-loader", "rect-1x-rgb24",
+      bytes([0x00]) +
+      b'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">'
+      b'<rect width="16" height="16" fill="#336699"/></svg>')
+write("svg-loader", "circle-2x-rgb565",
+      bytes([0x09]) +
+      b'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">'
+      b'<circle cx="12" cy="12" r="10" fill="#cc4422"/></svg>')
+write("svg-loader", "pseudocolor-reject",
+      bytes([0x10]) +
+      b'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><path d="M0 0 L8 8"/></svg>')
+write("svg-loader", "bad-scale-nan",
+      bytes([0x06]) +
+      b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>')
+write("svg-loader", "builtin-and-file-mode",
+      bytes([0x60]) + b"xm_information")
+write("svg-loader", "malformed-xml",
+      bytes([0x00]) + b"<svg width='10' height='10'><unclosed")
+
+
+
 

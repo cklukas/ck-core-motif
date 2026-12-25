@@ -1654,6 +1654,10 @@ EXTRA_DIST += tests/automated/check-mrm-value-bounds.c \
               tests/fuzz/fuzz-xpm-image.c \
               tests/fuzz/fuzz-mwm-parsers.c \
               tests/fuzz/fuzz-uil-wmd.c \
+              tests/fuzz/fuzz-transfer-payloads.c \
+              tests/fuzz/fuzz-svg-loader.c \
+              tests/fuzz/corpus/transfer-payloads \
+              tests/fuzz/corpus/svg-loader \
               tests/automated/check-xrm-appearance-startup.c \
               tests/automated/run-xrm-appearance-startup.py \
               tests/automated/check-xrm-appearance-startup-wp45.py \

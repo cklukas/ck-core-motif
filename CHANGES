@@ -1,3 +1,16 @@
+- `tests/fuzz/fuzz-transfer-payloads.c`, `tests/fuzz/fuzz-svg-loader.c`,
+  `tests/fuzz/run-fuzz.py`, `tests/fuzz/make-seeds.py`, `tests/fuzz/README`,
+  `tests/fuzz/corpus/transfer-payloads/`, `tests/fuzz/corpus/svg-loader/`,
+  `tests/automated/check-fuzz-targets-wp44.py`, `Makefile.am`,
+  `.github/workflows/build.yml`, `docs/hardening.md`:
+  - Add dedicated libFuzzer harnesses and seed corpora for the WP-50
+    URI-list/PNG validators (`transfer-payloads`: `XmeParseUriList`,
+    `XmeFreeUriList`, `XmeFormatUriList`, `XmeUriToLocalPath`,
+    `XmeValidatePngData` in `lib/Xm/Transfer.c`) and the WP-05 bounded SVG
+    loader (`svg-loader`: `lib/Xm/Svg.c` with `librsvg-2.0` / `cairo` and
+    headless `Screen`/`Visual` conversion), expanding `run-fuzz.py --all
+    --replay` from 11 to 13 targets and installing `librsvg2-dev` in the
+    GitHub Actions `fuzz-replay` job.
 - `cpp/ckmotif++/motif_support.hpp`, `tests/cpp/support_lifecycle.cpp`,
   `tests/automated/run-cpp-support-prototype.py`,
   `docs/ui-thread-completion.md`:

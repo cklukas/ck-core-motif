@@ -112,12 +112,13 @@ Seeds
 tests/fuzz/corpus/NAME holds small valid inputs and regression inputs per target.
 
   - editres-wire, xmstring-stream, xmstring-ct, xm-converters, xpm-image,
-    image-cache, mwm-parsers, uil-wmd, uil-grammar, wayland-x11-server:
+    image-cache, mwm-parsers, uil-wmd, uil-grammar, wayland-x11-server,
+    transfer-payloads, svg-loader:
     make-seeds.py writes them (requests built byte by byte from the
     protocol, compound string streams, ISO-2022 Compound Text sequences, one
     string per converter, XPM1/2/3 buffers, XBM bitmaps and symbolic-color XPM
-    icons, WSM wire messages and .mwmrc lines, binary .wmd databases, and .uil
-    modules).
+    icons, WSM wire messages and .mwmrc lines, binary .wmd databases, .uil
+    modules, XDND text/uri-list and PNG payloads, and SVG documents).
   - mrm-uid: the seeds are UID files written by the resource manager's own
     writer, with mrm-make-seeds.c, so they are valid for the revision under
     test.  A UID file is made of 4096-byte records, more than libFuzzer may
@@ -187,6 +188,13 @@ Targets
                    compiled unchanged): connection setup handshake, BIG-REQUESTS
                    framing, core X11 requests, and RENDER, SHAPE, XFIXES, RANDR,
                    XINERAMA, and XC-MISC extensions.
+  transfer-payloads
+                   WP-50 XDND/clipboard URI-list parser, file:// local-path
+                   decoder, URI-list round-trip formatter, and PNG signature /
+                   IHDR / chunk validator (lib/Xm/Transfer.c).
+  svg-loader       WP-05 bounded SVG rasterization loader via librsvg-2.0 and
+                   cairo with headless TrueColor/DirectColor/PseudoColor
+                   Screen/Visual conversion (lib/Xm/Svg.c, compiled unchanged).
 
 The check programs in tests/automated (run-xmstring-stream-bounds.py,
 run-resconvert-list-bounds.py, run-mrm-literal-bounds.py) build the same

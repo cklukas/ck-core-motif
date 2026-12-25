@@ -883,6 +883,49 @@ def build_uil_grammar(wt, scratch, clang, recover_ub):
     return binary
 
 
+def extract_transfer_payloads(wt):
+    src = "Transfer.c"
+    text = (wt / "lib/Xm" / src).read_text()
+    prod = defines(text, ["XM_URI_LIST_MAX_BYTES", "XM_URI_LIST_MAX_COUNT", "XM_PNG_MAX_DIMENSION"], src)
+    prod += functions(text, [
+        "xm_hex_nibble",
+        "XmeParseUriList",
+        "XmeFreeUriList",
+        "XmeFormatUriList",
+        "XmeUriToLocalPath",
+        "xm_read_be32",
+        "XmeValidatePngData",
+    ], src)
+    return {"types.h": "/* unused */\n", "production.h": prod}, {"link": [*x_link_flags()]}
+
+
+def build_svg_loader(wt, scratch, clang, recover_ub):
+    """Compile the real lib/Xm/Svg.c rasterizer unchanged against librsvg-2.0
+    and cairo with a headless X11 Screen/Visual stand-in."""
+    gendir = scratch / "build" / "svg-loader"
+    gendir.mkdir(parents=True, exist_ok=True)
+    prepare_includes(wt, scratch, clang)
+    rsvg_cf = pkg_config("--cflags", "librsvg-2.0", "cairo")
+    rsvg_lf = pkg_config("--libs", "librsvg-2.0", "cairo")
+    if not rsvg_cf or not rsvg_lf:
+        sys.exit("librsvg-2.0 and cairo development files not found (pkg-config librsvg-2.0 cairo)")
+    binary = gendir / ("fuzz-svg-loader-recover" if recover_ub else "fuzz-svg-loader")
+    cmd = [
+        clang,
+        *fuzzer_sanitize_flags(recover_ub),
+        *cflags_common(scratch),
+        "-I", str(wt / "lib/Xm"),
+        *rsvg_cf,
+        "-o", str(binary),
+        str(HERE / "fuzz-svg-loader.c"),
+        *rsvg_lf,
+        *x_link_flags(),
+        "-lm",
+    ]
+    sh(cmd)
+    return binary
+
+
 TARGETS = {
     "xmstring-stream": ("XmString external format: XmCvtByteStreamToXmString with the ASN.1 length and component "
                         "readers, then walk, copy, concatenate and write back (lib/Xm/XmString.c, compiled unchanged)",
@@ -914,6 +957,11 @@ TARGETS = {
     "wayland-x11-server": ("native Wayland backend X11r11 & XRender wire protocol server: handshake, BIG-REQUESTS, "
                            "core opcodes, RENDER, SHAPE, XFIXES, RANDR, XINERAMA (lib/Xm/WaylandX11Server.c, "
                            "lib/Xm/WaylandRender.c, compiled unchanged)", build_wayland_x11_server),
+    "transfer-payloads": ("WP-50 XDND/clipboard text/uri-list parser, file:// local-path decoder, formatter, and "
+                          "PNG payload validator (lib/Xm/Transfer.c)",
+                          build_extracted("transfer-payloads", extract_transfer_payloads)),
+    "svg-loader": ("WP-05 bounded SVG rasterization loader via librsvg/cairo and headless XImage conversion "
+                   "(lib/Xm/Svg.c, compiled unchanged)", build_svg_loader),
 }
 
 
