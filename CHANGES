@@ -1,3 +1,16 @@
+- `cpp/ckmotif++/motif_support.hpp`, `tests/cpp/support_lifecycle.cpp`,
+  `tests/automated/run-cpp-support-prototype.py`,
+  `docs/ui-thread-completion.md`:
+  - Add C++17 RAII wrappers for WP-14 `<Xm/Completion.h>` in
+    `motif_support.hpp`: `motif::completion_token`, `motif::completion_target`,
+    and `motif::completion_channel` with typed `post<T>()` (move-only payload
+    support, token/target overloads, `(widget_ref, T&&)` / `(T&&)` delivery
+    dispatch, exception barrier with `error_sink`, and leak-free atomic
+    ownership transfer).
+  - Extend `tests/cpp/support_lifecycle.cpp` and `run-cpp-support-prototype.py`
+    to verify worker-thread posting, cancellation disposal on the UI thread,
+    widget target retirement, exception-barrier forwarding, and post-shutdown
+    cleanup under normal and ASan+UBSan+LSan builds.
 - `ckmotif-9.pc.in`, `ckmotif-mrm-9.pc.in`, `ckmotif-uil-9.pc.in`,
   `configure.ac`, `Makefile.am`, `docs/build.md`,
   `tests/automated/check-c-pkgconfig-install.py`,

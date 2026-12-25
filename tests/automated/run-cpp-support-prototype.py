@@ -62,7 +62,7 @@ def run(name, command):
 
 
 try:
-    flags = ["-std=c++17", "-Wall", "-Wextra", "-Wpedantic", "-Werror",
+    flags = ["-std=c++17", "-pthread", "-Wall", "-Wextra", "-Wpedantic", "-Werror",
              "-O2", "-g", "-I" + str(prefix / "include"),
              "-L" + str(prefix / "lib"),
              "-Wl,-rpath," + str(prefix / "lib")]

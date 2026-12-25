@@ -11,12 +11,15 @@
 
 #include <X11/Intrinsic.h>
 #include <X11/StringDefs.h>
+#include <Xm/Completion.h>
 #include <Xm/Xm.h>
 
 #include <cstddef>
 #include <exception>
 #include <functional>
 #include <limits>
+#include <memory>
+#include <new>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -292,6 +295,409 @@ private:
     }
 
     state *state_ = nullptr;
+};
+
+/* Thread-safe, reference-counted RAII wrapper for XmCompletionToken (WP-14). */
+class completion_token {
+public:
+    completion_token() noexcept = default;
+
+    static completion_token create()
+    {
+        XmCompletionToken raw = XmCompletionTokenCreate();
+        if (raw == nullptr)
+            throw std::bad_alloc();
+        return completion_token(raw, adopt);
+    }
+
+    completion_token(const completion_token &other) noexcept
+        : handle_(other.handle_ == nullptr ? nullptr : XmCompletionTokenRef(other.handle_))
+    {
+    }
+
+    completion_token(completion_token &&other) noexcept : handle_(other.handle_)
+    {
+        other.handle_ = nullptr;
+    }
+
+    completion_token &operator=(const completion_token &other) noexcept
+    {
+        if (this != &other) {
+            completion_token copy(other);
+            swap(copy);
+        }
+        return *this;
+    }
+
+    completion_token &operator=(completion_token &&other) noexcept
+    {
+        if (this != &other) {
+            reset();
+            handle_ = other.handle_;
+            other.handle_ = nullptr;
+        }
+        return *this;
+    }
+
+    ~completion_token() noexcept { reset(); }
+
+    void swap(completion_token &other) noexcept
+    {
+        XmCompletionToken tmp = handle_;
+        handle_ = other.handle_;
+        other.handle_ = tmp;
+    }
+
+    void reset() noexcept
+    {
+        if (handle_ != nullptr) {
+            XmCompletionTokenUnref(handle_);
+            handle_ = nullptr;
+        }
+    }
+
+    void cancel() const noexcept
+    {
+        if (handle_ != nullptr)
+            XmCompletionTokenCancel(handle_);
+    }
+
+    bool cancelled() const noexcept
+    {
+        return handle_ != nullptr && XmCompletionTokenIsCancelled(handle_) != False;
+    }
+
+    XmCompletionToken get() const noexcept { return handle_; }
+    explicit operator bool() const noexcept { return handle_ != nullptr; }
+
+private:
+    struct adopt_t {};
+    static constexpr adopt_t adopt{};
+
+    explicit completion_token(XmCompletionToken handle, adopt_t) noexcept
+        : handle_(handle)
+    {
+    }
+
+    XmCompletionToken handle_ = nullptr;
+};
+
+/* Reference-counted RAII wrapper for XmCompletionTarget (WP-14).
+ * create(), invalidate(), and widget() belong to the owning Xt UI thread;
+ * copy, move, destruction, and alive() are thread-safe. */
+class completion_target {
+public:
+    completion_target() noexcept = default;
+
+    static completion_target create(widget_ref widget)
+    {
+        if (!widget)
+            throw std::invalid_argument("completion target requires a live widget");
+        XmCompletionTarget raw = XmCompletionTargetCreate(widget.get());
+        if (raw == nullptr)
+            throw std::runtime_error("failed to create XmCompletionTarget");
+        return completion_target(raw, adopt);
+    }
+
+    completion_target(const completion_target &other) noexcept
+        : handle_(other.handle_ == nullptr ? nullptr : XmCompletionTargetRef(other.handle_))
+    {
+    }
+
+    completion_target(completion_target &&other) noexcept : handle_(other.handle_)
+    {
+        other.handle_ = nullptr;
+    }
+
+    completion_target &operator=(const completion_target &other) noexcept
+    {
+        if (this != &other) {
+            completion_target copy(other);
+            swap(copy);
+        }
+        return *this;
+    }
+
+    completion_target &operator=(completion_target &&other) noexcept
+    {
+        if (this != &other) {
+            reset();
+            handle_ = other.handle_;
+            other.handle_ = nullptr;
+        }
+        return *this;
+    }
+
+    ~completion_target() noexcept { reset(); }
+
+    void swap(completion_target &other) noexcept
+    {
+        XmCompletionTarget tmp = handle_;
+        handle_ = other.handle_;
+        other.handle_ = tmp;
+    }
+
+    void reset() noexcept
+    {
+        if (handle_ != nullptr) {
+            XmCompletionTargetUnref(handle_);
+            handle_ = nullptr;
+        }
+    }
+
+    bool invalidate() const noexcept
+    {
+        return handle_ != nullptr && XmCompletionTargetInvalidate(handle_) != False;
+    }
+
+    bool alive() const noexcept
+    {
+        return handle_ != nullptr && XmCompletionTargetIsAlive(handle_) != False;
+    }
+
+    widget_ref widget() const noexcept
+    {
+        return widget_ref(handle_ != nullptr ? XmCompletionTargetGetWidget(handle_) : nullptr);
+    }
+
+    XmCompletionTarget get() const noexcept { return handle_; }
+    explicit operator bool() const noexcept { return handle_ != nullptr; }
+
+private:
+    struct adopt_t {};
+    static constexpr adopt_t adopt{};
+
+    explicit completion_target(XmCompletionTarget handle, adopt_t) noexcept
+        : handle_(handle)
+    {
+    }
+
+    XmCompletionTarget handle_ = nullptr;
+};
+
+namespace detail {
+
+template <typename T, typename Deliver>
+struct is_completion_deliver
+    : std::bool_constant<
+          std::is_invocable_v<std::decay_t<Deliver> &, widget_ref, std::decay_t<T> &&> ||
+          std::is_invocable_v<std::decay_t<Deliver> &, std::decay_t<T> &&>> {};
+
+} // namespace detail
+
+/* Reference-counted RAII wrapper for XmCompletionChannel (WP-14).
+ * create(), drain(), and shutdown() belong to the owning Xt UI thread.
+ * Copy, move, destruction, closed(), pending_count(), and post<T>() are
+ * thread-safe and never invoke Xt or Xlib on worker threads. */
+class completion_channel {
+public:
+    using error_sink = callback_connection::error_sink;
+
+    completion_channel() noexcept = default;
+
+    static completion_channel create(XtAppContext app_context)
+    {
+        if (app_context == nullptr)
+            throw std::invalid_argument("completion channel requires an XtAppContext");
+        XmCompletionChannel raw = XmCompletionChannelCreate(app_context);
+        if (raw == nullptr)
+            throw std::runtime_error("failed to create XmCompletionChannel");
+        return completion_channel(raw, adopt);
+    }
+
+    completion_channel(const completion_channel &other) noexcept
+        : handle_(other.handle_ == nullptr ? nullptr : XmCompletionChannelRef(other.handle_))
+    {
+    }
+
+    completion_channel(completion_channel &&other) noexcept : handle_(other.handle_)
+    {
+        other.handle_ = nullptr;
+    }
+
+    completion_channel &operator=(const completion_channel &other) noexcept
+    {
+        if (this != &other) {
+            completion_channel copy(other);
+            swap(copy);
+        }
+        return *this;
+    }
+
+    completion_channel &operator=(completion_channel &&other) noexcept
+    {
+        if (this != &other) {
+            reset();
+            handle_ = other.handle_;
+            other.handle_ = nullptr;
+        }
+        return *this;
+    }
+
+    ~completion_channel() noexcept { reset(); }
+
+    void swap(completion_channel &other) noexcept
+    {
+        XmCompletionChannel tmp = handle_;
+        handle_ = other.handle_;
+        other.handle_ = tmp;
+    }
+
+    void reset() noexcept
+    {
+        if (handle_ != nullptr) {
+            XmCompletionChannelUnref(handle_);
+            handle_ = nullptr;
+        }
+    }
+
+    XmCompletionStatus shutdown() const noexcept
+    {
+        if (handle_ == nullptr)
+            return XmCOMPLETION_INVALID_ARGUMENT;
+        return XmCompletionChannelShutdown(handle_);
+    }
+
+    bool closed() const noexcept
+    {
+        return handle_ == nullptr || XmCompletionChannelIsClosed(handle_) != False;
+    }
+
+    Cardinal pending_count() const noexcept
+    {
+        return handle_ == nullptr ? static_cast<Cardinal>(0)
+                                  : XmCompletionChannelGetPendingCount(handle_);
+    }
+
+    Cardinal drain() const noexcept
+    {
+        return handle_ == nullptr ? static_cast<Cardinal>(0)
+                                  : XmCompletionChannelDrain(handle_);
+    }
+
+    template <typename T, typename Deliver,
+              std::enable_if_t<detail::is_completion_deliver<T, Deliver>::value, int> = 0>
+    XmCompletionStatus post(const completion_token &token,
+                            const completion_target &target,
+                            T value,
+                            Deliver &&deliver,
+                            error_sink sink = error_sink()) const
+    {
+        if (handle_ == nullptr)
+            return XmCOMPLETION_INVALID_ARGUMENT;
+
+        using payload_type = std::decay_t<T>;
+        using deliver_type = std::decay_t<Deliver>;
+        using box_type = envelope<payload_type, deliver_type>;
+
+        std::unique_ptr<box_type> box(new box_type{
+            std::move(value),
+            std::forward<Deliver>(deliver),
+            std::move(sink),
+        });
+
+        XmCompletionStatus status = XmCompletionChannelPost(
+            handle_,
+            token.get(),
+            target.get(),
+            box.get(),
+            &destroy_envelope<box_type>,
+            &deliver_envelope<box_type>,
+            nullptr);
+        if (status == XmCOMPLETION_OK)
+            box.release();
+        return status;
+    }
+
+    template <typename T, typename Deliver,
+              std::enable_if_t<detail::is_completion_deliver<T, Deliver>::value, int> = 0>
+    XmCompletionStatus post(T value,
+                            Deliver &&deliver,
+                            error_sink sink = error_sink()) const
+    {
+        return post<T>(completion_token(), completion_target(),
+                       std::move(value), std::forward<Deliver>(deliver),
+                       std::move(sink));
+    }
+
+    template <typename T, typename Deliver,
+              std::enable_if_t<detail::is_completion_deliver<T, Deliver>::value, int> = 0>
+    XmCompletionStatus post(const completion_token &token,
+                            T value,
+                            Deliver &&deliver,
+                            error_sink sink = error_sink()) const
+    {
+        return post<T>(token, completion_target(),
+                       std::move(value), std::forward<Deliver>(deliver),
+                       std::move(sink));
+    }
+
+    template <typename T, typename Deliver,
+              std::enable_if_t<detail::is_completion_deliver<T, Deliver>::value, int> = 0>
+    XmCompletionStatus post(const completion_target &target,
+                            T value,
+                            Deliver &&deliver,
+                            error_sink sink = error_sink()) const
+    {
+        return post<T>(completion_token(), target,
+                       std::move(value), std::forward<Deliver>(deliver),
+                       std::move(sink));
+    }
+
+    XmCompletionChannel get() const noexcept { return handle_; }
+    explicit operator bool() const noexcept { return handle_ != nullptr; }
+
+private:
+    struct adopt_t {};
+    static constexpr adopt_t adopt{};
+
+    template <typename Payload, typename Deliver>
+    struct envelope {
+        Payload value;
+        Deliver deliver;
+        error_sink sink;
+    };
+
+    template <typename Box>
+    static void destroy_envelope(void *raw) noexcept
+    {
+        delete static_cast<Box *>(raw);
+    }
+
+    template <typename Box>
+    static void deliver_envelope(XmCompletionChannel,
+                                 Widget target_widget,
+                                 void *raw,
+                                 XtPointer) noexcept
+    {
+        std::unique_ptr<Box> box(static_cast<Box *>(raw));
+        if (!box)
+            return;
+        try {
+            if constexpr (std::is_invocable_v<decltype(box->deliver) &,
+                                              widget_ref,
+                                              decltype(box->value) &&>) {
+                box->deliver(widget_ref(target_widget), std::move(box->value));
+            } else {
+                box->deliver(std::move(box->value));
+            }
+        } catch (...) {
+            if (box->sink != nullptr) {
+                try {
+                    box->sink(std::current_exception());
+                } catch (...) {
+                    /* Error sinks stay behind the C ABI barrier. */
+                }
+            }
+        }
+    }
+
+    explicit completion_channel(XmCompletionChannel handle, adopt_t) noexcept
+        : handle_(handle)
+    {
+    }
+
+    XmCompletionChannel handle_ = nullptr;
 };
 
 } // namespace motif

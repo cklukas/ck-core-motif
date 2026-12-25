@@ -110,6 +110,24 @@ before calling `XtDestroyApplicationContext(app)`:
    `XmCompletionChannelUnref()` on a worker thread even after
    `XtDestroyApplicationContext()` has completed.
 
+## Optional C++17 RAII wrappers (`<ckmotif++/motif_support.hpp>`)
+
+When configured with `--enable-cxx-support`, `<ckmotif++/motif_support.hpp>`
+provides thin C++17 RAII wrappers in `namespace motif` over `<Xm/Completion.h>`:
+
+- `motif::completion_token` (`create()`, `cancel()`, `cancelled()`),
+- `motif::completion_target` (`create(widget_ref)`, `invalidate()`, `alive()`, `widget()`),
+- `motif::completion_channel` (`create(XtAppContext)`, `shutdown()`, `closed()`,
+  `pending_count()`, `drain()`, and typed `post<T>()`).
+
+`post<T>()` supports explicit or deduced payload types (including move-only
+types such as `std::unique_ptr`), optional `completion_token` and
+`completion_target` arguments, delivery handlers accepting `(motif::widget_ref,
+T&&)` or `(T&&)`, and an optional `error_sink` exception barrier so C++
+exceptions never unwind across Xt/Motif C frames. Ownership transfers
+atomically on `XmCOMPLETION_OK`; rejected posts release the payload envelope
+immediately on the caller without leaking.
+
 ## Validation
 
 - Installed-prefix concurrency and race suite:
@@ -119,5 +137,7 @@ before calling `XtDestroyApplicationContext(app)`:
   reentrancy (self-reposting fairness, nested `Drain`, mid-pass cancel/destroy,
   reentrant `Shutdown`+`Unref`), post-`XtDestroyApplicationContext` worker
   teardown, strict C++20 header inclusion, and non-threaded client linking.
+- C++17 RAII consumer suite (normal and ASan+UBSan+LSan):
+  `tests/automated/run-cpp-support-prototype.py` (`tests/cpp/support_lifecycle.cpp`).
 - Source-contract guard: `tests/automated/check-ui-completion-contract.py`.
 - Manual page: `XmCompletionChannel(3)` (`doc/man/man3/XmCompletionChannel.3`).
