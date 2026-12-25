@@ -1,3 +1,17 @@
+- `tools/wml/Uil.y`, `clients/uil/UilSarMod.c`,
+  `tests/automated/check-uil-mrm-hardening.py`,
+  `tests/automated/run-uil-mrm-hardening.py`, `.ckgit/ci.yml`:
+  - Zero-initialize `$$` before `sar_create_root(&$$)` and
+    `sar_create_module(&$$, ...)` mid-rule actions in `tools/wml/Uil.y` and
+    strengthen `check-uil-mrm-hardening.py` to require explicit `$$`
+    initialization across all uncommented mid-rule actions.
+  - Guard `sym_az_module_entry->az_def_obj->next` against `NULL` in
+    `sar_process_module_variant()`.
+  - Extend `run-uil-mrm-hardening.py` to verify non-debug internal-error text
+    preservation against the linked `libUil` library and run Valgrind on
+    `objects_and_pool.uil` as well as `additive-widgets.uil`.
+  - Harden the `.ckgit/ci.yml` `release-packages` shell script with
+    `GIT_CONFIG_NOSYSTEM=1`, explicit `src="$PWD"`, and an `EXIT` cleanup trap.
 - `lib/Xm/Transfer.c`, `tests/automated/check-xdnd-interop-wp50.c`,
   `tests/fuzz/fuzz-transfer-payloads.c`, `docs/hardening.md`:
   - Fix an unsigned `size_t` underflow in `XmeFormatUriList()` when prior URIs

@@ -243,8 +243,8 @@ module_block
     ;
 
 module_header
-    : /* empty */				{ sar_create_root ( &$$ ); }
-      MODULE id 				{ sar_create_module( &$$, &$3, &$2 ); }
+    : /* empty */				{ $$ = gz_yynullval; sar_create_root ( &$$ ); }
+      MODULE id 				{ $$ = gz_yynullval; sar_create_module( &$$, &$3, &$2 ); }
 	opt_module_clauses
     ;
 

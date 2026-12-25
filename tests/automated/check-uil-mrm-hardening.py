@@ -22,6 +22,7 @@ mod_start = sarmod.index("void\tsar_process_module_variant")
 mod_end = sarmod.index("void\tsar_save_section_source", mod_start)
 mod_body = sarmod[mod_start:mod_end]
 assert "obj_type > (unsigned int)uil_max_object" in mod_body
+assert "sym_az_module_entry->az_def_obj->next == NULL" in mod_body
 assert "def_obj_entry->b_object_info = (unsigned char)obj_type;" in mod_body
 assert "def_obj_entry->b_variant_info = (unsigned char)obj_variant;" in mod_body
 assert "(char)obj_type" not in mod_body
@@ -49,8 +50,9 @@ assert "memset (newbuf + context_id->buffer_size, 0," in mrmctx
 assert "memset (newbuf, 0, (size_t)requested_size) ;" in mrmctx
 
 # 2b. No uninitialized Bison mid-rule semantic stack slots in tools/wml/Uil.y
+import re
 uily = (root / "tools" / "wml" / "Uil.y").read_text(encoding="utf-8")
-rules = uily.split("\n%%\n")[1]
+rules = re.sub(r"/\*.*?\*/", "", uily.split("\n%%\n")[1], flags=re.S)
 i = 0
 n = len(rules)
 uninit_midrules = []
@@ -67,16 +69,17 @@ while i < n:
             i += 1
         action = rules[start:i]
         j = i
-        while j < n:
-            if rules[j] in " \t\n\r":
-                j += 1
-            elif rules[j : j + 2] == "/*":
-                endc = rules.find("*/", j + 2)
-                j = endc + 2 if endc >= 0 else n
-            else:
-                break
-        if (rules[j] if j < n else "") not in (";", "|", "") and "$$" not in action:
-            uninit_midrules.append(action)
+        while j < n and rules[j] in " \t\n\r":
+            j += 1
+        rest = rules[j:]
+        is_end_of_rule = (
+            not rest
+            or rest[0] in (";", "|")
+            or bool(re.match(r"[A-Za-z_][A-Za-z0-9_]*\s*:", rest))
+        )
+        if not is_end_of_rule:
+            if "$$ = gz_yynullval" not in action and not re.search(r"\$\$\s*=\s*\$\d+", action):
+                uninit_midrules.append(action)
     else:
         i += 1
 assert not uninit_midrules, f"uninitialized mid-rule actions in Uil.y: {uninit_midrules}"

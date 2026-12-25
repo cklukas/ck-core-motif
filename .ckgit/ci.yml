@@ -44,6 +44,7 @@ jobs:
       - name: package-release-tarball
         script: |
           set -eu
+          export GIT_CONFIG_NOSYSTEM=1
           test -n "$TMPDIR"
           rm -rf release-packages
           mkdir -p release-packages
@@ -55,14 +56,16 @@ jobs:
                 echo "release-packages: tag $tag does not match configure.ac CKMOTIF_VERSION=$version" >&2
                 exit 1
               fi
+              src="$PWD"
               run_id="$(git rev-parse HEAD 2>/dev/null || printf '%s' "${CKGIT_COMMIT:-unknown}")"
               work="$TMPDIR/motif-release-$run_id"
               rm -rf "$work"
+              trap 'rm -rf "$work"' EXIT
               mkdir -p "$work/build"
               autoreconf -fi
               (
                 cd "$work/build"
-                "$OLDPWD/configure" --disable-static --enable-xft --enable-unicode-text \
+                "$src/configure" --disable-static --enable-xft --enable-unicode-text \
                   --enable-atspi --enable-svg --enable-xlibre-dpi --enable-cxx-support \
                   --enable-hardening
                 make -j4 dist
@@ -81,7 +84,6 @@ jobs:
                 printf 'commit=%s\n' "$run_id"
                 printf 'packaged_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
               } > release-packages/release-metadata.txt
-              rm -rf "$work"
               ;;
             *)
               printf 'non-tag ref (%s); release source archive is packaged on v* tags\n' \

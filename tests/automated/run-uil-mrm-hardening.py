@@ -209,7 +209,70 @@ def main() -> int:
         diag_out = run_step(output, env, receipt, "run-internal-diags", [str(diag_bin)])
         assert "PASS non-debug UIL internal-error diagnostics" in diag_out, diag_out
 
-        # 3. Valgrind check on uil compiling additive-widgets.uil -> .uid
+        # 2b. Verify the actual linked non-debug libUil preserves error_text end-to-end
+        real_diag_c = output / "check-real-libuil-diag.c"
+        real_diag_c.write_text(
+            """
+#include <uil/UilDef.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+extern void diag_issue_internal_error(char *error_text);
+
+int main(void)
+{
+    int pfd[2];
+    if (pipe(pfd) != 0)
+        return 2;
+    pid_t pid = fork();
+    if (pid < 0)
+        return 2;
+    if (pid == 0) {
+        Uil_command_type cmd;
+        Uil_compile_desc_type desc;
+        close(pfd[0]);
+        dup2(pfd[1], STDERR_FILENO);
+        dup2(pfd[1], STDOUT_FILENO);
+        close(pfd[1]);
+        memset(&cmd, 0, sizeof(cmd));
+        memset(&desc, 0, sizeof(desc));
+        cmd.source_file = "/nonexistent-uil-diag-init.uil";
+        (void)Uil(&cmd, &desc, NULL, NULL, NULL, NULL);
+        diag_issue_internal_error("real-libuil-root-cause-probe");
+        _exit(0);
+    }
+    close(pfd[1]);
+    char buf[4096];
+    ssize_t n = read(pfd[0], buf, sizeof(buf) - 1);
+    close(pfd[0]);
+    if (n < 0)
+        n = 0;
+    buf[n] = '\\0';
+    int status = 0;
+    waitpid(pid, &status, 0);
+    if (strstr(buf, "Internal error: real-libuil-root-cause-probe") == NULL) {
+        fprintf(stderr, "FAIL: linked libUil did not preserve internal error_text:\\n%s\\n", buf);
+        return 1;
+    }
+    puts("PASS linked libUil internal-error diagnostic");
+    return 0;
+}
+""",
+            encoding="utf-8",
+        )
+        real_diag_bin = output / "check-real-libuil-diag"
+        run_step(output, env, receipt, "compile-real-libuil-diag",
+                 [args.cc, "-std=c11", "-D_POSIX_C_SOURCE=200809L",
+                  "-Wall", "-Wextra", "-Werror", "-O2",
+                  f"-I{prefix / 'include'}", f"-L{lib_dir}", f"-Wl,-rpath,{lib_dir}",
+                  str(real_diag_c), "-lUil", "-lMrm", "-lXm", "-lXt", "-lX11",
+                  "-o", str(real_diag_bin)])
+        real_diag_out = run_step(output, env, receipt, "run-real-libuil-diag", [str(real_diag_bin)])
+        assert "PASS linked libUil internal-error diagnostic" in real_diag_out, real_diag_out
+
+        # 3. Valgrind checks on uil compiling additive-widgets.uil and objects_and_pool.uil -> .uid
         vg = shutil.which("valgrind")
         if args.valgrind and not vg:
             raise RuntimeError("--valgrind requested but valgrind is not installed")
@@ -221,6 +284,14 @@ def main() -> int:
                       str(uil_bin), f"-I{prefix / 'include'}",
                       "-o", str(uid_out), str(additive_uil)])
             assert uid_out.is_file() and uid_out.stat().st_size > 0
+
+            pool_uid = output / "valgrind-objects-and-pool.uid"
+            run_step(output, env, receipt, "valgrind-uil-objects-and-pool",
+                     [vg, "--error-exitcode=1", "--track-origins=yes",
+                      "--leak-check=no",
+                      str(uil_bin), f"-I{prefix / 'include'}",
+                      "-o", str(pool_uid), str(output / "objects_and_pool.uil")])
+            assert pool_uid.is_file() and pool_uid.stat().st_size > 0
 
         receipt["success"] = True
     finally:

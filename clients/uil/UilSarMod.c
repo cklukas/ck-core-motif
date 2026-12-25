@@ -851,6 +851,12 @@ void	sar_process_module_variant(yystype *obj_type_frame, yystype *variant_frame)
 /*
 ** get the latest def_obj entry and fill in
 */
+    if ( sym_az_module_entry == NULL ||
+         sym_az_module_entry->az_def_obj == NULL ||
+         sym_az_module_entry->az_def_obj->next == NULL )
+	{
+	return;
+	}
     def_obj_entry = sym_az_module_entry->az_def_obj->next;
     def_obj_entry->b_object_info = (unsigned char)obj_type;
     def_obj_entry->b_variant_info = (unsigned char)obj_variant;
