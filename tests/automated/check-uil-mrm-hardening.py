@@ -106,4 +106,31 @@ assert "if (error_text != NULL && error_text[0] != '\\0')" in internal_body
 assert "d_bug_check" in internal_body
 assert "Uil_message_count[ uil_k_error_status ] > 0" in internal_body
 
+# 3b. Callable Uil() restores caller signal handlers on longjmp unwind as well
+#     as normal completion, without clobbering saved handlers across nested calls.
+uilmain = (root / "clients" / "uil" / "UilMain.c").read_text(encoding="utf-8")
+unwind_start = uilmain.index("longjmp return from setjmp")
+unwind_body = uilmain[unwind_start:uilmain.index("static void UilWrapup", unwind_start)]
+assert "diag_restore_diagnostics();" in unwind_body
+assert "static\tboolean\thandlers_stored = FALSE;" in diags
+restore_start = diags.index("diag_restore_diagnostics(void)")
+restore_body = diags[restore_start:]
+assert "if (!handlers_stored)" in restore_body
+assert "handlers_stored = FALSE;" in restore_body
+
+# 4. Runtime harness avoids post-Uil() doing_exit reliance, single-read pipe races,
+#    stderr fd clobbering, and Linux-only X11/locale flags.
+runner = (root / "tests" / "automated" / "run-uil-mrm-hardening.py").read_text(encoding="utf-8")
+assert "/nonexistent-uil-diag-init.uil" not in runner
+assert "capture_message_cb" in runner
+assert "trigger_status_cb" in runner
+assert "real-libuil-cb-probe" in runner
+assert "real-libuil-root-cause-probe" in runner
+assert "errno == EINTR" in runner
+assert "pfd[1] != STDERR_FILENO && pfd[1] != STDOUT_FILENO" in runner
+assert "sentinel_signal_handler" in runner
+assert "/opt/X11/include" in runner
+assert "/opt/X11/lib" in runner
+assert 'locale_name = "C" if system == "Darwin" else "C.UTF-8"' in runner
+
 print("PASS UIL/Mrm 2.4.1 hardening source contracts")

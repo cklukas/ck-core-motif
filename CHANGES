@@ -1,3 +1,24 @@
+- `clients/uil/UilMain.c`, `clients/uil/UilDiags.c`,
+  `tests/automated/run-uil-mrm-hardening.py`,
+  `tests/automated/check-uil-mrm-hardening.py`:
+  - Restore caller `SIGBUS`/`SIGSYS`/`SIGFPE` handlers on callable `Uil()`'s
+    `longjmp` unwind path (`UilMain.c`) and guard `diag_store_handlers()` /
+    `diag_restore_diagnostics()` with a `handlers_stored` state flag
+    (`UilDiags.c`) so severe-error unwinds cannot leave `diag_handler`
+    installed or overwrite saved handlers across repeated `Uil()` calls.
+  - Fix a pipe-read race, post-`Uil()` `doing_exit` dependency, and closed
+    `stdout`/`stderr` fd-clobber edge case in the linked-`libUil`
+    internal-error diagnostic check (`check-real-libuil-diag.c`): compile a
+    minimal valid `.uil` module and invoke `diag_issue_internal_error()` from
+    `status_cb` while `Uil()`'s `setjmp` unwind frame is live, verifying
+    signal-handler restoration, `message_cb` delivery, and the default
+    `stderr` path (draining the child pipe to EOF with `EINTR` handling and
+    verifying `Uil_k_severe_status` return).
+  - Add Darwin X11/Homebrew include and library search flags (`/opt/X11`,
+    `/opt/homebrew`), Darwin-portable `LC_ALL="C"`, strict `--valgrind`
+    platform validation, `--out`/`--prefix` overlap rejection, and
+    `shlex.split` `--cc` handling in `run-uil-mrm-hardening.py`, and cover
+    these contracts in `check-uil-mrm-hardening.py`.
 - `tools/wml/Uil.y`, `clients/uil/UilSarMod.c`,
   `tests/automated/check-uil-mrm-hardening.py`,
   `tests/automated/run-uil-mrm-hardening.py`, `.ckgit/ci.yml`:

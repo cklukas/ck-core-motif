@@ -563,6 +563,9 @@ char            *status_data)
 	    /* Do standard compiler wrapup */
 	    UilWrapup (compile_desc);
 
+	    /* Restore any caller signal handlers installed by diag_initialize_diagnostics() */
+	    diag_restore_diagnostics();
+
 	    /* return the status set by uil_exit */
 	    return uil_l_compile_status;
 

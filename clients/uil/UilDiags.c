@@ -141,6 +141,7 @@ diag_format(const char *format, ...)
 static	void 	(*bus_handler)(int);
 static	void 	(*sys_handler)(int);
 static	void 	(*fpe_handler)(int);
+static	boolean	handlers_stored = FALSE;
 
 /*
 **++
@@ -176,15 +177,27 @@ void    diag_store_handlers
             ( void )
 {
 /*
- * Fix for CR 5534 - set the file variables for holding previous bus handlers
- *                   to NULL and then store the old handlers (if any) when
- *                   calling signal for the Uil handlers
+ * Fix for CR 5534 - store the caller's signal handlers once until restored so
+ *                   nested or repeated store calls cannot overwrite them with
+ *                   diag_handler.
  */
-    bus_handler = signal( SIGBUS, diag_handler );       /* access violations */
+    if (!handlers_stored)
+    {
+	bus_handler = signal( SIGBUS, diag_handler );   /* access violations */
 #ifdef SIGSYS
-    sys_handler = signal( SIGSYS, diag_handler );       /* bad arguments to sys calls */
+	sys_handler = signal( SIGSYS, diag_handler );   /* bad arguments to sys calls */
 #endif
-    fpe_handler = signal( SIGFPE, diag_handler );       /* overflows */
+	fpe_handler = signal( SIGFPE, diag_handler );   /* overflows */
+	handlers_stored = TRUE;
+    }
+    else
+    {
+	signal( SIGBUS, diag_handler );
+#ifdef SIGSYS
+	signal( SIGSYS, diag_handler );
+#endif
+	signal( SIGFPE, diag_handler );
+    }
 /*
  * End Fix for CR 5534
  */
@@ -1304,6 +1317,8 @@ void	diag_report_status ( )
 void
 diag_restore_diagnostics(void)
 {
+    if (!handlers_stored)
+	return;
 
 /*
  * Fix for CR 5534 - restore the old signal handlers
@@ -1313,6 +1328,7 @@ diag_restore_diagnostics(void)
     signal( SIGSYS, sys_handler );
 #endif
     signal( SIGFPE, fpe_handler );
+    handlers_stored = FALSE;
 /*
  * End Fix for CR 5534
  */
