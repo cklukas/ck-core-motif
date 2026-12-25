@@ -1,3 +1,12 @@
+- `lib/Xm/Transfer.c`, `tests/automated/check-xdnd-interop-wp50.c`,
+  `tests/fuzz/fuzz-transfer-payloads.c`, `docs/hardening.md`:
+  - Fix an unsigned `size_t` underflow in `XmeFormatUriList()` when prior URIs
+    reach `XM_URI_LIST_MAX_BYTES - 1` or `XM_URI_LIST_MAX_BYTES`, which
+    bypassed the 64 MiB output cap and broke the `XmeFormatUriList()` /
+    `XmeParseUriList()` round-trip invariant in `fuzz-transfer-payloads`.
+  - Reject `#`-prefixed URI entries in `XmeFormatUriList()` so formatted
+    `text/uri-list` payloads cannot emit RFC 2483 comment lines that disappear
+    on re-parse; add direct regression and fuzz coverage.
 - `.ckgit/ci.yml`, `.github/workflows/pages.yml`, `scripts/build-docs.py`,
   `docs/ci.md`:
   - Advance the pinned `ckdocs` revision from `v0.10.1` (`7e3ee5eb`) to

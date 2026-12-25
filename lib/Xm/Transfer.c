@@ -3385,7 +3385,7 @@ XmeFormatUriList(const String *uris, Cardinal count,
   for (i = 0; i < count; i++) {
     size_t len;
     size_t j;
-    if (uris[i] == NULL || uris[i][0] == '\0')
+    if (uris[i] == NULL || uris[i][0] == '\0' || uris[i][0] == '#')
       return False;
     len = strlen(uris[i]);
     for (j = 0; j < len; j++) {
@@ -3393,7 +3393,8 @@ XmeFormatUriList(const String *uris, Cardinal count,
       if (ch <= 0x20 || ch == 0x7f)
 	return False;
     }
-    if (len > XM_URI_LIST_MAX_BYTES - total - 2U)
+    if (total > XM_URI_LIST_MAX_BYTES - 2U ||
+        len > XM_URI_LIST_MAX_BYTES - 2U - total)
       return False;
     total += len + 2U;
   }

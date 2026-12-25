@@ -72,6 +72,22 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         (void)strlen(direct_path);
         XtFree(direct_path);
     }
+    {
+        String single[1] = { zstr };
+        char *single_fmt = NULL;
+        size_t single_len = 0;
+        if (XmeFormatUriList((const String *)single, 1U, &single_fmt, &single_len)) {
+            assert(single_fmt != NULL && single_len > 0 && single_len <= XM_URI_LIST_MAX_BYTES);
+            String *reparsed = NULL;
+            Cardinal reparsed_count = 0;
+            Boolean ok = XmeParseUriList(single_fmt, single_len, &reparsed, &reparsed_count);
+            assert(ok && reparsed_count == 1U && strcmp(reparsed[0], zstr) == 0);
+            XmeFreeUriList(reparsed, reparsed_count);
+            XtFree(single_fmt);
+        } else {
+            assert(single_fmt == NULL && single_len == 0);
+        }
+    }
     free(zstr);
 
     /* 3. PNG payload validator on the exact raw byte slice. */

@@ -76,6 +76,31 @@ test_uri_and_png_helpers(void)
   XtFree(formatted);
   XmeFreeUriList(uris, count);
 
+  /* Reject comment-prefixed URIs that RFC 2483 parsing would silently drop */
+  {
+    String comment_uri[1] = { (String)"#not-a-uri" };
+    char *bad_fmt = NULL;
+    size_t bad_len = 0;
+    CHECK(!XmeFormatUriList((const String *)comment_uri, 1, &bad_fmt, &bad_len));
+    CHECK(bad_fmt == NULL && bad_len == 0);
+  }
+
+  /* Reject URI lists whose CRLF-formatted size exceeds XM_URI_LIST_MAX_BYTES (64 MiB),
+   * including when a prior item lands exactly on the boundary (unsigned-underflow guard). */
+  {
+    const size_t max_bytes = 64U * 1024U * 1024U;
+    char *big = (char *)malloc(max_bytes - 1U);
+    CHECK(big != NULL);
+    memset(big, 'a', max_bytes - 2U);
+    big[max_bytes - 2U] = '\0';
+    String overflow_uris[2] = { (String)big, (String)"file:///b" };
+    char *bad_fmt = NULL;
+    size_t bad_len = 0;
+    CHECK(!XmeFormatUriList((const String *)overflow_uris, 2, &bad_fmt, &bad_len));
+    CHECK(bad_fmt == NULL && bad_len == 0);
+    free(big);
+  }
+
   /* Reject embedded NUL inside bounded length */
   const char embedded_nul[] = "file:///a\0file:///b\r\n";
   CHECK(!XmeParseUriList(embedded_nul, sizeof(embedded_nul) - 1, &uris, &count));
