@@ -11,7 +11,8 @@ makefile = (root / "Makefile.am").read_text()
 assert "--enable-cxx-support" in configure
 assert "AM_CONDITIONAL([CXX_SUPPORT]" in configure
 assert "if CXX_SUPPORT" in makefile
-assert "ckmotifxxinclude_HEADERS = cpp/ckmotif++/motif_support.hpp" in makefile
-assert "pkgconfig_DATA = ckmotif++-9.pc" in makefile
+cxx_block = makefile[makefile.index("if CXX_SUPPORT"):makefile.index("endif", makefile.index("if CXX_SUPPORT"))]
+assert "ckmotifxxinclude_HEADERS = cpp/ckmotif++/motif_support.hpp" in cxx_block
+assert "pkgconfig_DATA += ckmotif++-9.pc" in cxx_block
 
 print("optional C++ support package has an opt-in install contract")

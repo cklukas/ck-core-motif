@@ -1244,16 +1244,21 @@ EXTRA_DIST += tests/automated/check-gallery-screenshot-runner.py \
               tests/automated/run-gallery-screenshot-matrix.py
 EXTRA_DIST += tests/automated/check-gallery-screenshot-assets.py tests/automated/generate-gallery-screenshot-manifest.py docs/gallery-screenshots
 
+EXTRA_DIST += ckmotif-9.pc.in ckmotif-mrm-9.pc.in ckmotif-uil-9.pc.in
+EXTRA_DIST += tests/automated/check-c-pkgconfig-install.py \
+              tests/automated/run-c-pkgconfig-consumers.py
 EXTRA_DIST += cpp/ckmotif++/motif_support.hpp ckmotif++-9.pc.in
 EXTRA_DIST += tests/cpp/support_lifecycle.cpp
 EXTRA_DIST += tests/automated/run-cpp-support-prototype.py
 EXTRA_DIST += tests/automated/check-cxx-support-install.py
 
+pkgconfigdir = $(libdir)/pkgconfig
+pkgconfig_DATA = ckmotif-9.pc ckmotif-mrm-9.pc ckmotif-uil-9.pc
+
 if CXX_SUPPORT
 ckmotifxxincludedir = $(includedir)/ckmotif++
 ckmotifxxinclude_HEADERS = cpp/ckmotif++/motif_support.hpp
-pkgconfigdir = $(libdir)/pkgconfig
-pkgconfig_DATA = ckmotif++-9.pc
+pkgconfig_DATA += ckmotif++-9.pc
 endif
 
 EXTRA_DIST += scripts/generate-dialog-icons.py \

@@ -35,7 +35,7 @@ dnl
 dnl AC_DISABLE_STATIC
 
 AC_CONFIG_HEADERS(include/config.h lib/Xm/Xm.h)
-AC_CONFIG_FILES([ckmotif++-9.pc])
+AC_CONFIG_FILES([ckmotif-9.pc ckmotif-mrm-9.pc ckmotif-uil-9.pc ckmotif++-9.pc])
 
 AC_ARG_ENABLE([cxx-support],
   [AS_HELP_STRING([--enable-cxx-support],

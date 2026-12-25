@@ -1,3 +1,13 @@
+- `ckmotif-9.pc.in`, `ckmotif-mrm-9.pc.in`, `ckmotif-uil-9.pc.in`,
+  `configure.ac`, `Makefile.am`, `docs/build.md`,
+  `tests/automated/check-c-pkgconfig-install.py`,
+  `tests/automated/check-cxx-support-install.py`,
+  `tests/automated/run-c-pkgconfig-consumers.py`:
+  - Install C pkg-config metadata files (`ckmotif-9.pc`, `ckmotif-mrm-9.pc`,
+    and `ckmotif-uil-9.pc`) unconditionally under `$(libdir)/pkgconfig` so C
+    consumers can discover `libXm`, `libMrm`, and `libUil` (ABI 9) via
+    `pkg-config`, while keeping `ckmotif++-9.pc` opt-in under
+    `--enable-cxx-support`.
 - `clients/uil/UilSymDef.h`, `clients/uil/UilSarMod.c`,
   `clients/uil/UilDefI.h`, `clients/uil/UilDiags.c`, `tools/wml/Uil.y`,
   `lib/Mrm/MrmIbuffer.c`, `lib/Mrm/MrmIindexw.c`, `lib/Mrm/Mrmcontext.c`,

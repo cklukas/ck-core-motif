@@ -268,10 +268,24 @@ dependency profile.
 
 ## Consumers
 
-Compile and link against the selected prefix explicitly. Ensure runtime loading
-also uses that prefix, rather than a system `libXm` chosen accidentally. Rebuild
-subclass libraries and all consumers of `P.h`/`I.h` records. See the [ABI cohort
-checks](abi.md).
+Compile and link against the selected prefix explicitly. Every installation
+provides pkg-config metadata for C consumers in `$(libdir)/pkgconfig`:
+
+- `ckmotif-9` (`-lXm`, requiring `x11` and `xt`)
+- `ckmotif-mrm-9` (`-lMrm`, requiring `ckmotif-9`)
+- `ckmotif-uil-9` (`-lUil`, requiring `ckmotif-mrm-9`)
+
+When configured with `--enable-cxx-support`, `ckmotif++-9` is also installed for
+the optional C++17 header-only helpers (`<ckmotif++/motif_support.hpp>`).
+
+```sh
+export PKG_CONFIG_PATH="$prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+cc app.c $(pkg-config --cflags --libs ckmotif-9) -Wl,-rpath,"$prefix/lib" -o app
+```
+
+Ensure runtime loading also uses that prefix, rather than a system `libXm`
+chosen accidentally. Rebuild subclass libraries and all consumers of
+`P.h`/`I.h` records. See the [ABI cohort checks](abi.md).
 
 ## Focused fixtures
 
