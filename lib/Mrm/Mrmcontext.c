@@ -57,6 +57,7 @@ static char rcsid[] = "$XConsortium: Mrmcontext.c /main/12 1996/11/13 14:00:18 d
 
 #include <Mrm/MrmAppl.h>
 #include <Mrm/Mrm.h>
+#include <string.h>
 #include "MrmMsgI.h"
 
 
@@ -148,6 +149,7 @@ UrmGetResourceContext (MrmAllocateProc alloc_func,
 	  return Urm__UT_Error ("UrmGetResourceContext", _MrmMMsg_0001,
 				NULL, *context_id_return, MrmFAILURE) ;
         }
+      memset ((*context_id_return)->data_buffer, 0, (size_t)size) ;
     }
 
   (*context_id_return)->buffer_size = size ;
@@ -247,6 +249,9 @@ UrmResizeResourceContext (URMResourceContextPtr	context_id,
       if ( newbuf == NULL )
         return Urm__UT_Error ("UrmResizeResourceContext", _MrmMMsg_0001,
                               NULL, context_id, MrmFAILURE) ;
+      if ( requested_size > context_id->buffer_size )
+        memset (newbuf + context_id->buffer_size, 0,
+                (size_t)(requested_size - context_id->buffer_size)) ;
       context_id->data_buffer = newbuf ;
       context_id->buffer_size = requested_size ;
     }
@@ -256,6 +261,7 @@ UrmResizeResourceContext (URMResourceContextPtr	context_id,
       if ( newbuf == NULL )
         return Urm__UT_Error ("UrmResizeResourceContext", _MrmMMsg_0001,
 			      NULL, context_id, MrmFAILURE) ;
+      memset (newbuf, 0, (size_t)requested_size) ;
       if ( context_id->data_buffer != NULL )
         {
 	  UrmBCopy (context_id->data_buffer, newbuf, context_id->buffer_size) ;

@@ -924,7 +924,6 @@ void	diag_handler(int l_error)
 	}
     }
 
-#if debug_version
     {
       char	*error_text;
       
@@ -947,12 +946,6 @@ void	diag_handler(int l_error)
 
       diag_issue_internal_error( error_text );
     }
-    
-#else
-
-    diag_issue_internal_error( NULL );
-
-#endif
 
     /* we don't expect to come back */
 
@@ -994,20 +987,29 @@ void	diag_issue_internal_error(char * error_text)
 
     /* 
     **	This routine is a focal point for issuing internal errors.
-    **  In DEBUG mode it takes an argument that gives more information
-    **	about the failure.
+    **  Preserve the descriptive diagnostic text in all builds so root causes
+    **  are visible when an internal error occurs.  In non-debug builds, if
+    **  prior user errors were already reported, keep routing through
+    **  d_submit_spr so diag_issue_diagnostic emits d_prev_error.
     */
 
-#if debug_version
-
-    diag_issue_diagnostic
-	( d_bug_check, diag_k_no_source, diag_k_no_column , error_text );
-
-#else
-
-    diag_issue_diagnostic( d_submit_spr, diag_k_no_source, diag_k_no_column );
-
+#if !debug_version
+    if (Uil_message_count[ uil_k_error_status ] > 0)
+    {
+	diag_issue_diagnostic( d_submit_spr, diag_k_no_source, diag_k_no_column );
+	return;
+    }
 #endif
+
+    if (error_text != NULL && error_text[0] != '\0')
+    {
+	diag_issue_diagnostic
+	    ( d_bug_check, diag_k_no_source, diag_k_no_column , error_text );
+    }
+    else
+    {
+	diag_issue_diagnostic( d_submit_spr, diag_k_no_source, diag_k_no_column );
+    }
 
     /* we don't expect to come back */
 

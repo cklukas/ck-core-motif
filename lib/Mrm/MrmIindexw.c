@@ -1318,7 +1318,7 @@ Idb__INX_CollapseLeafRecord (IDBIndexLeafRecordPtr	recptr,
    * Copy the surviving part of the index vector while saving the strings.
    * The new offset is set as part of this operation.
    */
-  temp_heap = (char *) XtMalloc (IDBIndexLeafFreeMax) ;
+  temp_heap = (char *) XtCalloc (1, IDBIndexLeafFreeMax) ;
   if (temp_heap == NULL)
     return MrmFAILURE ;
   cur_heap = temp_heap ;
@@ -1460,7 +1460,7 @@ Idb__INX_CollapseNodeRecord (IDBIndexNodeRecordPtr	recptr,
    * Copy the surviving part of the index vector while saving the strings.
    * The new offset is set as part of this operation.
    */
-  temp_heap = (char *) XtMalloc (IDBIndexNodeFreeMax) ;
+  temp_heap = (char *) XtCalloc (1, IDBIndexNodeFreeMax) ;
   if (temp_heap == NULL)
     return MrmFAILURE ;
   cur_heap = temp_heap ;

@@ -1729,4 +1729,7 @@ EXTRA_DIST += tests/automated/check-extra-dist.py \
               docs/ui-thread-completion.md \
               tests/automated/check-ui-completion.c \
               tests/automated/run-ui-completion.py \
-              tests/automated/check-ui-completion-contract.py
+              tests/automated/check-ui-completion-contract.py \
+              tests/automated/check-uil-mrm-hardening.c \
+              tests/automated/check-uil-mrm-hardening.py \
+              tests/automated/run-uil-mrm-hardening.py

@@ -161,15 +161,9 @@ typedef int boolean;
 **
 */
 
-#if debug_version
 #define _assert( __condition, __text )			\
 	if (!(__condition))				\
 	{  diag_issue_internal_error( (__text)); }
-#else
-#define _assert( __condition, __text )			\
-	if (!(__condition))				\
-	{  diag_issue_internal_error( NULL ); }
-#endif
 
 /*
 **

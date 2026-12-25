@@ -1,3 +1,37 @@
+- `clients/uil/UilSymDef.h`, `clients/uil/UilSarMod.c`,
+  `clients/uil/UilDefI.h`, `clients/uil/UilDiags.c`, `tools/wml/Uil.y`,
+  `lib/Mrm/MrmIbuffer.c`, `lib/Mrm/MrmIindexw.c`, `lib/Mrm/Mrmcontext.c`,
+  `tests/automated/check-uil-enum-widths.py`,
+  `tests/automated/check-mrm-buffer-output-init.py`,
+  `tests/automated/check-uil-mrm-hardening.py`,
+  `tests/automated/check-uil-mrm-hardening.c`,
+  `tests/automated/run-uil-mrm-hardening.py`, `docs/hardening.md`:
+  - Fix signed-`char` overflow on UIL `OBJECTS =` module default entries when
+    naming widget/gadget classes with IDs above 127 (such as ABI 9 additive
+    classes in `motif.wml`, which now defines 135 classes): widen
+    `sym_def_obj_entry_type`'s `b_object_info` and `b_variant_info` to
+    `unsigned char` (preserving ABI 9 struct layout) and guard/store unsigned
+    class and variant IDs in `sar_process_module_variant()`.
+  - Eliminate uninitialized heap bytes leaked into generated `.uid` files and
+    reported by Valgrind `write(buf)` checks: zero-allocate `IDBDummyRecord`
+    buffers with `XtCalloc(1, sizeof(IDBDummyRecord))` in `Idb__BM_GetBuffer()`,
+    zero reused record buffers in `Idb__BM_InitRecord()`, zero-allocate index
+    split temporary heaps in `lib/Mrm/MrmIindexw.c` with `XtCalloc()`, and
+    zero newly allocated/grown resource context buffers in
+    `lib/Mrm/Mrmcontext.c` (`UrmGetResourceContext()`,
+    `UrmResizeResourceContext()`).
+  - Fix uninitialized Bison parser stack slots in `tools/wml/Uil.y` by
+    initializing `$$ = gz_yynullval;` across all mid-rule actions and empty
+    productions so `sem_find_object()` never reads uninitialized `yystype.b_tag`
+    stack bytes during `object_specification` / `object_feature` reductions
+    (root cause of intermittent UIL `Severe: internal error` failures; verified
+    Valgrind `0 errors from 0 contexts`).
+  - Preserve internal-error diagnostic text in non-debug UIL builds: pass the
+    assertion text through `_assert()` in `UilDefI.h`, preserve signal reason
+    strings in `diag_handler()`, and report non-empty `error_text` via
+    `d_bug_check` in `diag_issue_internal_error()` while retaining
+    `d_submit_spr`/`d_prev_error` fallback when prior user errors exist or no
+    detail string is supplied.
 - `.github/workflows/build.yml`, `docs/ci.md`, `docs/status.md`, `RELEASE`:
   - Add a `distcheck` CI job (`Source distribution (make distcheck)`) running
     out-of-tree `make -j6 distcheck` with `--enable-demos --enable-hardening`

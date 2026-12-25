@@ -766,8 +766,8 @@ typedef struct _sym_def_obj_entry_type
 	/* common header						    */
     struct _sym_def_obj_entry_type  *next;
 	/* pointer to next default object entry in the list.		    */
-    char			b_object_info;
-    char			b_variant_info;
+    unsigned char		b_object_info;
+    unsigned char		b_variant_info;
 } sym_def_obj_entry_type;
 
 #define sym_k_def_obj_entry_size (sizeof( sym_def_obj_entry_type))

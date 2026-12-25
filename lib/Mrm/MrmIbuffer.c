@@ -58,6 +58,7 @@ static char rcsid[] = "$XConsortium: MrmIbuffer.c /main/16 1996/11/13 13:55:44 d
 #include <Mrm/Mrm.h>
 #include <Mrm/IDB.h>
 #include <stdint.h>
+#include <string.h>
 #include "MrmMsgI.h"
 
 /*
@@ -296,7 +297,7 @@ Idb__BM_GetBuffer (IDBFile			file_id,
   if ( (*buffer_return)->IDB_record == NULL )
     {
       (*buffer_return)->IDB_record =
-        (IDBDummyRecord *) XtMalloc(sizeof(IDBDummyRecord)) ;
+        (IDBDummyRecord *) XtCalloc(1, sizeof(IDBDummyRecord)) ;
       if ( (*buffer_return)->IDB_record == NULL )
         {
           *buffer_return = NULL;
@@ -616,6 +617,8 @@ Idb__BM_InitRecord (IDBFile                     file_id,
 
   if (record > file_id->last_record)
     file_id->last_record = record;
+
+  memset((*buffer_return)->IDB_record, 0, sizeof(IDBDummyRecord));
 
   (*buffer_return)->IDB_record->header.validation = IDBRecordHeaderValid ;
   (*buffer_return)->IDB_record->header.record_num = record ;

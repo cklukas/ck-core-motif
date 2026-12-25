@@ -810,6 +810,13 @@ void	sar_process_module_variant(yystype *obj_type_frame, yystype *variant_frame)
     obj_type = obj_type_frame->value.az_keyword_entry->b_subclass;
     obj_variant = variant_frame->b_type;
 
+    if ( obj_type > (unsigned int)uil_max_object ||
+         obj_type > UCHAR_MAX || obj_variant > UCHAR_MAX )
+	{
+	_assert( FALSE, "module default object or variant out of range" );
+	return;
+	}
+
 /*  See if this object type has been specified before.  */
 
     if ( uil_urm_variant[obj_type] != 0 )
@@ -845,8 +852,8 @@ void	sar_process_module_variant(yystype *obj_type_frame, yystype *variant_frame)
 ** get the latest def_obj entry and fill in
 */
     def_obj_entry = sym_az_module_entry->az_def_obj->next;
-    def_obj_entry->b_object_info = (char)obj_type;
-    def_obj_entry->b_variant_info = (char)obj_variant;
+    def_obj_entry->b_object_info = (unsigned char)obj_type;
+    def_obj_entry->b_variant_info = (unsigned char)obj_variant;
 
 }
 
